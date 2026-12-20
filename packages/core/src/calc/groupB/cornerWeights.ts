@@ -29,7 +29,7 @@ export function cornerWeights(total: number, crossPct: number, rearPct: number, 
 
 const PERCENT = (v: number): string | null => (v >= 0 && v <= 100 ? null : 'must be between 0 and 100 %.');
 
-export function computeCtWtDist(inputs: CalcValues): CalcResult {
+export function computeCornerWeights(inputs: CalcValues): CalcResult {
   const r = new InputReader(inputs);
   const total = r.positive('totalVehicleWt', 'Total Vehicle Wt');
   const rear = r.number('rearPct', 'Rear Weight, %', PERCENT);
@@ -47,9 +47,8 @@ export function computeCtWtDist(inputs: CalcValues): CalcResult {
   return { values };
 }
 
-export const ctWtDistCalc: CalculatorDef = {
-  id: 'CTWtdist',
-  clcFile: 'CTWtdist.clc',
+export const cornerWeightsCalc: CalculatorDef = {
+  id: 'cornerWeights',
   title: 'Calc Corner Weights',
   menuCaption: "Vehicle Specs screen 'Calc' button next to the weight distribution specs",
   inputs: [
@@ -66,7 +65,7 @@ export const ctWtDistCalc: CalculatorDef = {
     { key: 'currentVehicleWt', label: 'Current Vehicle Wt, lbs', labelMetric: 'Current Vehicle Wt, Kg', decimals: 1 },
     { key: 'vehWtFromInputs', label: 'Veh. Wt from these Inputs, lbs', labelMetric: 'Veh. Wt from these Inputs, Kg', decimals: 1 },
   ],
-  compute: (inputs) => computeCtWtDist(inputs),
+  compute: (inputs) => computeCornerWeights(inputs),
   verification: 'unverified',
   notes:
     'LF = (front + left - cross)/2, RF = (front - left + cross)/2, LR = (left + cross - front)/2, RR = total - the others. ' +

@@ -37,8 +37,7 @@ export function computeBjAngle(inputs: CalcValues): CalcResult {
 const lim = { max: 100, min: -100, maxMetric: 100, minMetric: -100 };
 
 export const bjAngleCalc: CalculatorDef = {
-  id: 'BJ-Angle',
-  clcFile: 'BJ-Angle.clc',
+  id: 'ballJointAngle',
   title: 'Calc Ball Joint Angle, deg',
   menuCaption: 'Main grid: click "Upper/Lower Ball Joint Angle, deg" row',
   inputs: [

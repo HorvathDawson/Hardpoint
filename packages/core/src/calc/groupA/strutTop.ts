@@ -1,5 +1,5 @@
 /**
- * Adjust Strut (AdjStrut.clc): move the top mount of a McPherson strut and report the resulting camber and caster.
+ * Adjust Strut (StrutTop.clc): move the top mount of a McPherson strut and report the resulting camber and caster.
  *
  * Moving the strut top by (dx, dz) (X out from the centreline, Z rearward; "In" and "Forward" are negative) swings the
  * strut about the lower ball joint, which stays put. A point on the strut at height y therefore moves in proportion to
@@ -8,7 +8,7 @@
  *     frac = (y_bottom - y_lbj) / (y_top - y_lbj),   strut bottom moves by frac * (dx, 0, dz)
  *
  * Camber and caster of the moved corner need the full McPherson solve of the loaded suspension; inject it with
- * `createAdjStrutCalc(solver)` (adjust/calcSolvers.ts strutSolver). Without a solver only the current values are shown.
+ * `createStrutTopCalc(solver)` (adjust/calcSolvers.ts strutSolver). Without a solver only the current values are shown.
  * Amounts are in the file's units (no conversion).
  */
 import type { Vec3 } from '../../vec3';
@@ -38,7 +38,7 @@ export interface MovedStrut {
 }
 
 /** Re-solves the loaded suspension with the strut top moved; returns that side's camber and caster, or null on failure. */
-export type AdjStrutSolver = (moved: MovedStrut) => { camber: number; caster: number } | null;
+export type StrutTopSolver = (moved: MovedStrut) => { camber: number; caster: number } | null;
 
 /** Strut top moved by (dx, dz); strut bottom moved by the same amount scaled by its height above the ball joint. */
 export function moveStrutTop(
@@ -62,7 +62,7 @@ export function strutMove(inputs: CalcValues): { dx: number; dz: number } {
   return { dx, dz };
 }
 
-export function computeAdjStrut(inputs: CalcValues, solver?: AdjStrutSolver): CalcResult {
+export function computeStrutTop(inputs: CalcValues, solver?: StrutTopSolver): CalcResult {
   const side: MovedStrut['side'] = readChoice(inputs.ctxSide, ADJSTRUT_SIDE_OPTIONS) === 'Right' ? 'Right' : 'Left';
   const { dx, dz } = strutMove(inputs);
   const values: CalcValues = {};
@@ -90,7 +90,7 @@ export function computeAdjStrut(inputs: CalcValues, solver?: AdjStrutSolver): Ca
   return { values: { newCamber: r.camber, newCaster: r.caster, ...values } };
 }
 
-export function createAdjStrutCalc(solver?: AdjStrutSolver): CalculatorDef {
+export function createStrutTopCalc(solver?: StrutTopSolver): CalculatorDef {
   const amt = { max: 5, min: 0, maxMetric: 5, minMetric: 0 };
   const ctx = (key: string, what: string) => ({
     key,
@@ -98,8 +98,7 @@ export function createAdjStrutCalc(solver?: AdjStrutSolver): CalculatorDef {
     kind: 'number' as const,
   });
   return {
-    id: 'AdjStrut',
-    clcFile: 'AdjStrut.clc',
+    id: 'StrutTop',
     title: 'Adjust Strut',
     menuCaption: 'Calc menu: Adjust Strut (McPherson strut only)',
     inputs: [
@@ -131,14 +130,14 @@ export function createAdjStrutCalc(solver?: AdjStrutSolver): CalculatorDef {
       { key: 'currentCamber', label: 'Current Camber', decimals: 2 },
       { key: 'currentCaster', label: 'Current Caster', decimals: 2 },
     ],
-    compute: (inputs) => computeAdjStrut(inputs, solver),
+    compute: (inputs) => computeStrutTop(inputs, solver),
     verification: 'unverified',
     notes:
       'Moves the strut top by dx (In -, Out +) and dz (Forward -, Back +) and the strut bottom by the same move times ' +
       '(bottom height - LBJ height)/(top height - LBJ height) (rotation about the lower ball joint), on the selected ' +
-      'side, then re-solves the suspension for New Camber/Caster (solver injected via createAdjStrutCalc()). ' +
+      'side, then re-solves the suspension for New Camber/Caster (solver injected via createStrutTopCalc()). ' +
       'No unit conversion.',
   };
 }
 
-export const adjStrutCalc: CalculatorDef = createAdjStrutCalc();
+export const strutTopCalc: CalculatorDef = createStrutTopCalc();

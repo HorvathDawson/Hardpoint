@@ -73,7 +73,6 @@ const ang = { max: 60, min: -60, maxMetric: 60, minMetric: -60 };
 
 export const pitmanCalc: CalculatorDef = {
   id: 'pitman',
-  clcFile: 'pitman.clc',
   title: 'Steering Swivel Axis',
   menuCaption: 'Calc menu: Steering Swivel Axis',
   inputs: [

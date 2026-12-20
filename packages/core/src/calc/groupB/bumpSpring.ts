@@ -31,8 +31,7 @@ export function computeBumpSpring(inputs: CalcValues): CalcResult {
 }
 
 export const bumpSpringCalc: CalculatorDef = {
-  id: 'Bump-Spring',
-  clcFile: 'Bump-Spring.CLC',
+  id: 'bumpSpring',
   title: 'Calc Bump Spring Rate, lb/in',
   menuCaption: 'Spring / bump-spring cell in the main specs grid',
   inputs: [

@@ -39,7 +39,6 @@ const read = (inputs: CalcValues, k: string): number | null => {
 
 export const offsetCalculator: CalculatorDef = {
   id: 'offset',
-  clcFile: 'offset.CLC',
   title: 'Adjust Wheel/Tire Offset',
   menuCaption: 'Adjust > Left Wheel/Tire Offset | Right Wheel/Tire Offset',
   inputs: [

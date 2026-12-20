@@ -190,7 +190,7 @@ describe('output → topic mapping', () => {
     expect(topicsFor('antiDivePct').map((t) => t.id)).toContain('anti-dive');
     expect(topicsFor('anti-squat').map((t) => t.id)).toEqual(['anti-squat']);
     expect(topicsFor('rear:antiSquat_L')[0].id).toBe('anti-squat');
-    expect(topicsFor('calc:spring.clc')[0].id).toBe('spring-rate');
+    expect(topicsFor('calc:springRate')[0].id).toBe('spring-rate');
     expect(topicsFor('nonsense-id')).toEqual([]);
   });
 

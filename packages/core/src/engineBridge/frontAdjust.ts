@@ -1,6 +1,6 @@
 /**
  * Front Adjust calculators on the engine: a chassis pivot (upper frame pivots of a double A-arm, or the strut top)
- * moves on one corner and the car settles (SHIMNEW shims, Nas-Arms, AdjStrut; driven by adjust/solve.ts).
+ * moves on one corner and the car settles (SHIMNEW shims, Nas-Arms, StrutTop; driven by adjust/solve.ts).
  *
  * The model (user decision 2026-12-04, "springs held"):
  *  1. The pivot moves on the body; every link keeps its length (arm lengths are taken from the unmoved

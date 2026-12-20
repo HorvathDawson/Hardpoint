@@ -1,5 +1,5 @@
 /**
- * The front Adjust calculators SHIMNEW (shims), Nas-Arms (upper arm change) and AdjStrut (strut top move), and
+ * The front Adjust calculators SHIMNEW (shims), Nas-Arms (upper arm change) and StrutTop (strut top move), and
  * Adjust Ride Height "Jacking on Spring", on the engine (engineBridge/frontEngine.ts, frontAdjust.ts), plus the grid
  * write-back.
  */
@@ -28,7 +28,7 @@ export interface ArmPivotMove {
   front: number;
 }
 
-/** Strut-top move of the McPherson path (AdjStrut). */
+/** Strut-top move of the McPherson path (StrutTop). */
 export interface StrutTopMove {
   kind: 'strut';
   side: Side;

@@ -25,8 +25,7 @@ export function computeUnsprungSolid(inputs: CalcValues): CalcResult {
 }
 
 export const unsprungSolidCalc: CalculatorDef = {
-  id: 'Unsprung-Solid',
-  clcFile: 'Unsprung-Solid.clc',
+  id: 'unsprungSolidAxle',
   title: 'Est Unsprung Weight, lbs',
   menuCaption: "Vehicle Specs screen 'Calc' button next to Unsprung Weight",
   inputs: [

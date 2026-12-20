@@ -57,7 +57,6 @@ export function computeKingpin(inputs: CalcValues): CalcResult {
 
 export const kingpinCalc: CalculatorDef = {
   id: 'kingpin',
-  clcFile: 'kingpin.clc',
   title: 'King Pin Axis',
   menuCaption: 'Calc menu: King Pin Axis',
   inputs: [

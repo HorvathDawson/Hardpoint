@@ -15,9 +15,8 @@ describe('calculator registry', () => {
     }
   });
 
-  it('looks up by .clc name case-insensitively', () => {
+  it('looks up by id case-insensitively', () => {
     const c = calculators[0];
-    expect(getCalculator(c.clcFile)).toBe(c);
     expect(getCalculator(c.id.toUpperCase())).toBe(c);
     expect(getCalculator('nope')).toBeUndefined();
   });

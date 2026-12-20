@@ -70,8 +70,7 @@ export function computeCgHeight(inputs: CalcValues): CalcResult {
 }
 
 export const cgHeightCalc: CalculatorDef = {
-  id: 'Cght',
-  clcFile: 'Cght.clc',
+  id: 'cgHeight',
   title: 'Calc C.G. Height, in',
   menuCaption: "Vehicle Specs screen 'Calc' button next to C.G. Height; Shocks screen Calc button",
   inputs: [

@@ -249,7 +249,7 @@ Every link keeps its length, so the upright rotates about the lower ball joint u
       v('z', 'dive', 'body heave of the settled car (down positive)', U.in),
       v(tex`\phi`, 'roll', 'body roll of the settled car', U.deg),
     ],
-    functions: ['getCalculator', 'createShimNewCalc', 'createNasArmsCalc', 'createAdjStrutCalc', 'solveAdjust', 'applyShims', 'applyStrutAdjust'],
+    functions: ['getCalculator', 'createShimsCalc', 'createArmSwapCalc', 'createStrutTopCalc', 'solveAdjust', 'applyShims', 'applyStrutAdjust'],
     citations: [
       { book: 'reimpell-chassis', topic: 'wheel alignment adjustment' },
       { book: 'staniforth-ccs', topic: 'setting camber and caster' },

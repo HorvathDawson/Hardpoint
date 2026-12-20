@@ -133,8 +133,7 @@ export function computeBallJoint(inputs: CalcValues): CalcResult & { detail?: Ba
 }
 
 export const ballJointCalc: CalculatorDef = {
-  id: 'Ball_Joint',
-  clcFile: 'Ball_Joint.clc',
+  id: 'ballJointCenter',
   title: 'Ball Joint Location',
   menuCaption: 'Main grid: click an Upper/Lower Ball Joint row',
   inputs: [

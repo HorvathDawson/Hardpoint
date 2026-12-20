@@ -86,8 +86,7 @@ export function computeSpring(inputs: CalcValues, units: UnitSystem): CalcResult
 }
 
 export const springCalc: CalculatorDef = {
-  id: 'SPRING',
-  clcFile: 'SPRING.CLC',
+  id: 'springRate',
   title: 'Calc Spring Rate, lb/in',
   menuCaption: 'Spring rate cell in the main specs grid',
   inputs: [

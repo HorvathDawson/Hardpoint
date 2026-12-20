@@ -190,7 +190,6 @@ const num = (v: unknown): number => {
 
 export const adjustCalculator: CalculatorDef = {
   id: 'adjust',
-  clcFile: 'adjust.CLC',
   title: 'Adjust Ride Height',
   menuCaption: 'Adjust > Ride Height',
   inputs: [

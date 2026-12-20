@@ -140,8 +140,7 @@ export function computeTireDia(inputs: CalcValues, units: UnitSystem): CalcResul
 }
 
 export const tireDiaCalc: CalculatorDef = {
-  id: 'TIREDIA',
-  clcFile: 'TIREDIA.CLC',
+  id: 'tireSize',
   title: 'Calc Tire Circumference, inches',
   menuCaption: "Main spec grid: 'Input (clc)' on the Tire Circumference row or the Tread Width row",
   inputs: [

@@ -70,7 +70,6 @@ const gridOutputs = WATTS_ROWS.flatMap((r) =>
 
 export const wattsCalc: CalculatorDef = {
   id: 'watts',
-  clcFile: 'watts.clc',
   title: 'Watts Link',
   menuCaption: 'Rear specs grid: click the "Input (clc)" cell of a Watts Link row, or accept the "Open \'Watts Link Wizard\' ?" prompt',
   inputs: [

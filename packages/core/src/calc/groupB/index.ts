@@ -1,5 +1,5 @@
 import type { CalculatorDef } from '../types';
-import { ctWtDistCalc } from './ctWtDist';
+import { cornerWeightsCalc } from './cornerWeights';
 import { cgHeightCalc } from './cgHeight';
 import { flldCalc } from './flld';
 import { unsprungSolidCalc } from './unsprungSolid';
@@ -7,12 +7,12 @@ import { bumpSpringCalc } from './bumpSpring';
 import { springCalc } from './spring';
 import { rollbarCalc, rollbarACalc } from './rollbar';
 import { tireDiaCalc } from './tireDia';
-import { shimNewCalc } from './shimNew';
-import { nasArmsCalc } from './nasArms';
+import { shimsCalc } from './shims';
+import { armSwapCalc } from './armSwap';
 
 
 export const calculators: CalculatorDef[] = [
-  ctWtDistCalc,
+  cornerWeightsCalc,
   cgHeightCalc,
   flldCalc,
   unsprungSolidCalc,
@@ -21,8 +21,8 @@ export const calculators: CalculatorDef[] = [
   rollbarCalc,
   rollbarACalc,
   tireDiaCalc,
-  shimNewCalc,
-  nasArmsCalc,
+  shimsCalc,
+  armSwapCalc,
 ];
-export { createShimNewCalc, type ShimNewSolver, type ShimNewMove } from './shimNew';
-export { createNasArmsCalc, type NasArmsSolver, type NasArmsMove } from './nasArms';
+export { createShimsCalc, type ShimsSolver, type ShimsMove } from './shims';
+export { createArmSwapCalc, type ArmSwapSolver, type ArmSwapMove } from './armSwap';

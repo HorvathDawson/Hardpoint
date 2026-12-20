@@ -22,7 +22,7 @@ import type { CalcResult, CalcValues, CalculatorDef, UnitSystem } from '../types
 import { InputReader, listIndex, rateFromLbIn, toInches } from './common';
 
 export const ROLLBAR_TYPE_OPTIONS = ['No Roll Bar', 'Solid Bar', 'Hollow Bar'] as const;
-export const ROLLBAR_A_TYPE_OPTIONS = [
+export const ROLLBAR_ARMS_TYPE_OPTIONS = [
   'No Roll Bar',
   'Solid Bar, Stiff Arms',
   'Hollow Bar, Stiff Arms',
@@ -167,7 +167,7 @@ function compute(inputs: CalcValues, units: UnitSystem, options: readonly string
 }
 
 export const computeRollbar = (inputs: CalcValues, units: UnitSystem): CalcResult => compute(inputs, units, ROLLBAR_TYPE_OPTIONS);
-export const computeRollbarA = (inputs: CalcValues, units: UnitSystem): CalcResult => compute(inputs, units, ROLLBAR_A_TYPE_OPTIONS);
+export const computeRollbarArms = (inputs: CalcValues, units: UnitSystem): CalcResult => compute(inputs, units, ROLLBAR_ARMS_TYPE_OPTIONS);
 
 /** Display decimals by magnitude (2 below 10, 1 below 100, else 0). */
 export const rollbarDecimals = (x: number): number => (x < 10 ? 2 : x < 100 ? 1 : 0);
@@ -183,8 +183,7 @@ const MODEL =
   'the same exact kgf/cm conversion.';
 
 export const rollbarCalc: CalculatorDef = {
-  id: 'ROLLBAR',
-  clcFile: 'ROLLBAR.CLC',
+  id: 'rollBar',
   title: 'Calc Roll Bar Rate',
   menuCaption: MENU + ' (3-type layout)',
   inputs: [
@@ -228,12 +227,11 @@ export const rollbarCalc: CalculatorDef = {
 };
 
 export const rollbarACalc: CalculatorDef = {
-  id: 'ROLLBAR-a',
-  clcFile: 'ROLLBAR-a.CLC',
+  id: 'rollBarArms',
   title: 'Calc Roll Bar Rate',
   menuCaption: MENU,
   inputs: [
-    { key: 'barType', label: 'Bar Type', kind: 'choice', options: [...ROLLBAR_A_TYPE_OPTIONS] },
+    { key: 'barType', label: 'Bar Type', kind: 'choice', options: [...ROLLBAR_ARMS_TYPE_OPTIONS] },
     // The metric .clc keeps ", in" on this label (vendor typo); the value is taken in cm like the others.
     { key: 'barOutsideDiameter', label: 'Bar Outside Diameter, in', kind: 'number', max: 3, min: 0.2 },
     {
@@ -281,7 +279,7 @@ export const rollbarACalc: CalculatorDef = {
     { key: 'bladeAngle', label: 'Blade Angle', kind: 'number', max: 90, min: 0 },
   ],
   outputs: [OUTPUT],
-  compute: computeRollbarA,
+  compute: computeRollbarArms,
   verification: 'unverified',
   notes:
     NOTE_BASE +
