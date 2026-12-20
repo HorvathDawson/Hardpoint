@@ -1,13 +1,14 @@
 /**
- * Motion sliders (front Dive / Roll / Steer, rear Squat / Roll) with a multi-channel player:
- * each slider can be animated (range, period, waveform) and one Play control runs every enabled
- * channel at once. Waveforms, presets and the clock math are core `motionPlayer`; this file only
+ * Motion player: pick a move (bump, roll, steer, brake into corner, slalom), press Play, set how
+ * far it goes and drag the timeline to any moment. The pose sliders and per-slider animation
+ * settings (range, period, waveform, phase) sit under "Manual". One Play control runs every
+ * enabled channel at once. Waveforms, presets and the clock math are core `motionPlayer`; this file only
  * owns the animation-frame timer and dispatches slider values.
  */
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  MOTION_PRESETS, CLASSIC_ANIMATE_MOTIONS, WAVEFORMS, advanceTime, defaultProgram, displayUnitLabel, formatFixed, formatInUnits, parseInUnits, motionControls, animateTableFrames,
-  parsePlainNumber, programPatch, programReducer, tableFrameAt, ZERO_MOTION, type MotionKey, type Waveform,
+  MOTION_PRESETS, CLASSIC_ANIMATE_MOTIONS, applyPreset, WAVEFORMS, advanceTime, defaultProgram, displayUnitLabel, formatFixed, formatInUnits, parseInUnits, motionControls, animateTableFrames,
+  parsePlainNumber, programCycle, programPatch, scaleProgram, programReducer, tableFrameAt, ZERO_MOTION, type MotionKey, type Waveform,
 } from '@sa/core';
 import { useStore } from '../app/store';
 import { EditableCell } from './EditableCell';
@@ -16,18 +17,23 @@ import { Unv } from '../components/Unverified';
 
 const TABLE_FPS = 12;
 const SPEEDS = [0.25, 0.5, 1, 2, 4];
+const AMOUNT_MIN = 25, AMOUNT_MAX = 200;
 
 export function MotionPanel() {
   const { state, dispatch, derived } = useStore();
   const metric = state.doc?.file.metric ?? false;
   const controls = motionControls(metric);
-  const [program, act] = useReducer(programReducer, metric, defaultProgram);
+  const [program, act] = useReducer(programReducer, metric, (m: boolean) => applyPreset(defaultProgram(m), 'bump', m));
   const [source, setSource] = useState<'channels' | 'table'>('channels');
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
+  /** How far the move goes, % of the preset's range. */
+  const [amount, setAmount] = useState(100);
+  const [manual, setManual] = useState(false);
+  const scaled = useMemo(() => scaleProgram(program, amount / 100), [program, amount]);
   const table = useMemo(() => animateTableFrames(CLASSIC_ANIMATE_MOTIONS, ZERO_MOTION, metric), [metric]);
-  const live = useRef({ program, source, table, t: 0 });
-  live.current = { ...live.current, program, source, table };
+  const live = useRef({ program: scaled, source, table, t: 0 });
+  live.current = { ...live.current, program: scaled, source, table };
 
   // animation clock (requestAnimationFrame); everything it computes comes from core
   useEffect(() => {
@@ -51,7 +57,7 @@ export function MotionPanel() {
       } else {
         dispatch({ type: 'setMotion', patch: programPatch(L.program, next) });
       }
-      if (now - shown > 100) {
+      if (now - shown > 40) {
         shown = now;
         setTime(next);
       }
@@ -83,6 +89,18 @@ export function MotionPanel() {
   const togglePlay = () => {
     if (!playing && source === 'channels' && !anyEnabled) return runPreset('bump');
     setPlaying((p) => !p);
+  };
+  const cycle = source === 'table' ? table.length / (TABLE_FPS * program.speed) : programCycle(scaled);
+  const phaseT = cycle > 0 ? ((time % cycle) + cycle) % cycle : 0;
+  /** Drag the timeline: pause and pose the car at that moment of the move. */
+  const scrub = (t: number) => {
+    setPlaying(false);
+    live.current.t = t;
+    setTime(t);
+    if (source === 'table') {
+      const m = tableFrameAt(table, t, TABLE_FPS * program.speed, false);
+      if (m) dispatch({ type: 'setMotion', patch: { dive: m.dive, roll: m.roll, steer: m.steer } });
+    } else if (anyEnabled) dispatch({ type: 'setMotion', patch: programPatch(scaled, t) });
   };
   const toggleRef = useRef(togglePlay);
   toggleRef.current = togglePlay;
@@ -167,46 +185,56 @@ export function MotionPanel() {
 
   return (
     <div className="panel panel-pad">
-      <div className="motion-presets" role="group" aria-label="Animate">
-        <span className="muted small">Animate</span>
-        {MOTION_PRESETS.map((p) => {
-          const active = source === 'channels' && program.preset === p.id;
-          return (
-            <button
-              key={p.id}
-              className={`chip${active ? ' on' : ''}`}
-              disabled={!state.doc}
-              onClick={() => runPreset(p.id)}
-              title={`${p.description}${active && playing ? ' Click to pause.' : ' Click to play.'}`}
-              aria-pressed={active}
-            >
-              {active && playing ? '❚❚ ' : '▶ '}
-              {p.label}
-            </button>
-          );
-        })}
+      <div className="simple-player">
         <button
-          className={`chip${source === 'table' ? ' on' : ''}`}
-          disabled={!state.doc}
-          onClick={() => runPreset('__table')}
-          title="Step through the animate table: dive, then roll, then steer"
-          aria-pressed={source === 'table'}
-        >
-          {source === 'table' && playing ? '❚❚ ' : '▶ '}Table
-        </button>
-        {source === 'table' && <Unv />}
-      </div>
-      <div className="player">
-        <button
-          className={`btn small${playing ? ' on' : ' primary'}`}
+          className={`play-big${playing ? ' on' : ''}`}
           disabled={!state.doc}
           onClick={togglePlay}
-          title="Play / pause (Space). With nothing set to animate, plays a bump cycle."
+          title="Play / pause (Space)"
+          aria-label={playing ? 'Pause' : 'Play'}
         >
-          {playing ? '❚❚ Pause' : '▶ Play'}
+          {playing ? '❚❚' : '▶'}
         </button>
+        <div className="moves" role="radiogroup" aria-label="Move">
+          {MOTION_PRESETS.map((p) => {
+            const on = source === 'channels' && program.preset === p.id;
+            return (
+              <button
+                key={p.id}
+                role="radio"
+                aria-checked={on}
+                className={`move${on ? ' on' : ''}`}
+                disabled={!state.doc}
+                onClick={() => runPreset(p.id)}
+                title={p.description}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+          {source === 'channels' && anyEnabled && !program.preset && <span className="move on custom" title="Set under Manual">Custom</span>}
+          {source === 'table' && <span className="move on custom">Table <Unv /></span>}
+        </div>
+      </div>
+      <div className="player-row">
+        <label className="small how-far" htmlFor="motion-amount">
+          <span>How far</span>
+          <input
+            id="motion-amount"
+            name="motion-amount"
+            type="range"
+            min={AMOUNT_MIN}
+            max={AMOUNT_MAX}
+            step={5}
+            value={amount}
+            disabled={source === 'table'}
+            onChange={(e) => setAmount(Number(e.target.value))}
+            onDoubleClick={() => setAmount(100)}
+          />
+          <span className="num">{amount}%</span>
+        </label>
         <label className="small" htmlFor="motion-speed" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-          <span className="muted">speed</span>
+          <span>Speed</span>
           <select id="motion-speed" name="motion-speed" className="select" style={{ height: 24 }} value={program.speed} onChange={(e) => act({ type: 'setSpeed', speed: Number(e.target.value) })}>
             {SPEEDS.map((s) => (
               <option key={s} value={s}>
@@ -215,15 +243,7 @@ export function MotionPanel() {
             ))}
           </select>
         </label>
-        <label className="small" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-          <input type="checkbox" name="motion-loop" checked={program.loop} onChange={(e) => act({ type: 'setLoop', loop: e.target.checked })} /> loop
-        </label>
-        <span className="muted small num">t {formatFixed(time, 1)} s</span>
         <span className="spacer" />
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} className="small">
-          <input type="checkbox" name="motion-link-roll" checked={state.motion.linkRoll} onChange={(e) => dispatch({ type: 'setMotion', patch: { linkRoll: e.target.checked } })} />
-          Link front &amp; rear roll
-        </label>
         <button
           className="btn small"
           onClick={() => {
@@ -232,17 +252,57 @@ export function MotionPanel() {
             setTime(0);
             dispatch({ type: 'resetMotion' });
           }}
+          title="Stop and put the car back at ride height (R)"
         >
-          Static <span className="kbd">R</span>
+          Ride height <span className="kbd">R</span>
         </button>
       </div>
+      <div className="player-row timeline">
+        <label className="sr-only" htmlFor="motion-time">Timeline</label>
+        <input
+          id="motion-time"
+          name="motion-time"
+          type="range"
+          min={0}
+          max={cycle > 0 ? cycle : 1}
+          step={0.01}
+          value={cycle > 0 ? phaseT : 0}
+          disabled={!state.doc || cycle <= 0}
+          onChange={(e) => scrub(Number(e.target.value))}
+          aria-label="Timeline: drag to any moment of the move"
+        />
+        <span className="muted small num">{formatFixed(phaseT, 1)} / {formatFixed(cycle, 1)} s</span>
+      </div>
       <p className="muted small motion-hint">
-        Pick a motion above, or press ▶ Animate next to any slider to build your own. Space plays and pauses.
+        Pick a move, it plays straight away. Space pauses, drag the timeline to stop at any moment.
       </p>
-      <div className="motion-grid">
+      <details className="manual" open={manual} onToggle={(e) => setManual((e.target as HTMLDetailsElement).open)}>
+        <summary>Manual: pose sliders and custom moves</summary>
+        <div className="player manual-opts">
+          <button
+            className={`chip-lite${source === 'table' ? ' on' : ''}`}
+            disabled={!state.doc}
+            onClick={() => runPreset('__table')}
+            title="Step through the animate table: dive, then roll, then steer"
+            aria-pressed={source === 'table'}
+          >
+            {source === 'table' && playing ? '❚❚ ' : '▶ '}Table
+          </button>
+          <label className="small" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <input type="checkbox" name="motion-loop" checked={program.loop} onChange={(e) => act({ type: 'setLoop', loop: e.target.checked })} /> loop
+          </label>
+          <span className="spacer" />
+          <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} className="small">
+            <input type="checkbox" name="motion-link-roll" checked={state.motion.linkRoll} onChange={(e) => dispatch({ type: 'setMotion', patch: { linkRoll: e.target.checked } })} />
+            Link front &amp; rear roll
+          </label>
+        </div>
+        <p className="muted small">Drag a slider to pose the car (double-click puts it back to 0). ▶ Animate next to a slider makes your own move from it.</p>
+        <div className="motion-grid">
         {group('front')}
         {group('rear')}
       </div>
+      </details>
     </div>
   );
 }

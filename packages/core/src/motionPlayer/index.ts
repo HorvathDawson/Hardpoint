@@ -161,6 +161,14 @@ export function programCycle(p: MotionProgram): number {
   return Math.max(0, ...enabledChannels(p).map((c) => c.period));
 }
 
+/** The program with every channel's range scaled by `amount` (1 = as set; the sliders still clamp). */
+export function scaleProgram(p: MotionProgram, amount: number): MotionProgram {
+  if (amount === 1 || !Number.isFinite(amount)) return p;
+  const channels = { ...p.channels };
+  for (const k of CHANNEL_KEYS) channels[k] = { ...channels[k], min: channels[k].min * amount, max: channels[k].max * amount };
+  return { ...p, channels };
+}
+
 /** Slider values of the enabled channels at playback time `t` (seconds). */
 export function programPatch(p: MotionProgram, t: number): Partial<Motion> {
   const out: Partial<Motion> = {};
