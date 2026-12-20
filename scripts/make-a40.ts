@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const core = await import(join(process.cwd(), 'src/index.ts'));
+const { halfTrackForHub } = await import(join(process.cwd(), 'src/geometry/wheel.ts'));
 const { parseSuspensionFile, convertUnits, toNative, writeNative, defaultOnshapeLink, parseOnshapeVariables, applyOnshapeVariables, readDocument, analyze, ZERO_MOTION, DEFAULT_PREFS } = core;
 
 const csvPath = process.argv[2];
@@ -45,6 +46,11 @@ delete doc.savedResults;
 doc.calculatorMemory = null;
 const cm = (mm: number) => Math.round(mm) / 10;
 
+const SETUP = {
+  front: { camber: -1.0, toeIn: 0.075, spring: 120 },
+  rear: { camber: -1.5, toeIn: 0.075, spring: 70 },
+};
+
 // Both ends: double A-arm with the same point set; the rear has no steering and no lateral locator.
 doc.rear = JSON.parse(JSON.stringify(doc.front));
 doc.rear.specs = { ...doc.rear.specs, steering: 0, steerSensor: 0, travelSensor: 0, rollBar: 0, lateralLocator: -1 };
@@ -58,11 +64,16 @@ for (const end of ['front', 'rear'] as const) {
   const circ = Math.PI * need('tire_d');
   e.setup = {
     ...e.setup,
-    track: { L: cm(wc), R: cm(wc) }, // centreline to tyre centre
+    // half track to the contact patch, set so the wheel centre stays at the CAD's (camber moves it)
+    track: { L: cm(halfTrackForHub(wc, circ, SETUP[end].camber, SETUP[end].toeIn)), R: cm(halfTrackForHub(wc, circ, SETUP[end].camber, SETUP[end].toeIn)) },
     tireCircumference: { L: cm(circ), R: cm(circ) },
     treadWidth: { L: cm(need('tire_w')), R: cm(need('tire_w')) },
-    camber: { L: null, R: null },
-    toeIn: { L: 0, R: 0 },
+    // Flyin' Miata's NA/NB/NC alignment (Dawson's pick): -1.0 / -1.5 deg camber, 1/16 in total
+    // toe-in each end (0.075 deg a side); caster comes from the points
+    camber: { L: SETUP[end].camber, R: SETUP[end].camber },
+    toeIn: { L: SETUP[end].toeIn, R: SETUP[end].toeIn },
+    // springs for casual track use: 12k front, 7k rear (kgf/mm), 2.5 in ID; kg/cm here
+    springRate: { L: SETUP[end].spring, R: SETUP[end].spring },
   };
 }
 
@@ -81,7 +92,7 @@ a40.vehicle = {
   frontBrakingPct: 65,
   analyzedEnds: 2,
 };
-a40.comments = 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Shock and spring points are a proposal: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Corner weights, CG and spring rates are placeholders.';
+a40.comments = 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Shock and spring points are a proposal: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin\' Miata alignment -1.0/-1.5 camber. Corner weights and CG are placeholders.';
 a40.generator = 'scripts/make-a40.ts';
 
 const text = writeNative(a40);
