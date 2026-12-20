@@ -1,0 +1,14 @@
+# Vendor binaries / extracted installer / derived disassembly (proprietary, large)
+app.exe
+extracted_app/
+re/pcode/
+re/pdec/
+.DS_Store
+# Claude Code worktrees
+.claude/worktrees/
+# JS workspace
+node_modules/
+.vitest/
+dist/
+dist-ssr/
+*.tsbuildinfo

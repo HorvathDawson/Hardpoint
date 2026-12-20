@@ -1,0 +1,260 @@
+/* Theory & references: ⓘ buttons, the Theory drawer and KaTeX blocks.
+   Presentation only. */
+
+/* ---------- ⓘ ---------- */
+.info-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 5px;
+  vertical-align: 1px;
+}
+
+.info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  font: italic 700 9.5px/1 Georgia, 'Times New Roman', serif;
+  cursor: pointer;
+  flex: none;
+}
+
+.info-btn {
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.info-btn:hover,
+.info-btn:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ---------- drawer ---------- */
+.theory-drawer {
+  position: fixed;
+  top: 64px;
+  right: 0;
+  bottom: 24px;
+  width: min(500px, 92vw);
+  /* above modals (200) so an ⓘ inside a dialog stays visible */
+  z-index: 210;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-1);
+  border-left: 1px solid var(--line-2);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-2);
+}
+
+.drawer-title {
+  font-weight: 600;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 14px 24px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.drawer-body p {
+  margin: 0 0 8px;
+}
+
+.drawer-links {
+  display: flex;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.topic-title {
+  margin: 10px 0 4px;
+  font-size: 15px;
+}
+
+.topic-summary {
+  color: var(--text-2);
+  font-style: italic;
+}
+
+.sub-head {
+  margin: 14px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.formula {
+  margin: 6px 0 10px;
+  padding: 6px 10px 4px;
+  border-radius: 6px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+}
+
+.formula-label {
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+.tex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+.tex-display .katex-display {
+  margin: 6px 0;
+}
+
+.tex .katex {
+  font-size: 1.08em;
+}
+
+.tex-fallback {
+  font-family: var(--mono);
+  color: var(--text-2);
+}
+
+.mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0 8px;
+  font-size: 12px;
+}
+
+.mini-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line-2);
+  padding: 3px 6px 3px 0;
+}
+
+.mini-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 6px 4px 0;
+  vertical-align: top;
+}
+
+.mini-table td.num {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.mini-table.vars td:first-child {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.cite-list,
+.impl-notes {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.cite-list li,
+.impl-notes li {
+  margin-bottom: 6px;
+}
+
+.cite-list .link-btn {
+  text-align: left;
+}
+
+.topic-foot {
+  margin-top: 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.topic-foot code {
+  font-size: 11px;
+  word-break: break-word;
+}
+
+.topic-more {
+  margin: 4px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+.topic-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.banner.warn {
+  color: #ffd9a8;
+  border-color: rgba(242, 166, 78, 0.4);
+  background: rgba(242, 166, 78, 0.08);
+}
+
+.banner.ok {
+  color: #b8f0d0;
+  border-color: rgba(79, 209, 139, 0.4);
+  background: rgba(79, 209, 139, 0.08);
+}
+
+/* ---------- browser ---------- */
+.browse-group {
+  margin-bottom: 8px;
+}
+
+.browse-item {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.browse-item:hover,
+.browse-item:focus-visible {
+  background: var(--bg-3);
+  border-color: var(--line-2);
+}
+
+.browse-title {
+  font-weight: 600;
+}
+
+@media print {
+  .no-print,
+  .theory-drawer {
+    display: none !important;
+  }
+}
