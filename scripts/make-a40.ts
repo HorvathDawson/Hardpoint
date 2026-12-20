@@ -81,7 +81,7 @@ a40.vehicle = {
   frontBrakingPct: 65,
   analyzedEnds: 2,
 };
-a40.comments = 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Front shock and spring points are a proposal for a Bilstein 24-014885 at 400 mm; rear shock and spring are not measured yet. Corner weights, CG and spring rates are placeholders.';
+a40.comments = 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Shock and spring points are a proposal: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Corner weights, CG and spring rates are placeholders.';
 a40.generator = 'scripts/make-a40.ts';
 
 const text = writeNative(a40);

@@ -3,7 +3,7 @@
 # Front: upper ball joint (fuo), lower ball joint (flo), tie rod outer (fto) and wheel centre (fwc) moved from the STEP pose (132 mm of bump, wheel steered 30.5 deg) to ride: upper arm -33 deg, lower arm -24 deg from the STEP pose.
 # Front shock: Bilstein 24-014885 at 400 mm ride length; fsu = proposed top hat stud plane, fsl = lower eye, fpu/fpl = spring seats (perch 285 mm above the eye). Not in your STEP; my proposal.
 # Rear: Miata NA/NB style double wishbone, no separate toe link (toe set at the lower arm inner bushings). Lower arm has two outer bushings: rloa, rlob; rlo is their midpoint. Left rear corner in the STEP is already at ride (lower arm 2.9 deg down).
-# Rear shock and spring: NOT in the STEP (rsu, rsl, rpu, rpl missing). Rear tie rod: none.
+# Rear shock: proposed Bilstein 24-014892 (NA/NB rear, 368/246, 12.5 eye, stem top) at 305 mm ride length, lower eye in the lower arm's rear opening (bolt along y), leaning 10 deg inboard at the top. Rear tie rod: none.
 # Tyre: 205/65R15 from the STEP part name.
 name,value
 fu1_x,289.0
@@ -72,6 +72,18 @@ rlob_z,4.7
 rwc_x,690.1
 rwc_y,2372.1
 rwc_z,102.8
+rsu_x,444.7
+rsu_y,2428.0
+rsu_z,333.0
+rsl_x,502.0
+rsl_y,2428.0
+rsl_z,8.0
+rpu_x,447.5
+rpu_y,2428.0
+rpu_z,317.2
+rpl_x,476.0
+rpl_y,2428.0
+rpl_z,155.7
 wb,2374
 ground_f,-212.7
 ground_r,-221.0
