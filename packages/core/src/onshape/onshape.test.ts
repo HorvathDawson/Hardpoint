@@ -108,7 +108,9 @@ describe('onshapeWheelVariables (Austin A40)', () => {
     expect(vars.get('fw0_x')).toBeCloseTo(633, 0);
     expect(Math.abs(vars.get('fw0_y')!)).toBeLessThan(1);
     expect(vars.get('fw0_z')).toBeCloseTo(111, 0);
-    expect(vars.get('fw0_ax')).toBeCloseTo(1, 3);
+    // spin axis tipped by the -1.0 deg setup camber (top in): its outboard end rises (Onshape +z up)
+    expect(vars.get('fw0_ax')).toBeCloseTo(Math.cos((1.0 * Math.PI) / 180), 3);
+    expect(vars.get('fw0_az')).toBeCloseTo(Math.sin((1.0 * Math.PI) / 180), 2);
     expect(vars.get('rw0_y')).toBeCloseTo(2374, 0);
   });
 
