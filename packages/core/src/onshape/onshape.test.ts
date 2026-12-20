@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseSuspensionFile } from '../saFile';
-import { nativeToFile, toNative, validateNative, writeNative } from '../format';
+import { fromNative, nativeToFile, toNative, validateNative, writeNative } from '../format';
 import {
   applyOnshapeVariables, checkOnshapeLink, defaultOnshapeLink, onshapeCsv, onshapeVariables, parseOnshapeVariables,
-  sanitizeOnshapeLink, type OnshapeLink,
+  onshapeWheelVariables, sanitizeOnshapeLink, type OnshapeLink,
 } from '.';
 
 const DIR = join(__dirname, '..', '__fixtures__', 'examples');
@@ -87,5 +87,35 @@ describe('Onshape link', () => {
     expect(v.ok).toBe(true);
     expect(v.warnings.some((w) => w.path === '/onshape')).toBe(true);
     expect(sanitizeOnshapeLink(bad.onshape).link).toBeNull();
+  });
+});
+
+describe('onshapeWheelVariables (Austin A40)', () => {
+  const text = readFileSync(join(DIR, 'Austin A40.susp'), 'utf8');
+  const doc = fromNative(text).doc;
+  const link = doc.onshape!;
+  const vars = new Map(onshapeWheelVariables(doc, link).variables.map((v) => [v.name, v.value]));
+
+  it('exports tire size and a grid of poses per end', () => {
+    expect(vars.get('ftire_d')).toBeCloseTo(647.4, 0);
+    expect(vars.get('ftire_w')).toBeCloseTo(205, 0);
+    expect(vars.get('fw_n')).toBe(25);
+    expect(vars.get('rw_n')).toBe(5);
+  });
+
+  it('puts pose 0 at the wheel centre at ride, in the Onshape frame', () => {
+    // left front wheel centre from the CAD: x 632.9, y 4.6 (Hardpoint puts it on the axle line), z 111.1
+    expect(vars.get('fw0_x')).toBeCloseTo(633, 0);
+    expect(Math.abs(vars.get('fw0_y')!)).toBeLessThan(1);
+    expect(vars.get('fw0_z')).toBeCloseTo(111, 0);
+    expect(vars.get('fw0_ax')).toBeCloseTo(1, 3);
+    expect(vars.get('rw0_y')).toBeCloseTo(2374, 0);
+  });
+
+  it('moves the wheel up in bump and turns it at lock', () => {
+    // poses: heave [ride, droop, droop/2, bump/2, bump] x steer [0, -rack, -rack/2, rack/2, rack]
+    expect(vars.get('fw20_z')! - vars.get('fw0_z')!).toBeCloseTo(50, -1);
+    expect(vars.get('fw5_z')! - vars.get('fw0_z')!).toBeCloseTo(-60, -1);
+    expect(Math.abs(vars.get('fw4_ay')!)).toBeGreaterThan(0.4);
   });
 });

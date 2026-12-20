@@ -29,6 +29,9 @@ export interface OnshapeLink {
   mirror: boolean;
   /** Hardpoint id -> variable stem, per end (e.g. upperFramePivotFront -> "fu1"). Ids left out are not linked. */
   names: { front: Record<string, string>; rear: Record<string, string> };
+  /** Wheel travel and rack travel for the tire envelopes, in `units` (bump / droop at the wheel, rack each
+   *  way). Absent = the defaults in onshape/wheels.ts. */
+  travel?: { bump: number; droop: number; rack: number };
 }
 
 const ENDS: readonly End[] = ['front', 'rear'];
@@ -269,8 +272,12 @@ export function sanitizeOnshapeLink(v: unknown): { link: OnshapeLink | null; pro
   if (!isObj(n) || !isObj(n.front) || !isObj(n.rear)) return { link: null, problem: 'names must be {front: {...}, rear: {...}}' };
   for (const e of ENDS) for (const [id, stem] of Object.entries(n[e] as Record<string, unknown>))
     if (typeof stem !== 'string' || !VAR_NAME.test(stem)) return { link: null, problem: `names.${e}.${id} is not a valid variable name` };
+  const tr = v.travel;
+  if (tr !== undefined && !(isObj(tr) && ['bump', 'droop', 'rack'].every((k) => typeof tr[k] === 'number' && Number.isFinite(tr[k] as number) && (tr[k] as number) >= 0)))
+    return { link: null, problem: 'travel must be {bump, droop, rack} numbers, 0 or more' };
   return {
     link: {
+      ...(tr === undefined ? {} : { travel: { bump: tr.bump as number, droop: tr.droop as number, rack: tr.rack as number } }),
       units: v.units as OnshapeUnit,
       wheelbase: v.wheelbase as number | null,
       ground: { front: gr.front, rear: gr.rear },

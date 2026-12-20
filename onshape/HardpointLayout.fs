@@ -20,17 +20,22 @@ import(path : "onshape/std/geometry.fs", version : "2384.0");
 // in the Part Studio and prints name,value lines (mm) to the FeatureScript console, ready to paste
 // into Hardpoint (File > Onshape link > From Onshape). Overrides show up there, so a point moved
 // in Onshape goes back to Hardpoint; once Hardpoint's next CSV has it, delete the override.
+//
+// "Hardpoint tires" (use it in the 05 ENVELOPES Part Studio) reads the tire size and the wheel poses
+// Hardpoint writes into the same CSV (ftire_d, ftire_w, fw0_x ... fw0_az, fw_n; r... for the rear;
+// pose 0 = ride height) and builds the tire at ride (TIRE-FL ...) and the keep-out envelope, the
+// union of the tire at every pose through bump, droop and lock (ENV-TIRE-FL ...).
 
 // Pairs drawn as layout lines, without the end letter (f / r).
 const LINE_PAIRS = [["u1", "uo"], ["u2", "uo"], ["l1", "lo"], ["l2", "lo"], ["ti", "to"], ["su", "sl"], ["pu", "pl"], ["st", "sb"]];
 
-/** Values from the picked CSV, as lengths by name ({} when no file is picked). */
-function csvValues(table) returns map
+/** Values from the picked CSV, as plain numbers by name, plus the file's length unit. */
+function csvNumbers(table) returns map
 {
     var out = {};
-    if (table == undefined || !(table is map) || table.csvData == undefined)
-        return out;
     var unit = millimeter;
+    if (table == undefined || !(table is map) || table.csvData == undefined)
+        return { "values" : out, "unit" : unit };
     for (var row in table.csvData)
     {
         if (!(row is array) || size(row) < 2 || !(row[0] is string))
@@ -49,8 +54,18 @@ function csvValues(table) returns map
         if (v is string)
             v = try silent(stringToNumber(v));
         if (v is number)
-            out[row[0]] = v * unit;
+            out[row[0]] = v;
     }
+    return { "values" : out, "unit" : unit };
+}
+
+/** Values from the picked CSV, as lengths by name ({} when no file is picked). */
+function csvValues(table) returns map
+{
+    const n = csvNumbers(table);
+    var out = {};
+    for (var entry in n.values)
+        out[entry.key] = entry.value * n.unit;
     return out;
 }
 
@@ -317,3 +332,80 @@ function toLowerCase(s is string) returns string
     }
     return out;
 }
+
+annotation { "Feature Type Name" : "Hardpoint tires", "Feature Type Description" : "Tires at ride height and their keep-out envelopes (bump, droop, lock) from Hardpoint's CSV" }
+export const hardpointTires = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Hardpoint CSV" }
+        definition.csv is TableData;
+
+        annotation { "Name" : "Tires at ride height", "Default" : true }
+        definition.tires is boolean;
+
+        annotation { "Name" : "Keep-out envelopes", "Default" : true }
+        definition.envelopes is boolean;
+
+        annotation { "Name" : "Clearance around the envelope" }
+        isLength(definition.clearance, NONNEGATIVE_ZERO_DEFAULT_LENGTH_BOUNDS);
+    }
+    {
+        const n = csvNumbers(definition.csv);
+        const v = n.values;
+        var made = 0;
+        for (var e in ["f", "r"])
+        {
+            const count = v[e ~ "w_n"];
+            const d = v[e ~ "tire_d"];
+            const w = v[e ~ "tire_w"];
+            if (count == undefined || d == undefined || w == undefined || count < 1)
+                continue;
+            const radius = d / 2 * n.unit;
+            const width = w * n.unit;
+            for (var right in [false, true])
+            {
+                const tag = toUpperCase(e) ~ (right ? "R" : "L");
+                var poses = [];
+                for (var k = 0; k < count; k += 1)
+                {
+                    const b = e ~ "w" ~ k;
+                    if (v[b ~ "_x"] == undefined || v[b ~ "_ax"] == undefined)
+                        continue;
+                    const sx = right ? -1 : 1;
+                    const c = vector(sx * v[b ~ "_x"], v[b ~ "_y"], v[b ~ "_z"]) * n.unit;
+                    const a = normalize(vector(sx * v[b ~ "_ax"], v[b ~ "_ay"], v[b ~ "_az"]));
+                    poses = append(poses, { "c" : c, "a" : a });
+                }
+                if (size(poses) == 0)
+                    continue;
+                if (definition.tires)
+                {
+                    const tid = id + ("tire" ~ tag);
+                    const p = poses[0];
+                    fCylinder(context, tid, { "bottomCenter" : p.c - p.a * width / 2, "topCenter" : p.c + p.a * width / 2, "radius" : radius });
+                    try silent(opFillet(context, id + ("round" ~ tag), { "entities" : qCreatedBy(tid, EntityType.EDGE), "radius" : width * 0.2 }));
+                    setProperty(context, { "entities" : qCreatedBy(tid, EntityType.BODY), "propertyType" : PropertyType.NAME, "value" : "TIRE-" ~ tag });
+                    made += 1;
+                }
+                if (definition.envelopes)
+                {
+                    const r = radius + definition.clearance;
+                    const half = width / 2 + definition.clearance;
+                    var bodies = [];
+                    for (var k = 0; k < size(poses); k += 1)
+                    {
+                        const pid = id + ("env" ~ tag ~ "p" ~ k);
+                        fCylinder(context, pid, { "bottomCenter" : poses[k].c - poses[k].a * half, "topCenter" : poses[k].c + poses[k].a * half, "radius" : r });
+                        bodies = append(bodies, qCreatedBy(pid, EntityType.BODY));
+                    }
+                    if (size(bodies) > 1)
+                        opBoolean(context, id + ("env" ~ tag), { "tools" : qUnion(bodies), "operationType" : BooleanOperationType.UNION });
+                    setProperty(context, { "entities" : qUnion(bodies), "propertyType" : PropertyType.NAME, "value" : "ENV-TIRE-" ~ tag });
+                    made += 1;
+                }
+            }
+        }
+        if (made == 0)
+            throw regenError("No tire data: pick a CSV downloaded from Hardpoint (File > Onshape link) that has ftire_d, fw0_x ...");
+    });
+
