@@ -1,5 +1,5 @@
 /**
- * Spring rate from the spring's dimensions (SPRING.CLC, "Calc Spring Rate").
+ * Spring rate from the spring's dimensions.
  *
  * Inputs in3..in7 change meaning with the spring type (see springFieldLabels). Lengths are
  * converted to inches, the rate is computed in lb/in and converted back to the calculator's
@@ -86,14 +86,13 @@ export function computeSpring(inputs: CalcValues, units: UnitSystem): CalcResult
 }
 
 export const springCalc: CalculatorDef = {
-  id: 'SPRING',
-  clcFile: 'SPRING.CLC',
+  id: 'springRate',
   title: 'Calc Spring Rate, lb/in',
   menuCaption: 'Spring rate cell in the main specs grid',
   inputs: [
     { key: 'location', label: 'Spring Location', kind: 'choice', options: [...SPRING_LOCATION_OPTIONS] },
     { key: 'springType', label: 'Type of Spring', kind: 'choice', options: [...SPRING_TYPE_OPTIONS] },
-    // in3..in7 are re-captioned per spring type (springFieldLabels); the labels below are the coil/leaf ones of the .clc.
+    // in3..in7 are re-captioned per spring type (springFieldLabels); the labels below are the coil/leaf ones.
     { key: 'in3', label: 'Wire Diameter, in', labelMetric: 'Wire Diameter, cm', kind: 'number', max: 1.5, min: 0.1, maxMetric: 4, minMetric: 0.1 },
     {
       key: 'in4',

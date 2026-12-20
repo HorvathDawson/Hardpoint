@@ -63,7 +63,7 @@ export type DesignVariable = HardpointVariable | ScalarVariable;
  *  - rcHeight        static roll-center height
  *  - rcHeightMigration   RMS roll-center height change over the heave steps
  *  - rcLateralMigration  RMS roll-center lateral change over the roll steps
- *  - antiDive        static anti-dive (original's units: brake% * SVIC.y / SVIC.z * WB / cgH), per side
+ *  - antiDive        static anti-dive (units: brake% * SVIC.y / SVIC.z * WB / cgH), per side
  *  - motionRatio     spring motion ratio = -d(spring length)/d(dive) (LS), per side
  * Every metric has a McPherson strut counterpart, computed as computeFront does for a strut: the
  * front-view IC is pt51 (plane normal to the strut axis through the strut top x lower-arm plane),

@@ -7,7 +7,7 @@ export const OPTIMIZER_TOPICS: TheoryTopic[] = [
     id: 'optimizer-classic',
     title: 'Classic optimiser (grid search)',
     category: 'optimizer',
-    summary: 'The original program\'s optimiser: try every hardpoint offset on a grid and keep the best score.',
+    summary: 'Grid-search optimiser: try every hardpoint offset on a grid and keep the best score.',
     explanation: tex`The classic optimiser moves one group of points (for example the upper-arm frame pivots) over a 3-D grid of offsets within the ranges you give, at a fixed increment. For each setting it runs the suspension through the chosen dive and roll motions and scores the result: either the spread (sample standard deviation) of a quantity such as camber or toe, or the sum of its absolute values against a target. The best-scoring setting is offered for applying.
 
 Grid search is simple and finds the best point on the grid, but its cost grows with the cube of the number of steps per axis.`,
@@ -31,7 +31,7 @@ Grid search is simple and finds the best point on the grid, but its cost grows w
     citations: [{ book: 'dixon-sgc', topic: 'design optimisation of suspension geometry' }],
     implementationNotes: [
       'The count of settings is held in a 16-bit integer, so more than 32767 settings is refused; loop counters accumulate step by step.',
-      'Front double A-arm only (the original also allows McPherson struts).',
+      'Front double A-arm only.',
     ],
     related: ['optimizer-cma-es'],
   },
@@ -65,7 +65,7 @@ Grid search is simple and finds the best point on the grid, but its cost grows w
       { book: 'hansen-cma-tutorial', topic: 'update equations and default parameters' },
       { book: 'auger-hansen-ipop-2005', topic: 'IPOP restarts with increasing population' },
     ],
-    implementationNotes: ['This optimiser is new in the app; the original program had only the grid search.'],
+    implementationNotes: ['Complements the grid search for larger problems.'],
     related: ['optimizer-local', 'optimizer-pareto', 'optimizer-classic'],
   },
   {
@@ -97,7 +97,7 @@ Grid search is simple and finds the best point on the grid, but its cost grows w
       { book: 'marquardt-1963', topic: 'Levenberg–Marquardt algorithm' },
       { book: 'nelder-mead-1965', topic: 'simplex method' },
     ],
-    implementationNotes: ['New in the app (not in the original).'],
+    implementationNotes: [],
     related: ['optimizer-cma-es'],
   },
   {
@@ -121,7 +121,7 @@ Grid search is simple and finds the best point on the grid, but its cost grows w
     variables: [v(tex`f_j`, 'f_j', 'objective $j$ (L2 norm of its residuals)')],
     functions: ['dominates', 'nonDominatedSort', 'crowdingDistance', 'paretoScatter'],
     citations: [{ book: 'deb-nsga2-2002', topic: 'fast non-dominated sorting; crowding distance' }],
-    implementationNotes: ['New in the app (not in the original).'],
+    implementationNotes: [],
     related: ['optimizer-cma-es'],
   },
   {

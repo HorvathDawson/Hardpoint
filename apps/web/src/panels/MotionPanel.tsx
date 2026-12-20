@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import {
-  MOTION_PRESETS, ORIGINAL_ANIMATE_MOTIONS, WAVEFORMS, advanceTime, defaultProgram, displayUnitLabel, formatFixed, formatInUnits, parseInUnits, motionControls, originalTableFrames,
+  MOTION_PRESETS, CLASSIC_ANIMATE_MOTIONS, WAVEFORMS, advanceTime, defaultProgram, displayUnitLabel, formatFixed, formatInUnits, parseInUnits, motionControls, animateTableFrames,
   parsePlainNumber, programPatch, programReducer, tableFrameAt, ZERO_MOTION, type MotionKey, type Waveform,
 } from '@sa/core';
 import { useStore } from '../app/store';
@@ -25,7 +25,7 @@ export function MotionPanel() {
   const [source, setSource] = useState<'channels' | 'table'>('channels');
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
-  const table = useMemo(() => originalTableFrames(ORIGINAL_ANIMATE_MOTIONS, ZERO_MOTION, metric), [metric]);
+  const table = useMemo(() => animateTableFrames(CLASSIC_ANIMATE_MOTIONS, ZERO_MOTION, metric), [metric]);
   const live = useRef({ program, source, table, t: 0 });
   live.current = { ...live.current, program, source, table };
 
@@ -162,7 +162,7 @@ export function MotionPanel() {
               {p.label}
             </option>
           ))}
-          <option value="__table">Original Animate table (Dive 2, Roll 3, Steer 1)</option>
+          <option value="__table">Animate table (Dive 2, Roll 3, Steer 1)</option>
         </select>
         {source === 'table' && <Unv />}
         <span className="muted small">speed</span>

@@ -1,0 +1,24 @@
+# Example file sources
+
+These `.sa` files are the example suspensions that ship with **Suspension Analyzer v2.4** by
+Performance Trends, Inc. (https://performancetrends.com). They are included so the app has real
+cars to open and to test the `.sa` reader against. Hardpoint is not affiliated with Performance Trends.
+
+| File | `.sa` version in its header | Used as |
+| --- | --- | --- |
+| `1968 Mustang.sa` | 1.2 | File > Open example |
+| `1999 Ford Mustang.sa` | 2.4 | File > Open example |
+| `4 Link Rear w Watts Link and Bracket Holes.sa` | 2.4 | File > Open example |
+| `5 Link Rear.sa` | 2.4 | File > Open example |
+| `Bird Cage Rear w Brackets.sa` | 2.4 | File > Open example |
+| `Lefthander 2002.sa` | 1.2 | File > Open example |
+| `Lucas Oil Pro2 Truck.sa` | 2.4B | File > Open example |
+| `McPhearson.sa` | 1.2 | File > Open example |
+| `Metric Rear.sa` | 1.2 | File > Open example |
+| `Pass Legal-CRA Super Late Model.sa` | 2.4 | File > Open example |
+| `Shock Sensors Front and Rear (v2.4B resave).sa` | 2.4B | round-trip test fixture, not offered in the app |
+| `Shock Sensors Front and Rear.sa` | 1.2 | File > Open example |
+| `Torque Arm.sa` | 2.4 | File > Open example |
+| `Torque Tube.sa` | 2.4 | File > Open example |
+
+Files named `(v2.4B resave)` were opened and saved again in Suspension Analyzer v2.4B to test round-tripping.

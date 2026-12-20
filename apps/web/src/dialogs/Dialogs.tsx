@@ -17,6 +17,7 @@ import { examples } from '../app/io';
 import { canSaveInPlace } from '../app/platform';
 import { Unv } from '../components/Unverified';
 import { Info } from '../components/Info';
+import { OnshapeDialog } from './OnshapeDialog';
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
@@ -195,7 +196,7 @@ function SettingsDialog({ tab: initial, onClose }: { tab: SettingsTab; onClose: 
                     value={(state.prefs.fbLoadG ?? 0) > 0 ? 'loads' : 'fixed'}
                     onChange={(e) => dispatch({ type: 'setPrefs', patch: { fbLoadG: e.target.value === 'loads' ? 1 : 0 } })}
                   >
-                    <option value="fixed">Fixed 70 / 30 (original)</option>
+                    <option value="fixed">Fixed 70 / 30</option>
                     <option value="loads">Tire load split at a lateral g</option>
                   </select>
                   {(state.prefs.fbLoadG ?? 0) > 0 && (
@@ -235,7 +236,7 @@ function SettingsDialog({ tab: initial, onClose }: { tab: SettingsTab; onClose: 
                   checked={state.prefs.showShockSensorLength === true}
                   onChange={(e) => dispatch({ type: 'setPrefs', patch: { showShockSensorLength: e.target.checked } })}
                 />
-                Show shock/sensor length instead of spring angles (rows 31 / 32 at both ends; original Preference)
+                Show shock/sensor length instead of spring angles (rows 31 / 32 at both ends)
               </label>
             </>
           )}
@@ -275,8 +276,8 @@ function SettingsDialog({ tab: initial, onClose }: { tab: SettingsTab; onClose: 
               </label>
               <div className="banner note">
                 {canSaveInPlace
-                  ? 'Save writes the native .susp file straight back to disk (the browser asks for permission once). A file opened from .sa is saved as a new .susp; the .sa is never overwritten. File › Export › Original .sa writes the original format.'
-                  : 'This browser cannot write to files directly: Save downloads a .susp copy. File › Export › Original .sa downloads the original format.'}
+                  ? 'Save writes the native .susp file straight back to disk (the browser asks for permission once). A file opened from .sa is saved as a new .susp; the .sa is never overwritten. File › Export › Suspension Analyzer .sa writes that format.'
+                  : 'This browser cannot write to files directly: Save downloads a .susp copy. File › Export › Suspension Analyzer .sa downloads that format.'}
               </div>
               <button className="btn small" onClick={() => run('file.clearRecent')}>Clear recent files</button>
             </>
@@ -412,17 +413,18 @@ function HelpDialog({ topic, onClose }: { topic: HelpTopic; onClose: () => void 
             <Unv /> A small dashed amber dot next to a value means: {UNVERIFIED_NOTE.toLowerCase()}.
           </p>
           <p className="muted">
-            Front double A-arm static outputs (camber, caster, toe, track, spring length) are checked against screenshots of the original
-            Suspension Analyzer v2.4. Sweeps, graphs, the vehicle model, rear values and adjust tools are faithful ports that have not been
-            compared value by value yet. The marker can be hidden in Settings › Appearance.
+            Front double A-arm static outputs (camber, caster, toe, track, spring length) are checked against reference values. Sweeps,
+            graphs, the vehicle model, rear values and adjust tools have not been independently verified value by value yet. The marker
+            can be hidden in Settings › Appearance.
           </p>
         </>
       )}
       {topic === 'about' && (
         <>
           <p>
-            <b>Suspension Analyzer</b> workbench: a browser port of Performance Trends Suspension Analyzer v2.4 with a new measuring and
-            tuning workflow (selectable datum, symmetric editing, whole-car geometry edits, bump-steer optimisation, unit presets).
+            <b>Hardpoint</b> is a suspension design and analysis workbench: kinematics, roll centers, motion ratios, load cases and an
+            optimizer, with a measuring and tuning workflow (selectable datum, symmetric editing, whole-car geometry edits, bump-steer
+            optimisation, unit presets). It also opens Suspension Analyzer <code>.sa</code> files. Not affiliated with Performance Trends.
           </p>
           <p className="muted small">All calculations run locally in your browser. Files never leave this computer.</p>
         </>
@@ -650,7 +652,7 @@ function NotesDialog({ onClose }: { onClose: () => void }) {
     >
       <label className="notes-field">
         <span className="notes-label">Notes</span>
-        <span className="muted small">Your own notes on this design: setup changes, where measurements came from, what to try next. Saved in the .susp (and share links), not in the original .sa.</span>
+        <span className="muted small">Your own notes on this design: setup changes, where measurements came from, what to try next. Saved in the .susp (and share links), not in a .sa export.</span>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -665,7 +667,7 @@ function NotesDialog({ onClose }: { onClose: () => void }) {
       </label>
       <label className="notes-field">
         <span className="notes-label">Vehicle comments</span>
-        <span className="muted small">The original program's comments block. Saved in the .susp and in File › Export › Original .sa; blank lines are dropped there, as the original does.</span>
+        <span className="muted small">The .sa file's comments block. Saved in the .susp and in File › Export › Suspension Analyzer .sa; blank lines are dropped there.</span>
         <textarea
           value={comments}
           onChange={(e) => setComments(e.target.value)}
@@ -698,5 +700,7 @@ export function Dialogs() {
       return <NewDialog onClose={close} />;
     case 'notes':
       return state.doc ? <NotesDialog onClose={close} /> : null;
+    case 'onshape':
+      return state.doc ? <OnshapeDialog onClose={close} /> : null;
   }
 }

@@ -1,7 +1,7 @@
 /**
  * Optimizer panel model. Smart mode: the user's choices (hard points to free, per-axis bounds and
  * locks, weighted targets) as plain state + a reducer, turned into an `OptimizationProblem`;
- * result views (best design, Pareto scatter, sensitivity). Classic mode: the original dialog's
+ * result views (best design, Pareto scatter, sensitivity). Classic mode: the one-parameter search's
  * settings and result text. The UI only renders these and dispatches actions.
  */
 import type { PointRef } from '../datum/frame';
@@ -44,11 +44,11 @@ export function smartSupport(f: SuspensionFile | null): { ok: boolean; reason: s
   return { ok: true, reason: '', kind, note: gpu.ok ? '' : gpu.reason };
 }
 
-/** Whether the classic (original) optimizer can run on this file (front double A-arm only). */
+/** Whether the classic optimizer can run on this file (front double A-arm only). */
 export function classicSupport(f: SuspensionFile | null): { ok: boolean; reason: string } {
   if (!f) return { ok: false, reason: 'No file loaded.' };
   if (frontSuspensionType(f) !== SuspensionType.DoubleAArm) {
-    return { ok: false, reason: 'Classic optimize is ported for front double A-arm suspensions only.' };
+    return { ok: false, reason: 'Classic optimize works on front double A-arm suspensions only.' };
   }
   return { ok: true, reason: '' };
 }

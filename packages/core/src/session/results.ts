@@ -33,7 +33,7 @@ export interface ResultRow {
   /** Static value per side, when it differs from the current one (shown as a hint). */
   staticR?: string;
   staticL?: string;
-  /** Not yet checked against the original (no captured value, or a motion-applied value). */
+  /** Not yet checked against reference values (no reference value, or a motion-applied value). */
   unverified?: boolean;
 }
 
@@ -44,7 +44,7 @@ export interface ResultValue {
   unverified?: boolean;
 }
 
-/** Front outputs with values captured from the original's main screen (static, __fixtures__/groundTruth.ts). */
+/** Front outputs with reference values (static, __fixtures__/groundTruth.ts). */
 const VERIFIED_FRONT: ReadonlySet<string> = new Set(['camber', 'caster', 'toeInIn', 'track', 'springLength']);
 
 export interface ResultSection {
@@ -143,7 +143,7 @@ const REAR_SUMMARY = new Set([
 /** Unit shown without a UnitContext ('L' = the file's length unit). */
 const UNIT_TOKEN: Partial<Record<QuantityKind, string>> = { length: 'L', angle: '°', percent: '%', springRate: 'lb/in' };
 
-/** Decimals of the original's display text ("12.50" -> 2), default 2. */
+/** Decimals of a reference display text ("12.50" -> 2), default 2. */
 function decimalsFromText(t: string): number {
   const m = /^-?\d*\.(\d+)$/.exec(t.trim());
   return m ? m[1].length : 2;
@@ -153,7 +153,7 @@ function rearSection(r: RearResult, lu: string, F: Fmt): Omit<ResultSection, 'er
   const rows = new Map<string, ResultRow>();
   const summary: ResultValue[] = [];
   for (const [key, dv] of Object.entries(r.values)) {
-    if (dv.sweepOnly) continue; // not on the original's main screen (graph sweep only)
+    if (dv.sweepOnly) continue; // not on the main screen (graph sweep only)
     const m = /^(.*)_(R|L)$/.exec(key);
     const kind = rearValueQuantity(key).kind;
     const u = UNIT_TOKEN[kind] ?? '';
@@ -186,6 +186,6 @@ export function resultsModel(a: Analysis, lengthUnit: string, units?: UnitContex
     id: 'rear', title: 'Rear', error: a.rearError, notes: a.rear ? [...a.rear.warnings] : [],
     ...(a.rear ? rearSection(a.rear, lengthUnit, F) : { summary: [], groups: [] }),
   };
-  if (a.rear && Object.values(a.rear.values).some((v) => v.unverified)) rear.notes.unshift('Rear values are not yet verified against the original program.');
+  if (a.rear && Object.values(a.rear.values).some((v) => v.unverified)) rear.notes.unshift('Rear values are not yet independently verified.');
   return [front, rear];
 }

@@ -1,8 +1,7 @@
-# Suspension Analyzer document format (`.susp`, schema 2)
+# Hardpoint document format (`.susp`, schema 2)
 
-The native file format of the web rebuild. It replaces the original program's `.sa` as the format
-the app saves. `.sa` files still open, and the app can still write them (File › Export ›
-Original .sa).
+Hardpoint's own file format. It is what the app saves. Suspension Analyzer `.sa` files still open,
+and the app can still write them (File › Export › Suspension Analyzer .sa).
 
 | | |
 |---|---|
@@ -22,7 +21,7 @@ has every named field.
 {
   "format": "suspension-analyzer",
   "schema": 2,
-  "generator": "Suspension Analyzer web",
+  "generator": "Hardpoint web",
   "units": {"length": "in", "angle": "deg", "force": "lb", "mass": "lb", "springRate": "lb/in"},
   "vehicle": {
     "cgHeight": 16,
@@ -60,7 +59,7 @@ has every named field.
   },
   "comments": "2002 Lefthander Perimeter Chassis with 3 Link Rear running ReMax Series.  Many measurements are approximate.",
   "notes": "Corner weights re-scaled 3/2024",
-  "workspace": {"activeEnd": "front", "datum": {"preset": "original", "…": "…"}, "motion": {"dive": 0, "roll": 0, "steer": 0, "squat": 0, "rearRoll": 0, "linkRoll": true}, "symmetric": false},
+  "workspace": {"activeEnd": "front", "datum": {"preset": "file", "…": "…"}, "motion": {"dive": 0, "roll": 0, "steer": 0, "squat": 0, "rearRoll": 0, "linkRoll": true}, "symmetric": false},
   "source": {"format": "sa", "firstLine": "SA-PTI*1.2"},
   "legacy": {
     "header": {"0": "Roll Center Ht: 10.87", "1": "Roll Center Right: .25", "89": "Text1", "…": "…"},
@@ -88,8 +87,8 @@ Each criterion and how the format meets it:
 | Criterion | How |
 |---|---|
 | Correctness | Values are JSON numbers in the file's own units. The units are declared and validated. Hardpoints are named, so a row-number mix-up cannot happen. Errors give the path of the bad field. |
-| Losslessness | Every header string and grid cell is either a named field or kept verbatim in `legacy`. The exact typed text is kept too (`legacy.typedText`), along with everything the original's loader discarded (`legacy.sa`). `.sa → .susp → .sa` is byte-identical on all 14 bundled examples. `.sa → .susp → SuspensionFile` deep-equals the parsed `.sa` and gives identical `analyze()` output. |
-| Human-readable | Names come from the original program's own captions. One hardpoint per line, with units at the top. Machine detail is grouped under `legacy` at the end. |
+| Losslessness | Every header string and grid cell is either a named field or kept verbatim in `legacy`. The exact typed text is kept too (`legacy.typedText`), along with everything the `.sa` loader discarded (`legacy.sa`). `.sa → .susp → .sa` is byte-identical on all 14 bundled examples. `.sa → .susp → SuspensionFile` deep-equals the parsed `.sa` and gives identical `analyze()` output. |
+| Human-readable | Fields have plain camelCase names. One hardpoint per line, with units at the top. Machine detail is grouped under `legacy` at the end. |
 | Diffable | Key order is deterministic and the file is pretty-printed. Flat values of 100 characters or less stay on one line. A hardpoint edit is a one-line diff. Writing the same model always gives the same bytes. |
 | Forward / backward compatible | The integer schema has a migration chain. Additive changes need no bump. Unknown fields are kept and reported, never dropped. A reader refuses a newer schema rather than misreading it. |
 | Size / parse speed | Plain JSON, roughly 2–3× the `.sa` size and still a few KB. No dependency and no decompression. |
@@ -118,7 +117,7 @@ Each criterion and how the format meets it:
   loaded document come after the known ones.
 - Numbers are written in JavaScript's shortest round-trip form (full double precision). Non-finite
   numbers are not allowed.
-- `null` means empty: the original's blank cell.
+- `null` means empty: a blank cell.
 - Readers must not depend on formatting or member order.
 
 ### 3.2 Top level
@@ -134,9 +133,10 @@ Each criterion and how the format meets it:
 | `front`, `rear` | object | yes | §3.5. Both ends are always present, as in the `.sa`. `vehicle.analyzedEnds` says which ones are analysed. |
 | `comments` | string | no | vehicle comments (the `.sa`'s first text block), lines joined with `\n`. Edited in Edit › Document notes…; written to `.sa` too. |
 | `notes` | string | no | per-document notes, lines joined with `\n`. App-only; not written to `.sa`. Edited in Edit › Document notes…; omitted when empty. |
-| `savedResults` | object | no | the original's main-screen results as it last saved them (header 0–3), verbatim text: `rollCenterHeight` ("Roll Center Ht: 5.78"), `rollCenterLateral` ("Roll Center Right: .40"), `caster.R` / `caster.L`. The app recomputes every result; these are kept for the record and for `.sa` export. Schema 2. |
-| `calculatorMemory` | string \| null | no | the original calculators' input memory (header 13, frmCalcData `Command11_Click`), verbatim `" ~ "`-joined text. Schema 2. |
+| `savedResults` | object | no | the `.sa` main-screen results as last saved (header 0–3), verbatim text: `rollCenterHeight` ("Roll Center Ht: 5.78"), `rollCenterLateral` ("Roll Center Right: .40"), `caster.R` / `caster.L`. The app recomputes every result; these are kept for the record and for `.sa` export. Schema 2. |
+| `calculatorMemory` | string \| null | no | the `.sa` calculators' input memory (header 13), verbatim `" ~ "`-joined text. Schema 2. |
 | `workspace` | object | no | app state saved with the document (§3.6) |
+| `onshape` | object | no | link to an Onshape master layout (§3.9) |
 | `source` | object | no | where the document came from (§3.7) |
 | `legacy` | object | no | everything without a named field (§3.8) |
 
@@ -145,13 +145,13 @@ valid. Writers emit every named field.
 
 ### 3.3 `units`
 
-Values are stored exactly as the original stores them: there is no conversion on import, so the
+Values are stored exactly as the `.sa` stores them: there is no conversion on import, so the
 document is lossless. Schemas 1 and 2 allow exactly two unit sets:
 
 | System | length | angle | force | mass | springRate |
 |---|---|---|---|---|---|
 | imperial | `in` | `deg` | `lb` (lbf) | `lb` | `lb/in` |
-| metric (the original's metric screens) | `cm` | `deg` | `kg` (kgf) | `kg` | `kg/cm` |
+| metric (`.sa` metric files) | `cm` | `deg` | `kg` (kgf) | `kg` | `kg/cm` |
 
 Any other combination is an error. A metric document is a `.sa` with `" Metric"` on line 1, and the
 app opens it metric. Converting units is an edit (the app's unit conversion): it rewrites the
@@ -159,47 +159,46 @@ values and then this block. Display units are an app setting and are not stored 
 
 ### 3.4 `vehicle`
 
-The vehicle section of the header is item `30 + n`, file line `32 + n`. Captions
-are from the original's `HELP2.TXT`.
+The vehicle section of the header is item `30 + n`, file line `32 + n`.
 
 | Field | Header index (line) | Kind | Caption |
 |---|---|---|---|
-| `cgHeight` | 30 (32) | number, length | Height of C.G. |
-| `frontBrakingPct` | 31 (33) | number, % | % Front Braking |
+| `cgHeight` | 30 (32) | number, length | CG height |
+| `frontBrakingPct` | 31 (33) | number, % | Front brake share, % |
 | `wheelbase` | 32 (34) | number, length | Wheelbase |
-| `chassis` | 38 (40) | text | Chassis # |
+| `chassis` | 38 (40) | text | Chassis number |
 | `customer` | 39 (41) | text | Customer |
-| `frontDriveTractionPct` | 52 (54) | number, % | % Front Drive Traction |
-| `analyzedEnds` | 57 (59) | code: 0 front only, 1 rear only, 2 both | Suspension to Analyze |
-| `cornerWeights.LF/RF/LR/RR` | 58–61 (60–63) | number, mass | Left Front … Right Rear |
-| `picturePath` | 12 (14) | text | the original's picture path (schema 2) |
+| `frontDriveTractionPct` | 52 (54) | number, % | Front drive share, % |
+| `analyzedEnds` | 57 (59) | code: 0 front only, 1 rear only, 2 both | Ends analysed |
+| `cornerWeights.LF/RF/LR/RR` | 58–61 (60–63) | number, mass | Left front … right rear weight |
+| `picturePath` | 12 (14) | text | the `.sa` picture path (schema 2) |
 
 ### 3.5 `front` / `rear`
 
 **`type`**: `{"code": <number>, "name": <string>}`.
 
-- `code` is the original's suspension type code (Cmb2-16, v2.4 numbering), at header 46 for the
+- `code` is the `.sa` suspension type code (v2.4 numbering), at header 46 for the
   front and 76 for the rear.
-- `name` is the original's combo text. It is informative: a mismatch is a warning, and the code
+- `name` is the type's display name. It is informative: a mismatch is a warning, and the code
   wins.
 
 **`specs`**: per-end specs at header `base + n`, where `base` is 30 for the front and 60 for the
-rear. The value is a number or `null`. Code fields hold the original's combo index.
+rear. The value is a number or `null`. Code fields hold the `.sa` choice index.
 
 | id | n | caption | id | n | caption |
 |---|---|---|---|---|---|
-| `steering` | 3 | Steering | `rideHeightRightFromCenterline` | 14 | Rt Side, From Centerline |
-| `springs` | 4 | Springs | `rideHeightRightFromWheelCenter` | 15 | Rt Side, Behind (front) / Ahead of (rear) Wheel Center |
-| `rollBar` | 5 | Roll Bar | `frontOrRear` | 17 | Front or Rear |
-| `rollBarRate` | 6 | Roll Bar Rate (springRate) | `lateralLocator` | 18 | Lateral Locating Linkage (Cmb2-18) |
-| `bumpSpring` | 7 | Include Bump Spring | `driveshaftUJoints` | 19 | Include Driveshaft U Joints |
-| `travelSensor` | 10 | Susp. Travel Sensor | `springsAttachTo` | 20 | Springs Attach To (Cmb2-20) |
-| `steerSensor` | 11 | Steer Sensor | `inboardBrakes` | 21 | Inboard Brakes |
-| `rideHeightLeftFromCenterline` | 12 | Lt Side, From Centerline | `unsprungWeight` | 23 | Unsprung Weight (mass) |
-| `rideHeightLeftFromWheelCenter` | 13 | Lt Side, Behind / Ahead of Wheel Center | | | |
+| `steering` | 3 | Steering | `rideHeightRightFromCenterline` | 14 | Right ride-height point, from centerline |
+| `springs` | 4 | Springs | `rideHeightRightFromWheelCenter` | 15 | Right ride-height point, from wheel center (toward the car middle) |
+| `rollBar` | 5 | Roll bar | `frontOrRear` | 17 | Front or rear |
+| `rollBarRate` | 6 | Roll bar rate (springRate) | `lateralLocator` | 18 | Lateral locator |
+| `bumpSpring` | 7 | Bump spring fitted | `driveshaftUJoints` | 19 | Driveshaft U-joints |
+| `travelSensor` | 10 | Travel sensor | `springsAttachTo` | 20 | Springs act on |
+| `steerSensor` | 11 | Steering sensor | `inboardBrakes` | 21 | Inboard brakes |
+| `rideHeightLeftFromCenterline` | 12 | Left ride-height point, from centerline | `unsprungWeight` | 23 | Unsprung weight (mass) |
+| `rideHeightLeftFromWheelCenter` | 13 | Left ride-height point, from wheel center (toward the car middle) | | | |
 
-**`setup`**: scalar inputs. Each is `{"L": n, "R": n}`: the first grid column of each side, in X-layout
-grid rows. The rows' other columns are the original's computed outputs and go to `legacy.grid`.
+**`setup`**: scalar inputs. Each is `{"L": n, "R": n}`: the first grid column of each side, in aArm-layout
+grid rows. The rows' other columns are computed outputs and go to `legacy.grid`.
 
 | id | row | quantity | id | row | quantity |
 |---|---|---|---|---|---|
@@ -210,51 +209,51 @@ grid rows. The rows' other columns are the original's computed outputs and go to
 **`hardpoints`**: `{"<id>": {"L": [x, y, z], "R": [x, y, z]}}`.
 
 - Each coordinate is a number or `null`. A hardpoint with all six cells empty is omitted.
-- **Frame:** the original's canonical per-corner frame, as stored in the file:
+- **Frame:** the `.sa` per-corner frame, as stored in the file:
   - x is outboard from the car centerline, mirrored so that it is + outboard on both sides;
   - y is height above the ground;
   - z is fore-aft from that end's axle line: + rearward at the front, + forward at the rear.
-- `R` is the original's side 1 (first grid columns); `L` is side 2.
-- **Ids:** the id is the camelCase of the row title the original shows for this end's type and
-  lateral locator. The title comes from the `rowtitles*X.txt` table the original opens (saFile
-  `rowTitlesFile`), with the unit suffix dropped. Example: "Pan Hard Bar (Frame = Rt Side), in" →
+- `R` is side 1 (first grid columns); `L` is side 2.
+- **Ids:** each row layout (chosen from this end's type and lateral locator, `rowLayoutKey`) has a
+  fixed id per grid row in `fields.ts` `HARDPOINT_IDS`. The ids are frozen: renaming a row's label
+  never changes its id, so older documents keep opening. Example: the Panhard frame end is
   `panHardBarFrameRtSide`.
-- **McPherson strut** (code 1): row 1 is `strutTop` and row 3 is `strutBottom`. These are what the
-  original calls them ("McPherson Strut, Top / Bottom"), not the A-arm titles of the shared table.
+- **McPherson strut** (code 1): row 1 is `strutTop` and row 3 is `strutBottom`, not the A-arm ids
+  of the shared layout.
 - **No id, kept in `legacy.grid`:**
-  - rows titled blank, "Not Used" or "##";
+  - unused rows (blank label);
   - a second row with the same title (C3 row 15, "Steering Sensor");
-  - every row of a combination the original has no table for: a front solid axle with Watts or
+  - every row of a combination with no row layout: a front solid axle with Watts or
     Jacobs ladder, or bird cage with Jacobs ladder.
 - The id set therefore depends on `type.code` and `specs.lateralLocator`. An id that is not valid
   for them is an error, and the message lists the valid ids.
 
 | Table (types) | ids by grid row |
 |---|---|
-| `X`: double A-arm front/rear (code 0) | 1 upperBallJoint, 3 upperFramePivotFront, 4 upperFramePivotRear, 5 lowerBallJoint, 7 lowerFramePivotFront, 8 lowerFramePivotRear, 9 tieRodOnRack, 10 tieRodOnSpindle, 11 steeringSwivelAxisUpper, 12 steeringSwivelAxisLower, 13 centerLinkPivots, 14 steeringSensorRackFrame, *common* |
-| `X`, strut (code 1) | as `X`, with 1 strutTop and 3 strutBottom |
-| `5X`: 5 link (2) | 1 upperBallJointFront, 2 upperBallJointRear, 3 upperFramePivotFront, 4 upperFramePivotRear, 5 lowerBallJointFront, 6 lowerBallJointRear, 7 lowerFramePivotFront, 8 lowerFramePivotRear, 9–14 as `X`, *common* |
-| `4X`: 4-link / 3-link / ladder bar / truck arm / torque arm / torque tube / De Dion with Panhard (3–8, 12, 13, 17) | 3 upperLinkFrameMount, 4 upperLinkAxleMount, 7 lowerLinkFrameMount, 8 lowerLinkAxleMount, 9 panHardBarFrameRtSide, 10 wattsLinkOnCenterLink, *common* |
-| `wX` / `JX`: the same with Watts (locator 2, 3) / Jacobs ladder (4, 5) | 3, 4, 7, 8 as `4X`; 9 wattsLinkMountsOnFrame / jLadderLinkMountsOnFrame, 10 wattsLinkPivotBarOnAxle / jLadderLinkPivotBarOnAxle, 11 wattsLinkPivotBarPivot / jLadderPivotBarPivot, *common* |
-| `4BCX` / `wBCX`: bird cage (14) | as `4X` / `wX` + 5 torqueBeamMountOnFrame |
-| `C3X`: Corvette IRS (9) | 1 outerUJoint, 3 trailingArmFrontMount, 4 innerUJoint, 5 camberStrutOnControlArm, 8 camberStrutOnFrame, 11 steeringSwivelAxisUpper, 12 steeringSwivelAxisLower, 13 centerLinkPivots, 14 steeringSensor, *common* |
-| `C3SemiX`: semi-trailing (15) | as `C3X` with 3 outerAttachmentOfFrame, 4 innerAttachmentOfFrame |
-| `IRSX`: IRS with lower H arm (10) | 1 upperArmPivotOnSpindle, 3 upperArmPivotOnFrame, 4 upperFramePivotRear, 5 lowerHArmOnSpindleFront, 7 lowerHArmOnFrameFront, 8 lowerHArmOnFrameRear, 9 tieRodOnRack, 10 lowerHArmOnSpindleRear, 11–14 as `X`, *common* |
-| `LEAFX` / `LEAFWX`: leaf springs (11, 16) | 1, 3, 4, 5 as `IRSX`; Panhard: 7, 8 as `IRSX`, 9 panHardBarFrameRtSide, 10 wattsLinkOnCenterLink. Watts: 9–11 as `wX`. Then 16 springMountOnAxle, 17 frontSpringMount, 18 rearSpringMount, 19–28 *common* |
+| `aArm`: double A-arm front/rear (code 0) | 1 upperBallJoint, 3 upperFramePivotFront, 4 upperFramePivotRear, 5 lowerBallJoint, 7 lowerFramePivotFront, 8 lowerFramePivotRear, 9 tieRodOnRack, 10 tieRodOnSpindle, 11 steeringSwivelAxisUpper, 12 steeringSwivelAxisLower, 13 centerLinkPivots, 14 steeringSensorRackFrame, *common* |
+| `aArm`, strut (code 1) | as `aArm`, with 1 strutTop and 3 strutBottom |
+| `fiveLink`: 5 link (2) | 1 upperBallJointFront, 2 upperBallJointRear, 3 upperFramePivotFront, 4 upperFramePivotRear, 5 lowerBallJointFront, 6 lowerBallJointRear, 7 lowerFramePivotFront, 8 lowerFramePivotRear, 9–14 as `aArm`, *common* |
+| `fourLink`: 4-link / 3-link / ladder bar / truck arm / torque arm / torque tube / De Dion with Panhard (3–8, 12, 13, 17) | 3 upperLinkFrameMount, 4 upperLinkAxleMount, 7 lowerLinkFrameMount, 8 lowerLinkAxleMount, 9 panHardBarFrameRtSide, 10 wattsLinkOnCenterLink, *common* |
+| `watts` / `jacobs`: the same with Watts (locator 2, 3) / Jacobs ladder (4, 5) | 3, 4, 7, 8 as `fourLink`; 9 wattsLinkMountsOnFrame / jLadderLinkMountsOnFrame, 10 wattsLinkPivotBarOnAxle / jLadderLinkPivotBarOnAxle, 11 wattsLinkPivotBarPivot / jLadderPivotBarPivot, *common* |
+| `fourLinkBirdCage` / `wattsBirdCage`: bird cage (14) | as `fourLink` / `watts` + 5 torqueBeamMountOnFrame |
+| `c3`: Corvette IRS (9) | 1 outerUJoint, 3 trailingArmFrontMount, 4 innerUJoint, 5 camberStrutOnControlArm, 8 camberStrutOnFrame, 11 steeringSwivelAxisUpper, 12 steeringSwivelAxisLower, 13 centerLinkPivots, 14 steeringSensor, *common* |
+| `semiTrailing`: semi-trailing (15) | as `c3` with 3 outerAttachmentOfFrame, 4 innerAttachmentOfFrame |
+| `irs`: IRS with lower H arm (10) | 1 upperArmPivotOnSpindle, 3 upperArmPivotOnFrame, 4 upperFramePivotRear, 5 lowerHArmOnSpindleFront, 7 lowerHArmOnFrameFront, 8 lowerHArmOnFrameRear, 9 tieRodOnRack, 10 lowerHArmOnSpindleRear, 11–14 as `aArm`, *common* |
+| `leaf` / `leafWatts`: leaf springs (11, 16) | 1, 3, 4, 5 as `irs`; Panhard: 7, 8 as `irs`, 9 panHardBarFrameRtSide, 10 wattsLinkOnCenterLink. Watts: 9–11 as `watts`. Then 16 springMountOnAxle, 17 frontSpringMount, 18 rearSpringMount, 19–28 *common* |
 | *common* (rows 17–28) | 17 upperSpringPad, 18 lowerSpringPad, 19 upperShockMount, 20 lowerShockMount, 21 upperSensorMount, 22 lowerSensorMount, 23 bellcrankAxisFront, 24 bellcrankAxisRear, 25 springMountOnBellcrank, 26 pushrodMountOnBellcrank, 27 rollBarOnArms, 28 rollBarOnFrame |
 
 `fields.ts` `hardpointRows(end, code, locator)` is the normative table. A test checks that it is
-non-empty and unique for every type and locator the original has row titles for.
+non-empty and unique for every type and locator that has a row layout.
 
 #### 3.5.1 `rear.bracketHoles` (schema 2)
 
-The rear link bracket holes (the original's Edit › Brackets tables; `rear/bracketHoles.ts` uses them):
+The rear link bracket holes (Edit › Brackets tables; `rear/bracketHoles.ts` uses them):
 `{"<link>": {"R"|"L": {"selected": n, "holes": [[z, y], ...]}}}`. Links, by grid row: `upperLinkFrame` (3),
 `upperLinkAxle` (4), `lowerLinkFrame` (7), `lowerLinkAxle` (8). `selected` is the 0-based hole in use; each hole
 is [fore-aft z, height y] in file units, up to 15. Numbers keep their typed text in `legacy.typedText` (§4).
 
 In the `.sa` each record is one header string (index 250 − 2k + 1 + e for link k = 1..4, e = 1 for R, 0 for L;
-lines 245–252): `Str$(holes − 1) ~ Str$(selected) ~ 15 z slots ~ 15 y slots ~ 2 spare ~ ` (`format/records.ts`).
+lines 245–252): `(holes − 1) ~ selected ~ 15 z slots ~ 15 y slots ~ 2 spare ~ ` (`format/records.ts`).
 A record that this canonical form does not rebuild byte for byte (for example a stale slot past the hole count)
 is not named and stays verbatim in `legacy.header`; giving the same record in both places is an error.
 
@@ -291,7 +290,7 @@ document without `optimizer` opens with the default setup.
 | `prefer` | `"auto"` (WebGPU when available) or `"cpu"` |
 | `nextId` | next id number for new rows. On read it is raised above every saved id. |
 
-`classic` (the original's Optimize dialog), the core `ClassicSettings`: the combo indices
+`classic` (the one-parameter-at-a-time optimizer), the core `ClassicSettings`: the combo indices
 `group`, `increment`, `dive`, `roll`, `objective` (range-checked against the dialog's lists) and
 the distances `maxRight`, `maxLeft`, `maxUp`, `maxDown`, `maxBack`, `maxForward`,
 `targetVertical`, `targetHorizontal` (file units).
@@ -302,31 +301,51 @@ the next Save writes them. Autosave keeps them, and so do share links.
 ### 3.7 `source`
 
 `{"format": "sa", "firstLine": "SA-PTI*2.4"}` is present when the document was imported from a
-`.sa`. `firstLine` is the original line 1 (`SA-PTI*1.2`, `SA-PTI*2.4` or `SA-PTI*2.4B`, optionally
-with `" Metric"`). It selects the layout used to rebuild the original file. A document created in
+`.sa`. `firstLine` is the source line 1 (`SA-PTI*1.2`, `SA-PTI*2.4` or `SA-PTI*2.4B`, optionally
+with `" Metric"`). It selects the layout used to rebuild the source file. A document created in
 the app has no `source`.
 
 ### 3.8 `legacy`: unmapped data, kept verbatim
 
 | Member | Content |
 |---|---|
-| `header` | `{"<index>": "<raw string>"}`: non-empty header strings without a named field (index = file line − 2). Since schema 2 the original's records are named (`savedResults`, `vehicle.picturePath`, `calculatorMemory`, `rear.bracketHoles`); a bracket record stays here only when it cannot be named losslessly (§3.5.1). Naming an index that has a named field is an error. |
-| `grid` | `{"front"\|"rear": {"<row>": {"title"?, "cells": [6 × string\|null]}}}`: non-empty grid cells without a named field. `cells` are in grid order (R x, y, z, L x, y, z); `null` means stored elsewhere or empty. `title` is informative and ignored on read. Mostly the original's computed output rows (e.g. Pinion Angle and Driveshaft Length on 4-link rears) and rows that are unused for the type. |
+| `header` | `{"<index>": "<raw string>"}`: non-empty header strings without a named field (index = file line − 2). Since schema 2 the `.sa` records are named (`savedResults`, `vehicle.picturePath`, `calculatorMemory`, `rear.bracketHoles`); a bracket record stays here only when it cannot be named losslessly (§3.5.1). Naming an index that has a named field is an error. |
+| `grid` | `{"front"\|"rear": {"<row>": {"title"?, "cells": [6 × string\|null]}}}`: non-empty grid cells without a named field. `cells` are in grid order (R x, y, z, L x, y, z); `null` means stored elsewhere or empty. `title` is informative and ignored on read. Mostly computed output rows (e.g. Pinion Angle and Driveshaft Length on 4-link rears) and rows that are unused for the type. |
 | `typedText` | exact text of named numeric values (§4) |
 | `textBlocks` | `{head?, engine?}`: the `.sa`'s second and third text blocks (raw, CRLF line ends). `comments?` holds the raw first block, only when `comments` cannot express it. |
 | `paths` | `{file?, head?, engine?}`: the three path lines of the `.sa` |
 | `sa` | what rewriting the source `.sa` byte for byte needs besides the model (§6.2) |
 
+### 3.9 `onshape` (optional)
+
+Link to an Onshape master layout (`packages/core/src/onshape/link.ts`, `onshape/README.md`):
+
+```json
+"onshape": {"units": "mm", "wheelbase": null, "ground": {"front": -81, "rear": -109}, "mirror": true,
+            "names": {"front": {"upperFramePivotFront": "fu1", "upperBallJoint": "fuo"}, "rear": {}}}
+```
+
+| member | meaning |
+|---|---|
+| `units` | `mm`, `cm` or `in`: unit of the Onshape variables |
+| `wheelbase` | in `units`; `null` = `vehicle.wheelbase` converted |
+| `ground` | Onshape z of the ground under the front and rear axle lines (`units`) |
+| `mirror` | variables hold the left side only; the right side is its mirror image |
+| `names` | per end, hardpoint id → variable stem (`<stem>_x`, `_y`, `_z`; `<stem>_R_x` … when not mirrored) |
+
+Onshape frame: origin on the front axle line at the centreline, +x left, +y rearward, +z up. A
+malformed member is a warning and is ignored. It is not written to `.sa`.
+
 ## 4. Typed text (".375", "108.", ".")
 
-The original stores every cell as the string the user typed. The bundled files contain `.375`,
-`108.`, `64.0`, `.00`, `" 4"` (VB `Str$`), and `"."` for blank numeric cells. The document stores
+A `.sa` stores every cell as the string the user typed. The bundled files contain `.375`,
+`108.`, `64.0`, `.00`, `" 4"` (number with a leading sign space), and `"."` for blank numeric cells. The document stores
 the **number** (0.375, 108, 64, 0, 4, `null`) as the value.
 
 **Does display-as-typed matter?** No. Nothing in the app shows the raw text:
 
 - the grid, inspector, reports and exports format numbers in the chosen datum and units;
-- the analysis reads numbers (`Val`/`Number` of the text, which give the same value for `.375` and
+- the analysis reads numbers (`Number` of the text, which give the same value for `.375` and
   `0.375`).
 
 The text matters only for writing the `.sa` back byte for byte, and for the two rare cases where
@@ -362,14 +381,14 @@ text, only where the text differs from the number's canonical form (`String(n)`;
   - new required data;
   - **moving data between `legacy` and named fields**, for example naming a `legacy.header` slot.
     An older reader would otherwise see the value in neither place, or in both.
-- `MIGRATIONS[1]` (schema 1 → 2) moves the original's records out of `legacy.header`: header 0–3 to
+- `MIGRATIONS[1]` (schema 1 → 2) moves the `.sa` records out of `legacy.header`: header 0–3 to
   `savedResults`, 12 to `vehicle.picturePath`, 13 to `calculatorMemory` (verbatim text) and 243–250 to
   `rear.bracketHoles` (structured, typed text into `legacy.typedText`; a record that would not rebuild
   byte for byte stays in legacy). Tested on the bundled bracket-hole example: the migrated schema-1
-  document equals the schema-2 one and still exports the original `.sa` byte for byte. The chain is
+  document equals the schema-2 one and still exports the source `.sa` byte for byte. The chain is
   also tested with a synthetic schema 0, injected through `migrate(doc, {migrations})`.
 
-## 6. The original `.sa` format
+## 6. The Suspension Analyzer `.sa` format
 
 ### 6.1 Opening
 
@@ -385,13 +404,13 @@ text, only where the text differs from the number's canonical form (`String(n)`;
 normalised (`legacy.sa`):
 
 - `reset`: header slots the 1.2/2.4 loader overwrites (51, 52, 81 → "0"; 53, 83, 12 → ""), with
-  their original text. In those versions these slots held other data.
-- `rearTypeRaw`: the raw v1.2 rear type, which the loader renumbers (code > 1 → `Str$(code + 1)`).
+  their source text. In those versions these slots held other data.
+- `rearTypeRaw`: the raw v1.2 rear type, which the loader renumbers (code > 1 → code + 1).
 - `dropped`: the two trailing grid rows per end that v1.2 reads and discards.
 - `compactTextBlocks`: the text blocks lack the blank line that the 2.4C saver writes before
   `-9999` (files from older versions).
 - `lines`: header and grid lines the writer does not reproduce, each `{line, expect, text}`. An
-  example is a cell that `Input #` trimmed. None of the bundled examples needs one.
+  example is a cell the reader trimmed. None of the bundled examples needs one.
 - `tail`: replacement lines after the grid, guarded by a hash of what the writer produced at
   capture. None of the bundled examples needs one.
 
@@ -399,15 +418,15 @@ normalised (`legacy.sa`):
 back to 43–47, v1.2 row skipping and renumbering) and then applies the guarded restore data. A line
 patch or tail applies only while the writer still produces the text it was captured against, so an
 edited value is never replaced by old text. For an unedited document the output is byte-identical
-to the original on all 14 bundled examples. Content the older layout cannot hold is reported as a
+to the source on all 14 bundled examples. Content the older layout cannot hold is reported as a
 warning:
 
 - 2.4B-only header fields;
 - grid rows beyond 51 or 53;
 - rear type 2 in a v1.2 file.
 
-`toSa(file, {layout: '2.4B'})` is the original program's Save: always the 2.4B layout. This is what
-File › Export › **Original .sa (v2.4B)** writes. It equals `serializeSuspensionFile`.
+`toSa(file, {layout: '2.4B'})` always writes the 2.4B layout. This is what
+File › Export › **Suspension Analyzer .sa** writes. It equals `serializeSuspensionFile`.
 
 Not in `.sa`: `workspace`, `notes`, unknown fields. Characters outside latin1 become `?`, with a
 warning.
@@ -423,7 +442,7 @@ warning.
     save dialog), and the notice says the `.sa` was not changed;
   - from then on the document is `X.susp`, and Save writes it in place.
 - Save as… always asks.
-- **File › Export › Original .sa (v2.4B)** writes `X.sa` through a save dialog or download. The
+- **File › Export › Suspension Analyzer .sa** writes `X.sa` through a save dialog or download. The
   open document keeps its name and handle.
 - New-from-template documents are named `Untitled (<template>).susp`.
 - The bundled examples stay `.sa`.
@@ -460,7 +479,7 @@ Each issue is `{path, message}`, where `path` is a JSON Pointer. `fromNative` th
 - **Not named yet, so kept in `legacy`:** unknown header slots and the grid's output rows. Naming
   any of these is a schema bump (§5). (Schema 2 named the bracket holes, calculator memory, saved
   results and picture path.)
-- **Not byte-exact:** a `.sa` with LF-only line ends (the original always writes CRLF) or truncated
+- **Not byte-exact:** a `.sa` with LF-only line ends (`.sa` files use CRLF) or truncated
   before the end of the grid re-exports with CRLF and padded lines.
 - **Links:** a `?file=` server must send CORS headers (`Access-Control-Allow-Origin`) unless it is
   the app's own origin. After a link replaced unsaved work, the status bar offers "Restore previous"
@@ -497,8 +516,8 @@ https://<app>/#susp=1.<payload>
   Everything that rebuilds the file stays: values, `legacy` (typed text, header slots, grid output
   rows, `.sa` restore data), `source`, `notes`, and the `workspace` (datum, motion, optimizer).
   A link therefore reopens the same car: on all 14 bundled examples the decoded document gives a
-  `SuspensionFile` deep-equal to the original's, identical `analyze()` output (original and
-  corrected maths, static and moved), and the original `.sa` bytes on export (`link.test.ts`).
+  `SuspensionFile` deep-equal to the source's, identical `analyze()` output (static and moved),
+  and the source `.sa` bytes on export (`link.test.ts`).
   `linkDocument(doc, {workspace: false})` drops the app state too (about 190 characters less); the
   app does not use it.
 - **Compression** uses the platform's `CompressionStream('deflate-raw')` (browsers; Node 18+).

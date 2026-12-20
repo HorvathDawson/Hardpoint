@@ -228,23 +228,23 @@ const LOAD_SERIES: Map = {
 };
 
 const CALCS: Map = {
-  ball_joint: ['ball-joint-calcs'],
-  'bj-angle': ['ball-joint-calcs'],
-  adjstrut: ['alignment-adjustment'],
+  balljointcenter: ['ball-joint-calcs'],
+  balljointangle: ['ball-joint-calcs'],
+  struttop: ['alignment-adjustment'],
   kingpin: ['kingpin-axis-calcs'],
   pitman: ['kingpin-axis-calcs', 'ackermann-turn-radius'],
   watts: ['watts-link'],
-  ctwtdist: ['corner-weights'],
-  cght: ['cg-height'],
+  cornerweights: ['corner-weights'],
+  cgheight: ['cg-height'],
   flld: ['lateral-load-transfer', 'roll-stiffness'],
-  'unsprung-solid': ['unsprung-weight'],
-  'bump-spring': ['bump-spring'],
-  spring: ['spring-rate'],
+  unsprungsolidaxle: ['unsprung-weight'],
+  bumpspring: ['bump-spring'],
+  springrate: ['spring-rate'],
   rollbar: ['roll-bar-rate'],
-  'rollbar-a': ['roll-bar-rate'],
-  tiredia: ['tire-diameter'],
-  shimnew: ['alignment-adjustment'],
-  'nas-arms': ['alignment-adjustment'],
+  rollbararms: ['roll-bar-rate'],
+  tiresize: ['tire-diameter'],
+  shims: ['alignment-adjustment'],
+  armswap: ['alignment-adjustment'],
   adjust: ['ride-height-and-offset'],
   offset: ['ride-height-and-offset', 'track-change'],
 };
@@ -421,7 +421,7 @@ export function resolveOutputId(idOrLabel: string): string | undefined {
   if (colon > 0) {
     const nsName = s.slice(0, colon);
     let key = s.slice(colon + 1);
-    if (nsName === 'calc') key = key.replace(/\.clc$/i, '').toLowerCase();
+    if (nsName === 'calc') key = key.toLowerCase();
     if (nsName === 'rear') key = key.replace(/_(R|L)$/, '').replace(/Static$/, '');
     if (nsName === 'front') key = key.replace(/^gains\./, '').replace(/^motionRatio\.(\w)/, (_, c: string) => `motionRatio${c.toUpperCase()}`);
     const id = `${nsName}:${key}`;

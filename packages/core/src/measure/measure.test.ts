@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { canonicalDatum, makeDatum, type DatumContext } from '../datum';
 import { parseSuspensionFile, rowNames, type End } from '../saFile';
 import {
-  CANONICAL_FRAME_TEXT, DESCRIBED_TITLES, ORIGINAL_ROW_HELP, describeFileRow, describeFileRows, describeRow, describeTitledRow,
-  familyOfTable, measurementAxisText, normalizeTitle, rowTitlesKey, splitManualPage, type RowDescription,
+  CANONICAL_FRAME_TEXT, DESCRIBED_TITLES, describeFileRow, describeFileRows, describeRow, describeTitledRow,
+  familyOfTable, measurementAxisText, normalizeTitle, rowTitlesKey, type RowDescription,
 } from './index';
 
-/** Every rowtitles table, parsed from saFile.ts (ROW_TITLES is module-private; TAX / TTX / LEAFJX
- *  are never selected by the original, so rowNames() alone cannot reach them). */
+/** Every row layout table, parsed from saFile.ts (ROW_TITLES is module-private; TAX / TTX / LEAFJX
+ *  are never selected by a type code, so rowNames() alone cannot reach them). */
 function allTables(): Record<string, string[]> {
   const src = readFileSync(join(__dirname, '..', 'saFile.ts'), 'utf8');
   const body = src.slice(src.indexOf('const ROW_TITLES'));
@@ -18,7 +18,7 @@ function allTables(): Record<string, string[]> {
   return out;
 }
 
-const TABLE_CODE: Record<string, number> = { X: 0, '5X': 2, IRSX: 10, C3X: 9, C3SemiX: 15 };
+const TABLE_CODE: Record<string, number> = { aArm: 0, fiveLink: 2, irs: 10, c3: 9, semiTrailing: 15 };
 const isNamed = (t: string) => t.trim() !== '';
 const ctx: DatumContext = { wheelbase: 100, fileUnit: 'in' };
 
@@ -32,15 +32,14 @@ function checkDescription(d: RowDescription | null, label: string) {
     expect(x.mistakes.length, `${label}: mistakes`).toBeGreaterThan(0);
     expect(x.tip.length, `${label}: tip`).toBeGreaterThan(5);
   }
-  if (x.originalHelp) expect(x.originalHelp).not.toMatch(/\sp\s+(\d+|xx)\s*$/);
 }
 
 describe('measurement descriptions', () => {
   const tables = allTables();
 
-  it('parses every rowtitles table', () => {
+  it('parses every row layout table', () => {
     expect(Object.keys(tables).sort()).toEqual(
-      ['4BCX', '4FX', '4X', '5X', 'C3SemiX', 'C3X', 'IRSX', 'JX', 'LEAFFX', 'LEAFJX', 'LEAFWX', 'LEAFX', 'TAX', 'TTX', 'X', 'wBCX', 'wX'].sort(),
+      ['fourLinkBirdCage', 'fourLinkFront', 'fourLink', 'fiveLink', 'semiTrailing', 'c3', 'irs', 'jacobs', 'leafFront', 'leafJacobs', 'leafWatts', 'leaf', 'torqueArm', 'torqueTube', 'aArm', 'wattsBirdCage', 'watts'].sort(),
     );
   });
 
@@ -58,7 +57,7 @@ describe('measurement descriptions', () => {
     expect(missing).toEqual([]);
   });
 
-  it('describeRow covers every type code, end and lateral locator the original can select', () => {
+  it('describeRow covers every type code, end and lateral locator a file can select', () => {
     let n = 0;
     for (let code = -1; code <= 17; code++) {
       for (const end of ['front', 'rear'] as End[]) {
@@ -76,26 +75,23 @@ describe('measurement descriptions', () => {
   });
 
   it('marks unused rows and distinguishes kinds', () => {
-    expect(describeRow('front', 2, 0)!.kind).toBe('unused'); // "Not Used"
-    expect(describeRow('rear', 7, 9)!.kind).toBe('unused'); // C3 "##"
+    expect(describeRow('front', 2, 0)).toBeNull(); // blank label: unused in this layout
+    expect(describeRow('rear', 7, 9)).toBeNull();
     expect(describeRow('front', 36, 0)!.kind).toBe('scalar-input'); // Track
     expect(describeRow('front', 52, 0)!.kind).toBe('output'); // Roll Center Height
     expect(describeRow('front', 11, 0)!.kind).toBe('axis'); // steering swivel axis
     expect(describeRow('front', 1, 0)!.kind).toBe('point');
-    const rh = describeRow('front', 35, 0)!; // blank in the table: the original names it Ride Height
+    const rh = describeRow('front', 35, 0)!; // blank in the table: shown as Ride Height
     expect(rh.title).toBe('Ride Height, in');
     expect(rh.kind).toBe('scalar-input');
   });
 
-  it('ball joints and pivots say exactly where to measure, with the original wording', () => {
+  it('ball joints and pivots say exactly where to measure, ', () => {
     const ubj = describeRow('front', 1, 0)!;
     expect(ubj.measureTo).toMatch(/center of the ball/);
-    expect(ubj.originalHelp).toBe('The location of the Upper Ball Joint.  Measure to what you visualize to be the center of the ball inside the joint.');
-    expect(ubj.manualPage).toBe('20');
     expect(ubj.body).toBe('upright');
     const lfpf = describeRow('front', 7, 0)!;
     expect(lfpf.measureTo).toMatch(/bushing.*pivot axis/);
-    expect(lfpf.originalHelp).toMatch(/Drag Strut/);
     expect(lfpf.body).toBe('chassis');
     expect(describeRow('front', 17, 0)!.measureTo).toMatch(/spring's centerline/);
     expect(describeRow('front', 19, 0)!.measureTo).toMatch(/mounting eye/);
@@ -110,9 +106,7 @@ describe('measurement descriptions', () => {
     // lower spring pad: A-arm vs axle housing
     expect(describeRow('front', 18, 0)!.what).toMatch(/A-arm/);
     expect(describeRow('rear', 18, 3)!.what).toMatch(/axle housing/);
-    expect(describeRow('rear', 18, 3)!.originalHelp).toMatch(/Axle Housing/);
     // leaf springs rows 16-18
-    expect(describeRow('rear', 16, 11)!.originalHelp).toMatch(/height only/);
     expect(describeRow('rear', 18, 11)!.what).toMatch(/shackle/);
     // Watts (locator 2) and Jacobs ladder (locator 4) rows 9-11
     expect(describeRow('rear', 11, 3, 2)!.what).toMatch(/Watts/);
@@ -126,19 +120,12 @@ describe('measurement descriptions', () => {
     expect(describeRow('rear', 3, 2)!.what).toMatch(/FRONT upper link/);
     // rear toe link
     expect(describeRow('rear', 9, 0)!.what).toMatch(/toe link/);
-    expect(familyOfTable('X', 1)).toBe('strut');
-    expect(rowTitlesKey(16, 'rear', 2)).toBe('LEAFWX');
+    expect(familyOfTable('aArm', 1)).toBe('strut');
+    expect(rowTitlesKey(16, 'rear', 2)).toBe('leafWatts');
     // the plain leaf (code 11) has its locator forced to 0 before the row-titles file is chosen
-    expect(rowTitlesKey(11, 'rear', 2)).toBe('LEAFX');
+    expect(rowTitlesKey(11, 'rear', 2)).toBe('leaf');
   });
 
-  it('splits manual page references and keeps the help verbatim', () => {
-    expect(splitManualPage('Foo bar.  p 21')).toEqual({ text: 'Foo bar.', page: '21' });
-    expect(splitManualPage('Foo.  p xx')).toEqual({ text: 'Foo.', page: 'xx' });
-    expect(splitManualPage('No page here.')).toEqual({ text: 'No page here.' });
-    expect(Object.keys(ORIGINAL_ROW_HELP).length).toBe(100);
-    for (const v of Object.values(ORIGINAL_ROW_HELP)) expect(v.length).toBeGreaterThan(20);
-  });
 });
 
 describe('datum-aware axis text', () => {
@@ -157,7 +144,7 @@ describe('datum-aware axis text', () => {
   });
 
   it('changes with the datum preset', () => {
-    const orig = measurementAxisText(ubj, makeDatum('original', ctx), ctx);
+    const orig = measurementAxisText(ubj, makeDatum('file', ctx), ctx);
     const jig = measurementAxisText(ubj, makeDatum('jig', ctx, { tableHeight: 4 }), ctx);
     const iso = measurementAxisText(ubj, makeDatum('iso8855', ctx), ctx);
     const rail = measurementAxisText(ubj, makeDatum('frameRail', ctx, { railOffset: 12 }), ctx);
@@ -176,7 +163,6 @@ describe('datum-aware axis text', () => {
   it('returns nothing for scalar, output and unused rows', () => {
     expect(measurementAxisText(describeRow('front', 36, 0)!)).toEqual([]);
     expect(measurementAxisText(describeRow('front', 52, 0)!)).toEqual([]);
-    expect(measurementAxisText(describeRow('front', 2, 0)!)).toEqual([]);
   });
 });
 

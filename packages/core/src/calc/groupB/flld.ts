@@ -50,8 +50,7 @@ export function computeFlld(inputs: CalcValues): CalcResult {
 }
 
 export const flldCalc: CalculatorDef = {
-  id: 'FLLD',
-  clcFile: 'FLLD.clc',
+  id: 'flld',
   title: 'Find Front Lat Load Dist',
   menuCaption: "Optimize 'Balance' (FLLD%)",
   inputs: [

@@ -5,7 +5,7 @@
  *   solid axle (t = 2..7, 10, 11, 12, 16)                                          -> computeSolidAxle (engine)
  * The bracket-hole "4 Link" evaluation is attached for rear codes 3, 6, 14.
  */
-import { applyProc943Tail, type SuspensionFile } from '../saFile';
+import { applySteeringBoxRows, type SuspensionFile } from '../saFile';
 import { computeBracketHoles } from './bracketHoles';
 import { computeRearIndependent } from './independent';
 import { decodeRearType } from './rearType';
@@ -66,7 +66,7 @@ function engineRollStiffness(fileIn: SuspensionFile, state: RearState, res: Rear
 
 export function computeRear(fileIn: SuspensionFile, state: RearState, prefs: RearPrefs): RearResultWithHoles {
   // Steering-box rewrite run before every calculation of an end: rear steering type 3 rewrites rows 9, 11..13.
-  const file = applyProc943Tail(fileIn, 'rear');
+  const file = applySteeringBoxRows(fileIn, 'rear');
   const type = decodeRearType(file);
   if (!type.solidAxle) {
     const kind = type.fiveLink ? 'fiveLink' : type.t604 === 8 ? (type.semiTrailing ? 'semiTrailing' : 'c3') : type.t604 === 9 ? 'irs' : type.kind;

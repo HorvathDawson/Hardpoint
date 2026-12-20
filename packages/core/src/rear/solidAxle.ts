@@ -4,7 +4,7 @@
  * is built by rear/solidAxleModel.ts and solved by the axle kernel (engine/axle/kernel.ts): one exact solve of the
  * rigid axle on its links, locator and tires at the body pose of the spinners.
  *
- * Outputs (same `RearResult` keys as the original's main screen):
+ * Outputs (same `RearResult` keys as the main screen):
  *  - gains = derivatives at ride height per file unit of squat (1 in, or 1 cm metric): camber, toe, axle steer, pinion;
  *  - the side-view IC of each side FROM THE MOTION: the point of that wheel's plane with no fore-aft / vertical velocity
  *    relative to the body when the body heaves; anti-squat = 100 tan / (CG height / wheelbase) with tan the slope of the
@@ -16,7 +16,7 @@
  *    lower / upper link turned rigidly from its static to its solved axis, carrying the axle's lateral axis); motion
  *    ratios = -d(length) / d(wheel travel) in heave (roll: the roll-bar ratio and the solid-axle roll ratio);
  *  - binding = the RMS of the soft link residuals of the least-squares solve (binding layouts in roll);
- *  - points in the original's global rear frame [X (+ towards side 1 = R), Y up, Z (+ forward)], ground-fixed: the body
+ *  - points in the .sa global rear frame [X (+ towards side 1 = R), Y up, Z (+ forward)], ground-fixed: the body
  *    moves, the tires stay on the ground.
  */
 import { AX, AXLE_OK, axleDesignState, axleToBody, axleWheel, crankPoint, groundPlane, PL, solveAxle, type Pt } from '../engine';
@@ -24,7 +24,7 @@ import { bodyToGround, type EnginePose } from '../engineBridge/frontEngine';
 import { toeLength } from '../geometry/wheel';
 import type { Side, SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
-import { engineFormat, REAR_SIDES, vbFormat } from './independent';
+import { engineFormat, REAR_SIDES, fixedSigned } from './independent';
 import type { SolidRearType } from './rearType';
 import { rearCell, SOLID_ROW, solidAxleModel, type LinkRole, type SolidAxleModel } from './solidAxleModel';
 import { SPRING_ROW, solidSpringFlags } from './solidSprings';
@@ -354,11 +354,11 @@ export function computeSolidAxle(file: SuspensionFile, type: SolidRearType, stat
   const rcLabel = (v: number) => (v < 0 ? 'Left' : 'Right');
   if (rc0) {
     values.rollCenterHeightStatic = dv(rc0[1], 2);
-    values.rollCenterLateralStatic = dv(Math.abs(rc0[0]), 2, `${rcLabel(rc0[0])} ${vbFormat(Math.abs(rc0[0]), 2)}`);
+    values.rollCenterLateralStatic = dv(Math.abs(rc0[0]), 2, `${rcLabel(rc0[0])} ${fixedSigned(Math.abs(rc0[0]), 2)}`);
   }
   if (rc1) {
     values.rollCenterHeight = dv(rc1[1], 2);
-    values.rollCenterLateral = dv(rc1[0], 2, `${rcLabel(rc1[0])} ${vbFormat(Math.abs(rc1[0]), 2)}`);
+    values.rollCenterLateral = dv(rc1[0], 2, `${rcLabel(rc1[0])} ${fixedSigned(Math.abs(rc1[0]), 2)}`);
     res.pointsCurrent.rollCenter = [rc1[0], rc1[1], 0];
   }
 

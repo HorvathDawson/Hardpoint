@@ -1,7 +1,7 @@
 /**
  * Structured header records of the native format (schema 2): the rear link bracket holes.
  *
- * The original stores each link end's bracket as one " ~ "-joined header string (saFile.ts `bracketHoles`):
+ * The .sa stores each link end's bracket as one " ~ "-joined header string (saFile.ts `bracketHoles`):
  * Str$(holes - 1), Str$(selected hole), 15 fore-aft (Z) slots,
  * 15 height (Y) slots and two more items (empty in every bundled example): 34 items, each followed by " ~ ". Header index 250 - 2k + 1 + e for link k = 1..4 (grid rows 3, 4, 7, 8)
  * and e = 1 for side 1 (R), 0 for side 2 (L): lines 245..252.
@@ -10,7 +10,7 @@
  * `legacy.typedText` like every named number. A record the canonical writer would not rebuild byte for byte
  * (e.g. stale slots past the hole count) is not named: it stays verbatim in `legacy.header`.
  */
-import { vbStr, vbVal, type Side } from '../saFile';
+import { numberText, readNumber, type Side } from '../saFile';
 import { canonicalText, pointer, textNumber } from './json';
 import type { Num } from './types';
 
@@ -19,9 +19,9 @@ import type { Num } from './types';
 export const BRACKET_LINKS = ['upperLinkFrame', 'upperLinkAxle', 'lowerLinkFrame', 'lowerLinkAxle'] as const;
 export type BracketLink = (typeof BRACKET_LINKS)[number];
 
-/** Holes per record (the original's fixed slot count). */
+/** Holes per record (fixed slot count). */
 export const BRACKET_SLOTS = 15;
-/** Items per record as the original writes it: 2 + 15 + 15 + 2 spare. */
+/** Items per record as the .sa writes it: 2 + 15 + 15 + 2 spare. */
 const BRACKET_ITEMS = 2 + 2 * BRACKET_SLOTS + 2;
 
 export interface NativeBracket {
@@ -52,7 +52,7 @@ export function bracketText(rec: NativeBracket, text: (parts: (string | number)[
     z[h] = text(['holes', h, 0], zz);
     y[h] = text(['holes', h, 1], yy);
   });
-  return [vbStr(rec.holes.length - 1), vbStr(rec.selected), ...z, ...y].join(' ~ ') + ' ~ ';
+  return [numberText(rec.holes.length - 1), numberText(rec.selected), ...z, ...y].join(' ~ ') + ' ~ ';
 }
 
 /**
@@ -63,7 +63,7 @@ export function bracketFromText(raw: string, path: readonly string[]): { rec: Na
   const items = raw.split('~');
   if (items.length !== BRACKET_ITEMS + 1 || items[items.length - 1] !== ' ') return null;
   const t = items.slice(0, -1).map((s) => s.trim());
-  const count = vbVal(t[0]) + 1, selected = vbVal(t[1]);
+  const count = readNumber(t[0]) + 1, selected = readNumber(t[1]);
   if (!Number.isInteger(count) || count < 0 || count > BRACKET_SLOTS || !Number.isInteger(selected)) return null;
   const typed: Record<string, string> = {};
   const texts = new Map<string, string>();

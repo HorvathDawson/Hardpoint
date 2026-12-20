@@ -3,13 +3,13 @@
  * ratio, front / left weight, CG-to-rear-axle distance, and the Vehicle Specs captions (total, rear %, left %,
  * cross %). Vehicle spec n is header line 30 + n of the file.
  */
-import { HeaderSection, vbVal, type SuspensionFile } from '../saFile';
+import { HeaderSection, readNumber, type SuspensionFile } from '../saFile';
 
 /** `x` with at most `decimals` decimals, trailing zeros dropped ("3000", "1520.5"). */
 const trimmed = (x: number, decimals: number): string => String(Number(x.toFixed(decimals)));
 
 /** Vehicle spec n (front block; the rear block is n + 30). */
-export const vehicleSpec = (f: SuspensionFile, n: number): number => vbVal(f.header[HeaderSection.vehicle + n]);
+export const vehicleSpec = (f: SuspensionFile, n: number): number => readNumber(f.header[HeaderSection.vehicle + n]);
 /** Raw spec string. */
 export const vehicleSpecText = (f: SuspensionFile, n: number): string => f.header[HeaderSection.vehicle + n] ?? '';
 /** Grid cell string of `end` (0 front, 1 rear) at store row `storeRow` (= display row - 1), column `col`. */
@@ -89,10 +89,10 @@ export function vehicleWeights(f: SuspensionFile, programLevel = 3): VehicleWeig
   const sum = sprung[0] + sprung[1] + sprung[2] + sprung[3];
   const sprungRatio = total > 0 ? sum / total : 0.85;
   // half tracks: display row 36 "Track", first and second side column of each end
-  const tF1 = vbVal(gridCellText(f, 0, 35, 0));
-  const tF2 = vbVal(gridCellText(f, 0, 35, 3));
-  const tR1 = vbVal(gridCellText(f, 1, 35, 0));
-  const tR2 = vbVal(gridCellText(f, 1, 35, 3));
+  const tF1 = readNumber(gridCellText(f, 0, 35, 0));
+  const tF2 = readNumber(gridCellText(f, 0, 35, 3));
+  const tR1 = readNumber(gridCellText(f, 1, 35, 0));
+  const tR2 = readNumber(gridCellText(f, 1, 35, 3));
   const fullF = tF1 + tF2;
   const fullR = tR1 + tR2;
   const avgFull = programLevel < 2 ? fullF : 0.5 * (fullF + fullR);

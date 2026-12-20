@@ -4,7 +4,7 @@
  * snapshot to storage on change and reads it back on start-up.
  *
  * v2 stores the document as native .susp text (so notes, optimizer setups, unknown fields and
- * the original-file restore data survive a reload); v1 snapshots (.sa text) are still restored.
+ * the source-file restore data survive a reload); v1 snapshots (.sa text) are still restored.
  */
 import type { Datum } from '../datum/datum';
 import { parseSuspensionFile, type End, type SuspensionFile } from '../saFile';

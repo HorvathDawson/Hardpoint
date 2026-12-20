@@ -15,4 +15,4 @@ export {
   applyShims, applyStrutAdjust, applyOffset, applyRideHeight as applyRideHeightToFile,
   type ApplyResult, type ApplyOpts, type RideHeightApply,
 } from './apply';
-export { shimSolver, strutSolver, nasArmsSolver } from './calcSolvers';
+export { shimSolver, strutSolver, armSwapSolver } from './calcSolvers';

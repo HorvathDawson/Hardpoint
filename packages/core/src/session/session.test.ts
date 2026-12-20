@@ -56,11 +56,11 @@ describe('fileEdit', () => {
 
 describe('rows', () => {
   it('cleans titles and classifies grids', () => {
-    expect(cleanTitle('Lower Ball Joint, in')).toEqual({ title: 'Lower Ball Joint', quantity: 'length' });
+    expect(cleanTitle('Lower ball joint, in')).toEqual({ title: 'Lower ball joint', quantity: 'length' });
     expect(cleanTitle('Camber, deg')).toEqual({ title: 'Camber', quantity: 'deg' });
     const f = load('Lefthander 2002');
-    expect(rowTitle(f, 'front', 5)).toBe('Lower Ball Joint');
-    expect(rowTitle(f, 'rear', 7)).toBe('Lower Link Frame Mount');
+    expect(rowTitle(f, 'front', 5)).toBe('Lower ball joint');
+    expect(rowTitle(f, 'rear', 7)).toBe('Lower link, frame end');
     expect(gridFamily(f, 'rear')).toBe('solidAxle');
     expect(gridFamily(load('5 Link Rear'), 'rear')).toBe('independent');
   });
@@ -68,10 +68,10 @@ describe('rows', () => {
 
 describe('grid model', () => {
   const f = load('Lefthander 2002');
-  it('shows file numbers in the original datum and hides unused rows', () => {
+  it('shows file numbers in the file datum and hides unused rows', () => {
     const v = gridView(f, 'front', canonicalDatum(ctx), ctx);
     const lbj = v.rows.find((r) => r.row === 5)!;
-    expect(lbj.title).toBe('Lower Ball Joint');
+    expect(lbj.title).toBe('Lower ball joint');
     expect(lbj.cells.R.map((c) => c.text)).toEqual(['25.500', '7.250', '0.000']);
     expect(v.rows.some((r) => r.row === 2)).toBe(false);
     expect(v.rows.find((r) => r.row === 36)).toMatchObject({ kind: 'scalar', unit: 'in' });
@@ -88,7 +88,7 @@ describe('grid model', () => {
     const d = makeDatum('jig', ctx, { tableHeight: 4 });
     const r = applyGridEdit(f, { end: 'front', row: 5, side: 'L', index: 1, text: '3 1/2' }, d, ctx);
     expect(r.ok && point(r.file, 5, 'L')).toEqual([25.712, 7.5, 0]);
-    const mm = makeDatum('original', ctx, {}, 'mm');
+    const mm = makeDatum('file', ctx, {}, 'mm');
     const r2 = applyGridEdit(f, { end: 'front', row: 5, side: 'R', index: 0, text: '650' }, mm, ctx);
     expect(r2.ok && point(r2.file, 5, 'R')![0]).toBeCloseTo(650 / 25.4, 5);
     const iso = makeDatum('iso8855', ctx);
@@ -229,7 +229,7 @@ describe('session reducer', () => {
     s = run(s, { type: 'select', ref: { end: 'front', row: 7, side: 'R' } }, { type: 'datumFromSelection' });
     expect(s.datum.preset).toBe('hardpoint');
     expect(s.datum.origin).toEqual([8.04, 6.125, 0.437]);
-    s = run(s, { type: 'datumPreset', preset: 'original' }, { type: 'datumPreset', preset: 'hardpoint', params: { anchor: { end: 'front', row: 7, side: 'R' } } });
+    s = run(s, { type: 'datumPreset', preset: 'file' }, { type: 'datumPreset', preset: 'hardpoint', params: { anchor: { end: 'front', row: 7, side: 'R' } } });
     s = run(s, { type: 'edit', edit: { end: 'front', row: 7, side: 'R', index: 0, text: '0' } });
     // the anchor moved; the point still reads 0 in the hardpoint datum, origin followed
     expect(s.datum.origin[0]).toBeCloseTo(8.04 + 0, 6);
@@ -257,7 +257,7 @@ describe('session reducer', () => {
     const a = analyze(f, s.motion, s.prefs);
     const scene = buildScene({ file: f, front: a.front, rear: a.rear, motion: s.motion });
     const m = inspectPoint(scene, f, s.selection!, s.datum, datumContext(s))!;
-    expect(m.title).toBe('Lower Ball Joint');
+    expect(m.title).toBe('Lower ball joint');
     expect(m.coords.map((c) => c.text)).toEqual(['25.500', '7.250', '0.000']);
     expect(m.fileValues).toEqual(['25.5', '7.25', '0']);
     expect(m.moved).not.toBeNull();
@@ -281,7 +281,7 @@ describe('shortcuts', () => {
 
 describe('all examples', () => {
   it('load, analyse and build a scene without throwing', () => {
-    for (const n of readdirSync(DIR)) {
+    for (const n of readdirSync(DIR).filter((f) => f.endsWith('.sa'))) {
       const s = run(initialSession(), { type: 'load', name: n, text: readFileSync(join(DIR, n), 'latin1') });
       expect(s.doc, n).not.toBeNull();
       const a = analyze(s.doc!.file, s.motion, s.prefs);

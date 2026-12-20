@@ -32,8 +32,8 @@ describe('explainOutput', () => {
     expect(resolveTheoryRef('Camber', 'rear')).toBe('rear:camber');
     expect(resolveTheoryRef('Camber', 'front')).toBe('front:camber');
     expect(resolveTheoryRef('IC Forward', 'rear')).toBe('rear:icForward');
-    expect(resolveTheoryRef('SPRING', 'calc')).toBe('calc:spring');
-    expect(resolveTheoryRef('ROLLBAR-a', 'calc')).toBe('calc:rollbar-a');
+    expect(resolveTheoryRef('springRate', 'calc')).toBe('calc:springrate');
+    expect(resolveTheoryRef('rollBarArms', 'calc')).toBe('calc:rollbararms');
     expect(resolveTheoryRef('Wheel rate', 'vehicle')).toBe('vehicle:wheelRate');
   });
 });

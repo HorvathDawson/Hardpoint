@@ -1,5 +1,5 @@
 /**
- * Tire circumference and tread width from the tire size (TIREDIA.CLC, "Calc Tire Circumference").
+ * Tire circumference and tread width from the tire size.
  *
  *  - P-Metric (e.g. P225/60-15): section width w = 225 mm, sidewall height = w * AR / 100, so the
  *    unloaded diameter is D = rim + 2 * sidewall and the circumference pi * D.
@@ -33,9 +33,9 @@ export const TIRE_RATING_OPTIONS_METRIC = [
   'Diameter, cm',
 ] as const;
 export const TIRE_LETTER_OPTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'] as const;
-/** Preference (not in the .clc): units of the Wheel Rim Diameter entry, metric only. */
+/** Preference: units of the Wheel Rim Diameter entry, metric only. */
 export const TIRE_RIM_UNITS_OPTIONS = ['Inches', 'CM'] as const;
-/** Context (not in the .clc): which main-screen row opened the calculator (where the result is written). */
+/** Context: which main-screen row opened the calculator (where the result is written). */
 export const TIRE_OPENED_FOR_OPTIONS = ['Tire Circumference (ID 14)', 'Tread Width (ID 16)'] as const;
 
 export type TireSize =
@@ -79,7 +79,7 @@ export function tireDimensions(s: TireSize): TireDimensions {
   }
 }
 
-/** Plausible ranges of the size entries (the .clc limits), used for warnings. */
+/** Plausible ranges of the size entries , used for warnings. */
 const RANGES: Record<string, { label: string; imperial: [number, number]; metric: [number, number] }> = {
   metricTireSize: { label: 'Metric Tire Size', imperial: [100, 500], metric: [100, 500] },
   aspectRatio: { label: 'Aspect Ratio', imperial: [20, 90], metric: [20, 90] },
@@ -140,8 +140,7 @@ export function computeTireDia(inputs: CalcValues, units: UnitSystem): CalcResul
 }
 
 export const tireDiaCalc: CalculatorDef = {
-  id: 'TIREDIA',
-  clcFile: 'TIREDIA.CLC',
+  id: 'tireSize',
   title: 'Calc Tire Circumference, inches',
   menuCaption: "Main spec grid: 'Input (clc)' on the Tire Circumference row or the Tread Width row",
   inputs: [
@@ -169,14 +168,14 @@ export const tireDiaCalc: CalculatorDef = {
     { key: 'tireDiameter', label: 'Tire Diameter, in', labelMetric: 'Tire Diameter, cm', kind: 'number', max: 200, min: 10, maxMetric: 500, minMetric: 10 },
     {
       key: 'rimDiameterUnits',
-      label: '(Preference, not in .clc) Wheel Rim Diameter units — metric only',
+      label: '(Preference) Wheel Rim Diameter units — metric only',
       kind: 'choice',
       options: [...TIRE_RIM_UNITS_OPTIONS],
       default: 'Inches',
     },
     {
       key: 'openedFor',
-      label: '(Context, not in .clc) Opened from main-screen row',
+      label: '(Context) Opened from main-screen row',
       kind: 'choice',
       options: [...TIRE_OPENED_FOR_OPTIONS],
       default: 'Tire Circumference (ID 14)',

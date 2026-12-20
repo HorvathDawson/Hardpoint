@@ -64,7 +64,7 @@ function hasPoints(f: SuspensionFile, end: End): boolean {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Links by grid family. Row numbers per rowtitlesX (front-style) / rowtitles4X (solid axle).
+// Links by grid family. Row numbers per the aArm (front-style) / fourLink (solid axle) row layouts.
 
 type LinkDef = readonly [number, number, LinkKind];
 

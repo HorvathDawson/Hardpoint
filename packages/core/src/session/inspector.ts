@@ -21,7 +21,6 @@ export interface InspectorMeasure {
   axes: MeasureAxisText[];
   mistakes: string[];
   tip: string;
-  originalHelp?: string;
 }
 
 export interface InspectorCoord {
@@ -89,6 +88,5 @@ function measureOf(file: SuspensionFile, ref: PointRef, d: Datum, ctx: DatumCont
     axes: measurementAxisText(desc, d, ctx, { side: ref.side, end: ref.end }),
     mistakes: desc.mistakes,
     tip: desc.tip,
-    ...(desc.originalHelp ? { originalHelp: desc.originalHelp } : {}),
   };
 }

@@ -28,7 +28,7 @@ const FT: QuantitySpec['native'] = { imperial: 'ft', metric: 'm' };
 export const specNative = (s: QuantitySpec, metric: boolean): string | undefined => (s.native ? (metric ? s.native.metric : s.native.imperial) : undefined);
 
 // ---------------------------------------------------------------------------------------------
-// Grid rows (by title, so every rowtitles family is covered)
+// Grid rows (by title, so every row layout is covered)
 
 export interface RowQuantity extends QuantitySpec {
   /** Kinds of the three cells per side (input rows: X, Y, Z; output rows: static, current,
@@ -44,21 +44,21 @@ const same = (k: QuantityKind, note?: string): RowQuantity => ({ kind: k, cells:
 export function rowQuantity(title: string, row?: number): RowQuantity {
   const t = title.trim();
   const l = t.toLowerCase();
-  if (t === '' || t === '##' || /^not used$/i.test(t) || t === 'Location') {
-    if (row === 35) return same('length', 'Ride Height (blank row 35, renamed by the original)');
+  if (t === '' || t === 'Point') {
+    if (row === 35) return same('length', 'Ride Height (blank row 35, used for ride height)');
     return same('none');
   }
   // input point rows: 1..28 (grid rows 1-28 are X/Y/Z coordinates)
   if (row !== undefined && row <= 28) return { kind: 'length', cells: ['length', 'length', 'length'], point: true };
   if (/spring rate/.test(l)) return same('springRate', 'Spring rate (entered) / wheel rate / wheel rate in roll');
   if (/mtn\.?ratio|motion ratio/.test(l)) return same('ratio');
-  if (/total roll stiffness/.test(l)) return { kind: 'rollStiffness', cells: ['rollStiffness', 'none', 'none'], point: false, note: 'right cell: handling rating text' };
+  if (/total roll stiffness|roll stiffness, both ends/.test(l)) return { kind: 'rollStiffness', cells: ['rollStiffness', 'none', 'none'], point: false, note: 'right cell: handling rating text' };
   if (/roll stiffness/.test(l)) return same('rollStiffness');
   if (/natural freq|, cps/.test(l)) return same('frequency');
-  if (/roll rate, deg\/g/.test(l)) return same('angle', 'deg of body roll per G');
-  if (/length\/angle/.test(l)) return { kind: 'length', cells: ['length', 'angle', 'none'], point: false, note: 'length / angle' };
-  if (/%|couple|flld|rlld/.test(l)) return same('percent');
-  if (/spring angle from/.test(l)) return same('angle', 'Prefs can show Shock / Sensor Length (length) in these rows instead');
+  if (/roll rate, deg\/g|roll gradient/.test(l)) return same('angle', 'deg of body roll per G');
+  if (/length ?\/ ?angle/.test(l)) return { kind: 'length', cells: ['length', 'angle', 'none'], point: false, note: 'length / angle' };
+  if (/%|couple|flld|rlld|load transfer/.test(l)) return same('percent');
+  if (/spring angle(, | from)/.test(l)) return same('angle', 'Prefs can show Shock / Sensor Length (length) in these rows instead');
   if (/, (in|cm)$|length|moment arm|binding error|track|circumference|tread width|trail|scrub|height|ride height|lead toward|center (left|forward)|swing arm/.test(l)) return same('length');
   if (/, deg|angle|camber|caster|toe in|ackrmn|ackerman/.test(l)) return same('angle');
   return same('none', `unclassified title "${t}"`);

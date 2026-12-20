@@ -1,6 +1,6 @@
 /**
  * Transient sweeps (engineBridge/vehicleTransient.ts): the body's response in time to a step steer or a brake step,
- * with dampers. Engine-only, UNVERIFIED: the original has no transient mode. Quantity ids start at
+ * with dampers. Engine-only, UNVERIFIED: no reference data to check against. Quantity ids start at
  * TRANSIENT_QUANTITY_BASE (after the load sweeps'); values in FILE units like the other sweeps; x = time (s).
  */
 import type { SuspensionFile } from '../saFile';

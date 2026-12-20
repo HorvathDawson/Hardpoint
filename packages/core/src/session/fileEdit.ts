@@ -1,7 +1,7 @@
 /**
  * Immutable edits of a parsed suspension file. The file's cells are strings (saved verbatim by
  * `serializeSuspensionFile`), so an edit writes the cell string and refreshes the parsed numeric
- * row the calcs read. Unedited cells keep their exact original text.
+ * row the calcs read. Unedited cells keep their exact file text.
  */
 import type { End, GridRow, Side, SuspensionFile } from '../saFile';
 

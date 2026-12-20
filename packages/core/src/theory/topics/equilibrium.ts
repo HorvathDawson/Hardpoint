@@ -3,7 +3,7 @@ import type { TheoryTopic } from '../types';
 import { tex, U, v } from './common';
 
 const NOTE_ENGINE =
-  'Engine-only: the original program has no equilibrium mode. Its vehicle rows (FLLD, roll gradient) are closed forms with the body level; they stay in the Vehicle panel as the cross-check (topic "Lateral load transfer, FLLD and roll gradient").';
+  'Engine-only. The closed-form vehicle rows (FLLD, roll gradient) assume a level body; they stay in the Vehicle panel as the cross-check (topic "Lateral load transfer, FLLD and roll gradient").';
 
 export const EQUILIBRIUM_TOPICS: TheoryTopic[] = [
   {
@@ -118,10 +118,10 @@ A tire's friction coefficient falls as its load rises (load sensitivity). With b
       { book: 'milliken-rcvd', chapter: 'Tire Behavior', topic: 'tire vertical stiffness; lateral force falling off with load (load sensitivity)' },
     ],
     implementationNotes: [
-      'Tire rates and load sensitivity are app-only inputs (Vehicle panel, Tires), saved in .susp files; the original has no tire spring (its roll stiffness assumes rigid tires).',
+      'Tire rates and load sensitivity are app-only inputs (Vehicle panel, Tires), saved in .susp files; the closed-form roll stiffness assumes rigid tires.',
       'The linear load sensitivity is a simple stand-in for a tire model (no slip angles); the minimum μ is held at 5 % of the static value.',
-      'Bump stops from the Vehicle Specs bump spring (spec 7, +30 rear) and the bump-spring row (rate, clearance); none for the bellcrank spring types, as the original.',
-      'UNVERIFIED: no counterpart in the original program.',
+      'Bump stops from the Vehicle Specs bump spring (spec 7, +30 rear) and the bump-spring row (rate, clearance); none for the bellcrank spring types.',
+      'UNVERIFIED: not yet checked against an independent reference.',
     ],
     related: ['equilibrium-load-case', 'wheel-rate', 'roll-stiffness', 'lateral-load-transfer'],
   },

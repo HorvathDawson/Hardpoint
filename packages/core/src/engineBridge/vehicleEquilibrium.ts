@@ -28,7 +28,7 @@ import { rearEngineModel, rearInputs, REAR_SIDES } from '../rear/independent';
 import { solidAxleCarrier, SolidAxleEngine, type AxleAt, type V3 } from '../rear/solidAxle';
 import { rearCell, solidAxleModel } from '../rear/solidAxleModel';
 import { SPRING_ROW } from '../rear/solidSprings';
-import { applyProc943Tail, type Side, type SuspensionFile } from '../saFile';
+import { applySteeringBoxRows, type Side, type SuspensionFile } from '../saFile';
 import { gridCellText, vehicleSpec, VehicleSpec, vehicleWeights } from '../vehicle/weights';
 import { fileLengthScale } from './frontCorner';
 import { cachedFrontEngineModel, cornerRack, steeringAt, type AxleEngineModel } from './frontEngine';
@@ -375,7 +375,7 @@ function buildModel(file: SuspensionFile, nominal = false): Built {
   const fr = endRates(0);
   const uF = unsprungOf(VehicleSpec.unsprungFront, cornerLoads[0], cornerLoads[1]);
   const frontEnd = front ? extras(0, cornerEnd(front, 0, fr.springRate, fr.barRate, fr.barOnShock, uF)) : null;
-  const rearFile = applyProc943Tail(file, 'rear');
+  const rearFile = applySteeringBoxRows(file, 'rear');
   const type = decodeRearType(rearFile);
   const uR = unsprungOf(VehicleSpec.unsprungRear, cornerLoads[2], cornerLoads[3]);
   let rearEnd: EquilibriumEnd;

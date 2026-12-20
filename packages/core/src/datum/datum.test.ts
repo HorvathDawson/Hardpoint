@@ -92,7 +92,7 @@ describe('datum transforms', () => {
     ];
   };
 
-  it('original datum shows the file numbers unchanged', () => {
+  it('file datum shows the file numbers unchanged', () => {
     const d = canonicalDatum(ctx);
     expect(isCanonicalDatum(d, ctx)).toBe(true);
     for (const c of corners) for (const p of pts) close(canonicalToDatum(p, d, ctx, c), p);
@@ -186,7 +186,7 @@ describe('datum transforms', () => {
   });
 
   it('units scale the displayed numbers', () => {
-    const d = makeDatum('original', ctx, {}, 'mm');
+    const d = makeDatum('file', ctx, {}, 'mm');
     close(canonicalToDatum([1, 2, 3], d, ctx, { side: 'R', end: 'front' }), [25.4, 50.8, 76.2]);
     expect(isCanonicalDatum(d, ctx)).toBe(false);
   });

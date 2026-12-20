@@ -8,9 +8,9 @@ export * from './vec3';
 
 // .sa file format
 export * from './saFile';
-export { FRONT_TYPE_LINE, REAR_TYPE_LINE, SuspensionType, vbCInt, suspensionType, frontSuspensionType } from './frontType';
+export { FRONT_TYPE_LINE, REAR_TYPE_LINE, SuspensionType, roundHalfEven, suspensionType, frontSuspensionType } from './frontType';
 
-// Native .susp document format (UTF-8 JSON; reads and writes the original .sa losslessly)
+// Native .susp document format (UTF-8 JSON; reads and writes .sa losslessly)
 export * from './format';
 
 // Front suspension
@@ -78,13 +78,16 @@ export * from './motionPlayer';
 export * from './globalEdit';
 export * from './symmetry';
 export * from './units';
-// Where/how to measure every grid row (original RowHelp wording + per-datum axis text)
+// Where/how to measure every grid row (own descriptions + per-datum axis text)
 export * from './measure';
 
 // Workbench UI models: menus, toolbar fit, recent files, settings, autosave, units UI, geometry
 // edits panel, bump-steer tool, graphs (small multiples), measuring guide, asymmetry, CSV exports
 export * from './workbench';
 
-// Theory & references: textbook maths, citations and original-program issues behind every output
+// Theory & references: textbook maths, citations and the app's modelling choices behind every output
 export * from './theory';
 export * from './engineBridge/vehicleTransient';
+
+// Onshape master-layout link: hardpoint <-> Onshape variable names, CSV exchange
+export * from './onshape';

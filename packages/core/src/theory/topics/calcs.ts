@@ -35,8 +35,8 @@ export const CALC_TOPICS: TheoryTopic[] = [
     ],
     implementationNotes: [
       NOTE.tireDia,
-      'The app uses π in both the calculator and the solver. The original used π = 3.14159 in the tire calculator and 3.1416 in the solver, an inconsistency of 3 parts per million.',
-      'The tread-width factor (1.26 − 0.00782·AR) and the letter-size regression are empirical constants from the original program, not from a cited source.',
+      'The app uses full-precision π in both the calculator and the solver.',
+      'The tread-width factor (1.26 − 0.00782·AR) and the letter-size regression are empirical fits, not from a cited source.',
       NOTE.unverified,
     ],
     related: ['spindle-construction', 'ride-height-and-offset'],
@@ -46,7 +46,7 @@ export const CALC_TOPICS: TheoryTopic[] = [
     title: 'Spring rate: coil, leaf and torsion bar',
     category: 'calculator',
     summary: 'Spring rate from wire, leaf or bar dimensions.',
-    explanation: tex`A helical coil spring's rate follows from torsion of the wire: it rises with the fourth power of wire diameter and falls with the cube of the coil diameter and with the number of active coils. A torsion bar's rate at the lever arm is its torsional stiffness $GJ/L$ divided by the arm length squared. Leaf springs behave as beams in bending; the calculator uses the original program's leaf formula.`,
+    explanation: tex`A helical coil spring's rate follows from torsion of the wire: it rises with the fourth power of wire diameter and falls with the cube of the coil diameter and with the number of active coils. A torsion bar's rate at the lever arm is its torsional stiffness $GJ/L$ divided by the arm length squared. Leaf springs behave as beams in bending; the calculator uses a multi-leaf beam formula.`,
     formulas: [
       {
         label: 'Coil spring',
@@ -59,13 +59,13 @@ export const CALC_TOPICS: TheoryTopic[] = [
         text: 'k = G J / (a^2 L), J = (pi/32)(d^4 - di^4) ~ 0.098 (d^4 - di^4)',
       },
       {
-        label: 'Leaf spring (original program\'s form, n_c > 1)',
+        label: 'Leaf spring (multi-leaf form, n_c > 1)',
         tex: tex`k = \left(2 + \frac{n_e}{n_c}\right)\frac{E\,n_c\,w\,t^3}{6\,L_h^3}`,
         text: 'k = (2 + n_e / n_c) E n_c w t^3 / (6 Lh^3)',
       },
     ],
     variables: [
-      v('G', 'G', 'shear modulus (11.0e6 psi for coils; 12.65e6 for torsion bars in the original)', U.psi),
+      v('G', 'G', 'shear modulus (11.0e6 psi for coils; 12.65e6 for torsion bars)', U.psi),
       v('E', 'E', 'Young\'s modulus (30e6 psi)', U.psi),
       v('d', 'd', 'wire or bar diameter', U.in),
       v(tex`D_i`, 'ID', 'coil inside diameter', U.in),
@@ -124,7 +124,7 @@ export const CALC_TOPICS: TheoryTopic[] = [
       { book: 'staniforth-ccs', topic: 'anti-roll bar design' },
     ],
     implementationNotes: [
-      'The bar uses G = 11e6 psi and 0.098 ≈ π/32 (original constants).',
+      'The bar uses G = 11e6 psi and 0.098 ≈ π/32.',
       NOTE.unverified,
     ],
     related: ['roll-stiffness', 'spring-rate'],
@@ -164,7 +164,7 @@ export const CALC_TOPICS: TheoryTopic[] = [
     variables: [v('U', 'U', 'fully unsprung weight', U.lb), v('S', 'S', 'semi-unsprung weight', U.lb)],
     functions: ['getCalculator'],
     citations: [{ book: 'milliken-rcvd', topic: 'sprung and unsprung mass' }, { book: 'gillespie-fvd', chapter: 'Ride', topic: 'sprung and unsprung mass' }],
-    implementationNotes: ['The one-half factor is the usual rule of thumb, as in the original.', NOTE.unverified],
+    implementationNotes: ['The one-half factor is the usual rule of thumb.', NOTE.unverified],
     related: ['natural-frequency', 'lateral-load-transfer'],
   },
   {
@@ -249,7 +249,7 @@ Every link keeps its length, so the upright rotates about the lower ball joint u
       v('z', 'dive', 'body heave of the settled car (down positive)', U.in),
       v(tex`\phi`, 'roll', 'body roll of the settled car', U.deg),
     ],
-    functions: ['getCalculator', 'createShimNewCalc', 'createNasArmsCalc', 'createAdjStrutCalc', 'solveAdjust', 'applyShims', 'applyStrutAdjust'],
+    functions: ['getCalculator', 'createShimsCalc', 'createArmSwapCalc', 'createStrutTopCalc', 'solveAdjust', 'applyShims', 'applyStrutAdjust'],
     citations: [
       { book: 'reimpell-chassis', topic: 'wheel alignment adjustment' },
       { book: 'staniforth-ccs', topic: 'setting camber and caster' },
@@ -257,7 +257,7 @@ Every link keeps its length, so the upright rotates about the lower ball joint u
     implementationNotes: [
       'The app solves the springs-held pose exactly.',
       'The pitch, the rear axle and the anti-roll bar are not in the settle balance (the bar twist under the small settle roll is neglected).',
-      'With the original\'s "no ground correction" preference the body is held at static instead (the tires still stay on the ground).',
+      'With the "no ground correction" preference the body is held at static instead (the tires still stay on the ground).',
       NOTE.unverified,
     ],
     related: ['camber', 'caster', 'kinematic-solve'],

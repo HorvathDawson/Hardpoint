@@ -1,15 +1,15 @@
 /**
  * Rear solid axle -> the engine's axle definition (engine/axle/kernel.ts, docs/ENGINE-DESIGN.md §4.4).
  *
- * The rear grid is read by ROLE, the way the original's per-type row rewrites define the rows, but each layout is
+ * The rear grid is read by ROLE, the way each type's row layout defines the rows, but each layout is
  * modelled by its real joints, not by dummy links:
  *  - 4-link (internal type t = 2): four links;
  *  - 3-link (3 / 4): two lower links, the one upper link, and the Panhard bar in the other upper-link slot;
  *  - 4-link + lateral locator (5) and De Dion (16): four links + the locator; ladder bar / truck arm (6 / 7): the lower
- *    link's frame end is a ball joint of a bar rigid to the axle (the original's dummy upper link 4 in above);
+ *    link's frame end is a ball joint of a bar rigid to the axle (a dummy upper link 4 in above);
  *  - torque arm (11): two lower links + the arm, rigid to the axle, whose front end SLIDES fore-aft at its frame mount
  *    (height held; a pinned front end would fight the lower links);
- *  - torque tube (12): a ball joint at the tube's front (the original rebuilds every link row onto that one point);
+ *  - torque tube (12): a ball joint at the tube's front (every link row is rebuilt onto that one point);
  *  - lateral locator (rear line 80): 0 / 1 Panhard bar (the end on the axle = side 2's / side 1's row 9); 2 Watts linkage
  *    with the center link on the axle, 3 on the frame; 4 / 5 Jacobs ladder (a pivot bar on the axle);
  *  - bird cage (t = 5 with the bird-cage flag): each side's upper and lower links hang on a cage turning on the axle tube (a
@@ -18,9 +18,9 @@
  *  - leaf (t = 10): per side the front half of the leaf as a link from the front eye (row 17) to the axle seat (the
  *    spring chord at Z = 0, at the row-16 seat height), and the leaf's wind-up stiffness as a torque plane: the
  *    mid-point of the front eyes held on the axle-fixed plane through it and the axle's lateral axis. In heave the
- *    axle pivots about the front eyes (the original's side-view IC; a parallel 4-link would put it at infinity), in
+ *    axle pivots about the front eyes (the side-view IC; a parallel 4-link would put it at infinity), in
  *    roll each side moves freely. Lateral location: the leaves (a hard slider at the axle centerline at the spring
- *    chord's height, the original's roll center), or the lateral locator for the leaf with one (code 16).
+ *    chord's height as the roll center), or the lateral locator for the leaf with one (code 16).
  * The tires and the lateral locator are hard constraints; the links are soft, so a binding layout (a 4-link with a
  * Panhard bar in roll, ladder bars in roll) reports its least-squares binding residual.
  *
@@ -53,9 +53,9 @@ export function rearCell(f: SuspensionFile, row: number, col: number): number {
 }
 
 export interface SolidAxleModelOpts {
-  /** Prefs[30]: use the "Lead Toward Front" row (else lead 0, as the original). */
+  /** Use the "Lead Toward Front" row (else lead 0). */
   useLead?: boolean;
-  /** Prefs[18] toe-out convention: the toe row then holds toe-OUT. */
+  /** Toe-out convention: the toe row then holds toe-OUT. */
   toeOut?: boolean;
 }
 

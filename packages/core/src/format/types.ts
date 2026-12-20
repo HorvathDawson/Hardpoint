@@ -5,6 +5,7 @@ import type { Motion } from '../session/motion';
 import type { SaLinePatch } from './saLayout';
 import { END_SPEC_IDS, SETUP_ROWS } from './fields';
 import { BRACKET_LINKS, type NativeBrackets } from './records';
+import type { OnshapeLink } from '../onshape/link';
 
 export const FORMAT_ID = 'suspension-analyzer';
 export const SCHEMA_VERSION = 2;
@@ -22,7 +23,7 @@ export interface NativeUnits {
   springRate: 'lb/in' | 'kg/cm';
 }
 
-/** The two unit systems schema 1 stores (the original's imperial and metric screens). */
+/** The two unit systems schema 1 stores (the .sa imperial and metric files). */
 export const UNIT_SYSTEMS: { imperial: NativeUnits; metric: NativeUnits } = {
   imperial: { length: 'in', angle: 'deg', force: 'lb', mass: 'lb', springRate: 'lb/in' },
   metric: { length: 'cm', angle: 'deg', force: 'kg', mass: 'kg', springRate: 'kg/cm' },
@@ -37,7 +38,7 @@ export interface NativeVehicle {
   frontDriveTractionPct: Num;
   analyzedEnds: Num;
   cornerWeights: { LF: Num; RF: Num; LR: Num; RR: Num };
-  /** The original's picture path (header 12), verbatim. */
+  /** The .sa picture path (header 12), verbatim. */
   picturePath?: string | null;
   /** App-only tire properties (no .sa field): rates in `units.springRate`, load sensitivity dimensionless. */
   tires?: { rateFront?: Num; rateRear?: Num; loadSensitivity?: Num };
@@ -64,7 +65,7 @@ export interface NativeWorkspace {
 }
 
 export interface LegacyGridRow {
-  /** The original's row title (informative; ignored on read). */
+  /** The .sa row title (informative; ignored on read). */
   title?: string;
   /** Six raw cells in grid order: side-1 (R) X, Y, Z, side-2 (L) X, Y, Z; null = not stored here. */
   cells: (string | null)[];
@@ -100,11 +101,13 @@ export interface NativeDoc {
   rear: NativeEnd;
   comments: string;
   notes?: string;
-  /** The original's main-screen results text as last saved (header 0..3), verbatim; the app recomputes them. */
+  /** The .sa main-screen results text as last saved (header 0..3), verbatim; the app recomputes them. */
   savedResults?: { rollCenterHeight?: string | null; rollCenterLateral?: string | null; caster?: { R?: string | null; L?: string | null } };
-  /** The original's calculator input memory (header 13), verbatim. */
+  /** The .sa calculator input memory (header 13), verbatim. */
   calculatorMemory?: string | null;
   workspace?: NativeWorkspace;
+  /** Link to an Onshape master layout: variable names per hardpoint and the frame (onshape/link.ts). */
+  onshape?: OnshapeLink;
   source?: { format: 'sa'; firstLine: string };
   legacy?: NativeLegacy;
   [unknown: string]: unknown;
@@ -114,7 +117,7 @@ export interface NativeDoc {
  *  documents: accepted silently and dropped on the next save. Anything else is an unknown field:
  *  reported as a warning and kept on the next save. */
 export const KNOWN_KEYS: Readonly<Record<string, readonly string[]>> = {
-  '': ['format', 'schema', 'generator', 'savedWith', 'units', 'vehicle', 'front', 'rear', 'comments', 'notes', 'savedResults', 'calculatorMemory', 'workspace', 'source', 'legacy'],
+  '': ['format', 'schema', 'generator', 'savedWith', 'units', 'vehicle', 'front', 'rear', 'comments', 'notes', 'savedResults', 'calculatorMemory', 'workspace', 'onshape', 'source', 'legacy'],
   '/savedResults': ['rollCenterHeight', 'rollCenterLateral', 'caster'],
   '/savedResults/caster': ['R', 'L'],
   '/units': ['length', 'angle', 'force', 'mass', 'springRate'],

@@ -1,4 +1,4 @@
-/** Minimal 3D vector helpers. Coordinates follow the original program:
+/** Minimal 3D vector helpers. Coordinates follow the .sa file frame:
  *  X = outboard from car centerline, Y = height above ground, Z = depth (fore/aft). */
 export type Vec3 = readonly [number, number, number];
 

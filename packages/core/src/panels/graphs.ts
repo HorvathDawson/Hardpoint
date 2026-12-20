@@ -123,7 +123,7 @@ export function graphQuantityOptionsFor(f: SuspensionFile, id: GraphSweepId, pre
   }));
 }
 
-/** The sweep quantities for an end (the original's 33, then the engine-only ones); those the port cannot compute are marked unavailable. */
+/** The sweep quantities for an end (the classic 33, then the engine-only ones); those the app cannot compute are marked unavailable. */
 export function graphQuantityOptions(f: SuspensionFile, end: End, prefs?: CalcPrefs): QuantityOption[] {
   let tab: ReturnType<typeof sweepQuantities> | null = null;
   try {

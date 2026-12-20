@@ -11,7 +11,7 @@
  *
  * Every circle / sphere intersection keeps the root nearest the design position, so the linkage follows
  * continuously from straight ahead. The center link's roll about its own axis (free for two ball joints) is
- * fixed by keeping the plane of the link and the Pitman axis direction (the original program's convention).
+ * fixed by keeping the plane of the link and the Pitman axis direction (the usual convention).
  */
 import type { Pt } from '../corner/kernel';
 

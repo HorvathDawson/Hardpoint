@@ -1,5 +1,5 @@
 /**
- * Calc Ball Joint Angle (BJ-Angle.clc): the working angle of a ball joint when the spindle (knuckle) is at a given
+ * Calc Ball Joint Angle: the working angle of a ball joint when the spindle (knuckle) is at a given
  * front-view angle.
  *
  * The stud is fixed in the spindle and the housing in the control arm. The angle between them is the flange (housing)
@@ -37,8 +37,7 @@ export function computeBjAngle(inputs: CalcValues): CalcResult {
 const lim = { max: 100, min: -100, maxMetric: 100, minMetric: -100 };
 
 export const bjAngleCalc: CalculatorDef = {
-  id: 'BJ-Angle',
-  clcFile: 'BJ-Angle.clc',
+  id: 'ballJointAngle',
   title: 'Calc Ball Joint Angle, deg',
   menuCaption: 'Main grid: click "Upper/Lower Ball Joint Angle, deg" row',
   inputs: [
@@ -52,7 +51,7 @@ export const bjAngleCalc: CalculatorDef = {
     { key: 'rightMaxChange', label: 'Max B.J. Angle Change, deg', kind: 'number', ...lim },
     {
       key: 'ctxJoint',
-      label: 'Ball Joint (context: Upper/Lower grid row; not in .clc)',
+      label: 'Ball Joint (context: Upper/Lower grid row)',
       kind: 'choice',
       options: BJ_ANGLE_JOINT_OPTIONS,
       default: 'Upper',
@@ -68,5 +67,5 @@ export const bjAngleCalc: CalculatorDef = {
   notes:
     'Joint angle = flange angle - spindle angle (upper) or + spindle angle (lower: the stud is inverted). Current ' +
     'Spindle Angle and Max B.J. Angle Change are reference fields, not used. A side with a blank spindle or flange ' +
-    'angle is left out (the original read blanks as 0). Degrees; no unit dependence.',
+    'angle is left out (a blank is not read as 0). Degrees; no unit dependence.',
 };

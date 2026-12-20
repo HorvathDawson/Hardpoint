@@ -1,5 +1,5 @@
 /**
- * Watts Link wizard (watts.clc): build the three Watts-link rows of the rear suspension grid from five dimensions.
+ * Watts Link wizard: build the three Watts-link rows of the rear suspension grid from five dimensions.
  *
  * A Watts link locates the axle laterally with a vertical pivot bar (propeller) carried by the axle and two lateral
  * arms from the bar ends to the frame, one per side. In the rear grid's coordinates (X out from the centreline on
@@ -70,7 +70,6 @@ const gridOutputs = WATTS_ROWS.flatMap((r) =>
 
 export const wattsCalc: CalculatorDef = {
   id: 'watts',
-  clcFile: 'watts.clc',
   title: 'Watts Link',
   menuCaption: 'Rear specs grid: click the "Input (clc)" cell of a Watts Link row, or accept the "Open \'Watts Link Wizard\' ?" prompt',
   inputs: [
@@ -85,8 +84,6 @@ export const wattsCalc: CalculatorDef = {
   verification: 'unverified',
   notes:
     'Watts link at ride height: bar pivot (0, h, -d), bar ends (0, h +/- c, -d), frame mounts (a, h +/- c, -d) with ' +
-    'horizontal arms; Top Arm Goes chooses which side gets h + c (grid side 1 = right). Values are numbers (the ' +
-    'original wrote formatted grid strings and copied height/arm length as typed). Differences: a zero distance ' +
-    'behind the axle is accepted (the original treated any 0 as missing), and a lower arm at or below the ground ' +
-    '(h <= c) is rejected. No unit conversion.',
+    'horizontal arms; Top Arm Goes chooses which side gets h + c (grid side 1 = right). Values are numbers. ' +
+    'A zero distance behind the axle is accepted, and a lower arm at or below the ground (h <= c) is rejected. No unit conversion.',
 };

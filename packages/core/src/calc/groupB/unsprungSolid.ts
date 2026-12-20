@@ -1,5 +1,5 @@
 /**
- * Estimated unsprung weight of a solid-axle end (Unsprung-Solid.clc, "Est Unsprung Weight").
+ * Estimated unsprung weight of a solid-axle end.
  *
  * Parts that move only with the axle (axle, wheels, brakes) count fully; parts that link the axle
  * to the body (springs, shocks, control arms: "semi-unsprung") move about half as much as the
@@ -25,8 +25,7 @@ export function computeUnsprungSolid(inputs: CalcValues): CalcResult {
 }
 
 export const unsprungSolidCalc: CalculatorDef = {
-  id: 'Unsprung-Solid',
-  clcFile: 'Unsprung-Solid.clc',
+  id: 'unsprungSolidAxle',
   title: 'Est Unsprung Weight, lbs',
   menuCaption: "Vehicle Specs screen 'Calc' button next to Unsprung Weight",
   inputs: [
@@ -44,5 +43,5 @@ export const unsprungSolidCalc: CalculatorDef = {
   outputs: [{ key: 'estUnsprungWt', label: 'Est Unsprung Weight, lbs', labelMetric: 'Est Unsprung Weight, kg', decimals: 2 }],
   compute: (inputs) => computeUnsprungSolid(inputs),
   verification: 'unverified',
-  notes: 'Est = Unsprung + 0.5 * Semi-unsprung, doubled when the weights are for 1 side. A missing answer is reported (the original showed 0).',
+  notes: 'Est = Unsprung + 0.5 * Semi-unsprung, doubled when the weights are for 1 side. A missing answer is reported, not shown as 0.',
 };

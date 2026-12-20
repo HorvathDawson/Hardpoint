@@ -12,7 +12,7 @@
  *    force F_i at contact patch i lifts the body by m_i F_i, so the lateral resultant acts at the share-weighted mean
  *    of the two lines' heights at the CG's lateral position, h = w h_out + (1 - w) h_in, where w is the outside
  *    (compressed) tire's share of the lateral force (Dixon, SGC: the force roll center depends on the force split).
- *    The original program's "F.B." roll center is this construction on the geometric lines (theory issue
+ *    The "F.B." (force-based) roll center is this construction on the geometric lines (theory issue
  *    'fb-rc-geometric-lines').
  * Allocation-free.
  */

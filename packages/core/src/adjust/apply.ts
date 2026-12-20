@@ -7,7 +7,7 @@
  *  - applyRideHeight   ride-height cells changed and the car lifted / rolled with it: rigidly (tire-size, spindle-drop
  *                      and jacking modes) or, for Jacking on Spring, the front re-solved at the jacked pose
  *
- * Every value is written at full precision (`cellText`). None of these was captured on the running original, so the
+ * Every value is written at full precision (`cellText`). None of these is checked against reference files, so the
  * results carry `unverified: true`.
  */
 import { applyRideHeight as rideHeightPoints, type RideHeightPreview } from '../calc/groupC/adjust';

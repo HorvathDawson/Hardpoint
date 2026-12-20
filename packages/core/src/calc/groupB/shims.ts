@@ -1,12 +1,12 @@
 /**
- * Upper-arm shim change at the two frame mounts (SHIMNEW.CLC, "Calc Shim Adjustment").
+ * Upper-arm shim change at the two frame mounts.
  *
  * The shim pack thickness at each mount is the count of each standard shim times its thickness
  * (1/16 in and 1/8 in; .1 cm and .25 cm on metric forms) or a custom thickness. Removing shims is
  * a negative change. For the In/Out menus the sign is the direction the frame pivot moves: with the
- * "adding shims moves the pivot IN" preference (pref15 = 0) an added shim is a negative (inward)
+ * "adding shims moves the pivot IN" preference  an added shim is a negative (inward)
  * pivot move. The new camber / caster come from re-solving the front with the pivots moved
- * (injected solver: createShimNewCalc(shimSolver(file)) in core/adjust).
+ * (injected solver: createShimsCalc(shimSolver(file)) in core/adjust).
  */
 import type { CalculatorDef, CalcResult, CalcValues, UnitSystem } from '../types';
 import { listIndex, readNumber } from './common';
@@ -60,7 +60,7 @@ function mount(inputs: CalcValues, p: string): MountShims {
 }
 
 /** Pivot move handed to the front solver: m1 moves the rear frame pivot, m2 the front one. */
-export interface ShimNewMove {
+export interface ShimsMove {
   side: 'Left' | 'Right';
   direction: 'inOut' | 'upDown';
   rear: number;
@@ -68,9 +68,9 @@ export interface ShimNewMove {
 }
 
 /** The selected side's new camber / caster (deg), or null when the solve fails. */
-export type ShimNewSolver = (move: ShimNewMove) => { camber: number; caster: number } | null;
+export type ShimsSolver = (move: ShimsMove) => { camber: number; caster: number } | null;
 
-export function computeShimNew(inputs: CalcValues, solver?: ShimNewSolver, units: UnitSystem = 'imperial'): CalcResult {
+export function computeShims(inputs: CalcValues, solver?: ShimsSolver, units: UnitSystem = 'imperial'): CalcResult {
   const menuIdx = listIndex(inputs, 'menu', SHIM_MENU_OPTIONS);
   const upDown = menuIdx >= 2;
   const pref15 = readNumber(inputs, 'pref15') ?? 0;
@@ -115,13 +115,12 @@ const mountInputs = (p: 'm1' | 'm2', grp: string) => [
   { key: `${p}Custom`, label: `Custom thickness added (${grp})`, kind: 'number' as const, max: 2, min: 0 },
 ];
 
-export function createShimNewCalc(solver?: ShimNewSolver): CalculatorDef {
-  return { ...shimNewCalc, compute: (inputs, units) => computeShimNew(inputs, solver, units) };
+export function createShimsCalc(solver?: ShimsSolver): CalculatorDef {
+  return { ...shimsCalc, compute: (inputs, units) => computeShims(inputs, solver, units) };
 }
 
-export const shimNewCalc: CalculatorDef = {
-  id: 'SHIMNEW',
-  clcFile: 'SHIMNEW.CLC',
+export const shimsCalc: CalculatorDef = {
+  id: 'shims',
   title: 'Calc Shim Adjustment',
   menuCaption: 'Shim Left/Right Upper Arm In/Out, Shim Left/Right Upper Arm Up/Down',
   inputs: [
@@ -140,11 +139,10 @@ export const shimNewCalc: CalculatorDef = {
     { key: 'estNewCaster', label: 'Est New Caster', decimals: 2 },
     { key: 'currentCaster', label: 'Current Caster', decimals: 2 },
   ],
-  compute: (inputs, units) => computeShimNew(inputs, undefined, units),
+  compute: (inputs, units) => computeShims(inputs, undefined, units),
   verification: 'unverified',
   notes:
     'Thickness = n(thin) x thin + n(thick) x thick, or custom; negative when removing; negated again for In/Out menus when adding ' +
-    'shims moves the pivot in (pref15 = 0). Metric forms use the captioned .1 cm / .25 cm shims (the original counted them as ' +
-    '1/16 and 1/8). The move is passed to the solver unrounded. Est New camber/caster come from an injected solver: ' +
-    'createShimNewCalc(shimSolver(file)) in core/adjust.',
+    'shims moves the pivot in. Metric forms use the captioned .1 cm / .25 cm shims. The move is passed to the solver unrounded. Est New camber/caster come from an injected solver: ' +
+    'createShimsCalc(shimSolver(file)) in core/adjust.',
 };

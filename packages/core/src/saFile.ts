@@ -1,6 +1,6 @@
 /**
  * Suspension Analyzer suspension file ("SA-PTI*<version>", CRLF text, one value per line):
- * reader and writer that load and save the format exactly as the original program does.
+ * reader and writer that load and save the format byte for byte.
  *
  * Layout (all versions):
  *  - line 1: "SA-PTI*1.2" | "SA-PTI*2.4" | "SA-PTI*2.4B", optionally followed by " Metric".
@@ -13,7 +13,7 @@
  * In memory (and in our `grid`, `front`, `rear`) the grid is always the v2.4B 88-row layout:
  * v1.2 files skip rows 1 and 5 (0-based) and drop their last two file rows; v1.2 and v2.4 files
  * get rear rows 43..47 (0-based) moved to 72..76. The 1-based keys of `front`/`rear` are the
- * grid display rows = rowtitles*X.txt rows ("X" layout).
+ * grid display rows = the row layout's rows ("aArm" layout).
  */
 import type { Vec3 } from './vec3';
 import type { RearKind } from './rear/types';
@@ -29,7 +29,7 @@ export const HeaderSection = { s1: 0, vehicle: 30, s3: 80, s4: 90, s5: 130, s6: 
 /** File line holding header index i. */
 export const headerLine = (index: number): number => index + 2;
 
-/** Front grid rows, v2.4 numbering (rowtitlesX.txt). Labels vary by suspension type; these
+/** Front grid rows, v2.4 numbering (aArm layout). Labels vary by suspension type; these
  *  are the double-A-arm / strut meanings. */
 export const FrontRow = {
   UpperBallJoint: 1, // McPherson: strut top
@@ -86,13 +86,13 @@ export interface VehicleSpecs {
   cgHeight: number | null; // line 32
   frontBrakePct: number | null; // line 33
   wheelbase: number | null; // line 34
-  /** Corner weights, lines 60..63 (Vehicle spec +28..31), in file order. The original's
+  /** Corner weights, lines 60..63 (Vehicle spec +28..31), in file order. The file's
    *  CG-lateral formula pairs lines 60 & 62 with the first grid column side ("R" here). */
   cornerWeights: [number | null, number | null, number | null, number | null];
 }
 
 /**
- * Tire properties the original has no field for (app-only: kept by the native .susp format, dropped by an .sa save).
+ * Tire properties the .sa format has no field for (app-only: kept by the native .susp format, dropped by an .sa save).
  * Rates in the file's spring-rate units (lb/in or kg/cm); null / absent = not given (rigid tires, no load sensitivity).
  */
 export interface TireSpecs {
@@ -127,7 +127,7 @@ export interface SuspensionFile {
   tires?: TireSpecs;
   /** App-only damper / inertia properties (see DynamicsSpecs). */
   dynamics?: DynamicsSpecs;
-  /** Raw lines (CR stripped), 0-based array of the original 1-based lines (unmodified file). */
+  /** Raw lines (CR stripped), 0-based array of the file's 1-based lines (unmodified file). */
   lines: string[];
   /** Front grid rows keyed by 1-based X-layout row (1..88), after the loader's conversions. */
   front: Map<number, GridRow>;
@@ -155,7 +155,7 @@ export interface SuspensionFile {
 
 export interface ParseOptions {
   /** Prefs "Toe Out" option: the loader negates the toe row on load and the saver negates it
-   *  back, both as `formatHash00(-vbVal(x))`. Default false. */
+   *  back, both as `formatHash00(-readNumber(x))`. Default false. */
   toeOut?: boolean;
 }
 
@@ -177,7 +177,7 @@ function parseNum(s: string | undefined): number | null {
 }
 
 /** `Val()`-style number read: leading numeric prefix (blanks ignored, "D" exponent accepted), 0 if none. */
-export function vbVal(s: string | undefined): number {
+export function readNumber(s: string | undefined): number {
   if (s === undefined) return 0;
   const t = s.replace(/[ \t\r\n]/g, '');
   const m = /^[+-]?(\d+\.?\d*|\.\d+)([eEdD][+-]?\d+)?/.exec(t);
@@ -185,7 +185,7 @@ export function vbVal(s: string | undefined): number {
 }
 
 /** Integer conversion as the file's integer codes are read: round half to even. */
-function vbCInt(x: number): number {
+function roundHalfEven(x: number): number {
   const f = Math.floor(x);
   const r = x - f;
   if (r > 0.5) return f + 1;
@@ -194,19 +194,19 @@ function vbCInt(x: number): number {
 }
 
 /** Number -> the format's default number text (no leading zero: 0.5 -> ".5"). */
-function vbNumText(n: number): string {
+function plainNumberText(n: number): string {
   let s = String(n);
   if (/e/i.test(s)) s = n.toFixed(15).replace(/0+$/, '').replace(/\.$/, '');
   return s.replace(/^(-?)0\./, '$1.');
 }
 
 /** `Str$()`-style number text: leading space for non-negative numbers. */
-export function vbStr(n: number): string {
-  return (n >= 0 ? ' ' : '') + vbNumText(n);
+export function numberText(n: number): string {
+  return (n >= 0 ? ' ' : '') + plainNumberText(n);
 }
 
 /** Number text in the "######.00#" format (2..3 decimals, no leading zero). Rounding of exact
- *  .xxx5 ties and the sign of values that round to zero are not confirmed against the original. */
+ *  .xxx5 ties and the sign of values that round to zero are not checked against reference files. */
 export function formatHash00(x: number): string {
   let s = Math.abs(x).toFixed(3);
   if (s.endsWith('0')) s = s.slice(0, -1);
@@ -216,7 +216,7 @@ export function formatHash00(x: number): string {
 
 /** One comma-delimited string field read from a line: leading blanks skipped, ends at a comma,
  *  quoted strings unquoted. (Trailing-blank handling unconfirmed; no shipped file has any.) */
-function vbInputField(line: string | undefined): string {
+function readInputField(line: string | undefined): string {
   if (line === undefined) return '';
   const t = line.replace(/^[ \t]+/, '');
   if (t.startsWith('"')) {
@@ -275,9 +275,9 @@ export function parseSuspensionFile(text: string, opts: ParseOptions = {}): Susp
   for (let e = 0; e <= 1; e++) {
     for (let r = 0; r <= last; r++) {
       if (oldLayout && (r === 1 || r === 5)) r++;
-      for (let c = 0; c < 6; c++) grid[e][r][c] = vbInputField(p < nPhys ? lines[p++] : (p++, undefined));
+      for (let c = 0; c < 6; c++) grid[e][r][c] = readInputField(p < nPhys ? lines[p++] : (p++, undefined));
       if (opts.toeOut && r === toeRow) {
-        for (let c = 0; c < 6; c++) grid[e][r][c] = formatHash00(-vbVal(grid[e][r][c]));
+        for (let c = 0; c < 6; c++) grid[e][r][c] = formatHash00(-readNumber(grid[e][r][c]));
       }
     }
     if (oldLayout) p += 12; // two trailing file rows (2 x 6 lines) read and dropped
@@ -286,11 +286,11 @@ export function parseSuspensionFile(text: string, opts: ParseOptions = {}): Susp
   if (!isB && oldLayout) {
     // v1.2 rear type codes > 1 are renumbered (+1, 5-link inserted as code 2).
     const i = HeaderSection.vehicle + 16 + 30;
-    const v = vbVal(header[i]);
-    if (v > 1) header[i] = vbStr(v + 1);
+    const v = readNumber(header[i]);
+    if (v > 1) header[i] = numberText(v + 1);
   }
   if (!isB) {
-    // Rear rows 43..47 (0-based) move to 72..76 (+29) for the "X" layout; the pre-2.4B specs below are reset.
+    // Rear rows 43..47 (0-based) move to 72..76 (+29) for the "aArm" layout; the pre-2.4B specs below are reset.
     for (let r = 43; r <= 47; r++) {
       grid[1][r + 29] = grid[1][r].slice();
       grid[1][r] = Array<string>(6).fill('');
@@ -300,7 +300,7 @@ export function parseSuspensionFile(text: string, opts: ParseOptions = {}): Susp
     header[52] = '0';
     header[53] = '';
     header[83] = '';
-    // Header index 12 is cleared as well (the original does this under two program-state conditions,
+    // Header index 12 is cleared as well (the format clears it under two conditions,
     // both assumed to hold here — unconfirmed).
     header[HeaderSection.s1 + 12] = '';
   }
@@ -322,7 +322,7 @@ export function parseSuspensionFile(text: string, opts: ParseOptions = {}): Susp
   };
   const texts: [string, string, string] = [readBlock(), readBlock(), readBlock()];
   const paths: [string, string, string] = ['', '', ''];
-  for (let k = 0; k < 3; k++) if (p < nPhys) paths[k] = vbInputField(lines[p++]).trim();
+  for (let k = 0; k < 3; k++) if (p < nPhys) paths[k] = readInputField(lines[p++]).trim();
 
   const toMap = (g: string[][]) => {
     const map = new Map<number, GridRow>();
@@ -368,7 +368,7 @@ export interface SerializeOptions extends ParseOptions {
 }
 
 /**
- * Save as the original does it (main-file branch): always writes "SA-PTI*2.4B"
+ * Save in the 2.4B layout: always writes "SA-PTI*2.4B"
  * [+ " Metric"], the 251 header strings, 2 x 88 x 6 grid cells, each text block followed by
  * "-9999", then the three paths; every written line ends with CRLF.
  */
@@ -381,7 +381,7 @@ export function serializeSuspensionFile(f: SuspensionFile, opts: SerializeOption
     for (let r = 0; r < GRID_ROWS; r++) {
       for (let c = 0; c < 6; c++) {
         const s = f.grid[e][r]?.[c] ?? '';
-        out.push(opts.toeOut && r === 41 ? formatHash00(-vbVal(s)) : s);
+        out.push(opts.toeOut && r === 41 ? formatHash00(-readNumber(s)) : s);
       }
     }
   }
@@ -410,7 +410,7 @@ export function scalar(f: SuspensionFile, row: number, side: Side, end: End = 'f
 
 // ---------------------------------------------------------------------------------------------
 // Header fields (vehicle section starts at index 30: front item n = index 30+n = line 32+n,
-// rear item n = index 60+n = line 62+n). Combo texts from Support_Text_Files/Combo/Cmb2-<n>.
+// rear item n = index 60+n = line 62+n). Combo texts are the choices for item n.
 
 const V = HeaderSection.vehicle;
 const endOffset = (end: End) => (end === 'rear' ? 30 : 0);
@@ -452,7 +452,7 @@ export const ANALYZED_ENDS_NAMES: readonly string[] = ['Front Only', 'Rear Only'
 
 /** Type code as the calc sees it: header[30 + 16 + end*30] (lines 48 / 78) read as an integer after load. */
 export function typeCode(f: SuspensionFile, end: End): number {
-  return vbCInt(vbVal(f.header[V + 16 + endOffset(end)]));
+  return roundHalfEven(readNumber(f.header[V + 16 + endOffset(end)]));
 }
 export const frontTypeCode = (f: SuspensionFile): number => typeCode(f, 'front');
 /** Rear type code in v2.4+ numbering (v1.2 files: file value + 1 when > 1, done by the loader). */
@@ -462,15 +462,15 @@ export const rawFrontTypeCode = (f: SuspensionFile): string => f.lines[47] ?? ''
 export const rawRearTypeCode = (f: SuspensionFile): string => f.lines[77] ?? '';
 
 /** Val(header[30 + 18 + end*30]): lateral locator (Cmb2-18), lines 50 / 80. */
-export const lateralLocator = (f: SuspensionFile, end: End): number => vbVal(f.header[V + 18 + endOffset(end)]);
+export const lateralLocator = (f: SuspensionFile, end: End): number => readNumber(f.header[V + 18 + endOffset(end)]);
 /** Val(line 59) (Cmb2-27): 0 front only, 1 rear only, 2 front and rear. */
-export const analyzedEnds = (f: SuspensionFile): number => vbVal(f.header[V + 27]);
+export const analyzedEnds = (f: SuspensionFile): number => readNumber(f.header[V + 27]);
 export const isMetric = (f: SuspensionFile): boolean => f.metric;
 
 /** Val(header[30 + 3 + end*30]) (Cmb2-3, lines 35 / 65): steering type. 0 rack and pinion, 1 steering
  *  box with the rods on a center link, 2 steering box with rotating arms, 3 steering box with the rod
  *  attached to the right spindle. */
-export const steeringType = (f: SuspensionFile, end: End): number => vbVal(f.header[V + 3 + endOffset(end)]);
+export const steeringType = (f: SuspensionFile, end: End): number => readNumber(f.header[V + 3 + endOffset(end)]);
 
 /**
  * Steering-box row rewrite applied at the start of every calculation of an end, after the per-type
@@ -482,14 +482,14 @@ export const steeringType = (f: SuspensionFile, end: End): number => vbVal(f.hea
  *   - row 9 (Tie Rod on Rack) becomes a copy of row 13, with side 2's Z + 0.5 in.
  *
  * (Grid columns 0..2 = side 1 X/Y/Z, 3..5 = side 2.)
- * The original writes these cells into the grid itself (a later save keeps them); here a copy of the
+ * The format expects these cells in the grid itself (a later save keeps them); here a copy of the
  * file with the rewritten numeric rows (`front` / `rear`, what the calculations read; `grid` strings
  * untouched) is returned, `f` itself when the end's steering type is not 3. Values keep 15 significant
  * digits, like the format's number text. The rows are the steering rows of the front-style layouts; at a
  * solid-axle rear they are the Panhard / Watts / Jacobs-ladder rows 9..11 neighbours, and the rewrite
- * applies whatever the type (only the rear steering-type spec decides). Not confirmed by running the original.
+ * applies whatever the type (only the rear steering-type spec decides). Not checked against reference files.
  */
-export function applyProc943Tail(f: SuspensionFile, end: End): SuspensionFile {
+export function applySteeringBoxRows(f: SuspensionFile, end: End): SuspensionFile {
   if (steeringType(f, end) !== 3) return f;
   const src = f[end];
   const rows = new Map(src);
@@ -543,7 +543,7 @@ export function decodeSuspensionType(code: number): DecodedType {
 }
 
 /**
- * The lateral locator value the calculations and the row titles use (the original rewrites the stored spec
+ * The lateral locator value the calculations and the row titles use (the stored spec is rewritten
  * before anything reads it):
  *  - when the internal type t is not 2..7, 11 or 12, and not the leaf with the lateral-locator flag
  *    (code 16, t = 10), the locator spec header[30 + 18 + end*30] is overwritten with "0" first
@@ -555,47 +555,36 @@ export function decodeSuspensionType(code: number): DecodedType {
  * spec changes, and on every front / rear switch), and the spec itself is rewritten, so every later read of
  * it also gives 0.
  */
-export function proc946Locator(code: number, locator: number): number {
+export function effectiveLateralLocator(code: number, locator: number): number {
   const d = decodeSuspensionType(code);
   const t = d.t;
   if ((t < 2 || t > 7) && t !== 11 && t !== 12 && !(d.leafLateral && t === 10)) return 0;
-  let v = vbCInt(locator);
+  let v = roundHalfEven(locator);
   if ((v < 0 || v > 3) && !(v > -1 && v < 6)) v = 0;
   return v;
 }
 
-/** rowtitles file name the original opens (always the "X" layout files). `locator` is the file's value;
- *  the original reads it after the locator rewrite (see `proc946Locator`), so De Dion and the plain leaf
- *  (code 11) always get locator 0. Note the quirks: torque arm / torque tube / De Dion (t = 11, 12, 16) use
- *  the 4-link family files (TAX/TTX are never opened), the leaf with a lateral locator (code 16) +
- *  Jacobs ladder opens rowtitlesJX (not LEAFJX), and bird cage + Jacobs ladder would open the
- *  non-existent rowtitlesJBCX (-> "Error reading file 'RowTitles'"). */
-export function rowTitlesFile(code: number, end: End, locatorIn: number): string {
-  const locator = proc946Locator(code, locatorIn);
+/** Key of the grid row layout an end uses (labels, output flags, hardpoint ids). Solid axles pick
+ *  by lateral locator (Panhard/none, Watt's link, Jacob's ladder) and bird cage, with a front
+ *  variant; torque arm, torque tube and De Dion share the 4-link layouts. Combinations without a
+ *  layout of their own give a key with no table (no labels). */
+export function rowLayoutKey(code: number, end: End, locatorIn: number): string {
+  const locator = effectiveLateralLocator(code, locatorIn);
   const d = decodeSuspensionType(code);
   const t = d.t;
-  let name = '';
-  let frontSuffix = '';
+  const front = end === 'front' ? 'Front' : '';
   if ((t > 1 && t < 8) || t === 11 || t === 12 || t === 16) {
-    name = locator > 3 ? 'J' : locator > 1 ? 'w' : '4';
-    frontSuffix = 'F';
-    if (d.birdCage) name += 'BC';
-  } else if (t === 8) {
-    name = 'C3' + (d.semiTrailing ? 'Semi' : '');
-  } else if (t === 9) {
-    name = 'IRS';
-  } else if (t === 10) {
-    name = locator > 3 ? 'J' : locator > 1 ? 'LEAFW' : 'LEAF';
-    frontSuffix = 'F';
-  } else if (d.fiveLink) {
-    name = '5';
+    const base = locator > 3 ? 'jacobs' : locator > 1 ? 'watts' : 'fourLink';
+    return base + (d.birdCage ? 'BirdCage' : '') + front;
   }
-  if (end === 'front') name += frontSuffix;
-  return `rowtitles${name}X.txt`;
+  if (t === 8) return d.semiTrailing ? 'semiTrailing' : 'c3';
+  if (t === 9) return 'irs';
+  if (t === 10) return (locator > 3 ? 'jacobs' : locator > 1 ? 'leafWatts' : 'leaf') + front;
+  return d.fiveLink ? 'fiveLink' : 'aArm';
 }
 
 /**
- * Titles of rows 31 / 32 as the original sets them after reading the rowtitles file:
+ * Titles of rows 31 / 32 after the row layout is applied:
  * if Prefs "Show Shock/Sensor Length" is on or t = 10 (leaf): row 31 = "Strut Length" (t = 1) or
  * "Shock Length", row 32 = "Sensor Length", each followed by the unit suffix (", in" / ", cm").
  * null = the file's titles stand (spring angles from front / side).
@@ -639,7 +628,7 @@ export function rearKind(code: number, locator: number): RearKind {
       return locator > 3 ? 'jBar' : locator > 1 ? 'watts' : 'fourLink';
     case 17:
       // De Dion with ladder bars (t = 16): the lateral-locator spec is rewritten to "0" before it is read
-      // (see `proc946Locator`), so the calc always uses a Panhard bar whatever the file holds.
+      // (see `effectiveLateralLocator`), so the calc always uses a Panhard bar whatever the file holds.
       return 'fourLink';
     default:
       return 'unknown';
@@ -653,7 +642,7 @@ export interface RearTypeInfo {
   kind: RearKind;
   decoded: DecodedType;
   lateralLocator: number;
-  rowTitlesFile: string;
+  rowLayout: string;
 }
 
 export function rearTypeInfo(f: SuspensionFile): RearTypeInfo {
@@ -663,23 +652,22 @@ export function rearTypeInfo(f: SuspensionFile): RearTypeInfo {
     code,
     rawCode: rawRearTypeCode(f),
     name: SUSPENSION_TYPE_NAMES[code] ?? null,
-    kind: rearKind(code, proc946Locator(code, loc)),
+    kind: rearKind(code, effectiveLateralLocator(code, loc)),
     decoded: decodeSuspensionType(code),
-    // raw file value (line 80); the calc and the rowtitles file use proc946Locator(code, loc)
+    // raw file value (line 80); the calc and the row layout use effectiveLateralLocator(code, loc)
     lateralLocator: loc,
-    rowTitlesFile: rowTitlesFile(code, 'rear', loc),
+    rowLayout: rowLayoutKey(code, 'rear', loc),
   };
 }
 
 /**
  * Row labels for a grid (index = 1-based grid row = grid display row; index 0 = "Location").
- * Titles are trimmed file text; the original additionally swaps ", in" for the unit suffix,
+ * Titles are trimmed file text; the app additionally swaps ", in" for the unit suffix,
  * names blank row 35 "Ride Height", renames "Toe In" -> "Toe Out" (Prefs toe option) and
  * relabels Bellcrank rows for some spring types — not applied here.
  */
 export function rowNames(code: number, opts: { end?: End; lateralLocator?: number } = {}): readonly string[] {
-  const file = rowTitlesFile(code, opts.end ?? 'rear', opts.lateralLocator ?? 0);
-  return ROW_TITLES[file.slice('rowtitles'.length, -'.txt'.length)] ?? [];
+  return ROW_TITLES[rowLayoutKey(code, opts.end ?? 'rear', opts.lateralLocator ?? 0)] ?? [];
 }
 
 /** Row labels of the rear grid of a loaded file. */
@@ -687,7 +675,7 @@ export const rearRowNames = (f: SuspensionFile): readonly string[] =>
   rowNames(rearTypeCode(f), { end: 'rear', lateralLocator: lateralLocator(f, 'rear') });
 
 // ---------------------------------------------------------------------------------------------
-// Header cache lines 2..5: results text the original stores with the file (roll center, static caster).
+// Header cache lines 2..5: results text stored with the file (roll center, static caster).
 
 export interface HeaderCache {
   /** Lines 2..5 verbatim. */
@@ -749,7 +737,7 @@ export interface BracketHoles {
   holes: { z: number | null; y: number | null }[];
 }
 
-/** Split a " ~ "-joined record like the original: trimmed items, text after the last "~" dropped. */
+/** Split a " ~ "-joined record: trimmed items, text after the last "~" dropped. */
 export function splitTilde(s: string): string[] {
   const out: string[] = [];
   let rest = s;
@@ -768,7 +756,7 @@ export function bracketHoles(f: SuspensionFile): BracketHoles[] {
       const index = HeaderSection.s8 - 2 * k + 1 + e;
       const items = splitTilde(f.header[index] ?? '');
       if (items.length === 0) continue;
-      const count = vbVal(items[0]) + 1;
+      const count = readNumber(items[0]) + 1;
       const holes = [];
       for (let h = 0; h < Math.min(count, 15); h++) holes.push({ z: parseNum(items[2 + h]), y: parseNum(items[17 + h]) });
       out.push({
@@ -778,7 +766,7 @@ export function bracketHoles(f: SuspensionFile): BracketHoles[] {
         line: headerLine(index),
         items,
         count,
-        selected: vbVal(items[1]),
+        selected: readNumber(items[1]),
         holes,
       });
     }
@@ -787,25 +775,26 @@ export function bracketHoles(f: SuspensionFile): BracketHoles[] {
 }
 
 // ---------------------------------------------------------------------------------------------
-/** Row-title tables copied verbatim from the original program's Support_Text_Files/Text/rowtitles*X.txt
- *  (title lines trimmed; the per-row flag line dropped). Key = file name between "rowtitles"
- *  and ".txt". Index = grid display row = 1-based grid row; index 0 = "Location" header. */
+/** Grid row labels per row layout (index = 1-based grid row; index 0 = the column header).
+ *  Blank labels are rows that layout does not use. Units follow the ", in" / ", deg" suffix convention
+ *  (metric files swap ", in" for ", cm"). */
 const ROW_TITLES: Record<string, readonly string[]> = {
-  "4BCX": ["Location", "", "", "Upper Link Frame Mount, in", "Upper Link Axle Mount, in", "Torque Beam Mount on Frame, in", "", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "Pan Hard Bar (Frame = Rt Side), in", "Watts Link on Center Link, in", "", "", "", "", "", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "4FX": ["Location", "King Pin Top, in", "Pan Hard Bar (Frame = Rt Side), in", "Upper Link Frame Mount, in", "Upper Link Axle Mount, in", "King Pin Bottom, in", "", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "Tie Rod on Rack, in", "Tie Rod on Spindle, in", "Steering Swivel Axis Upper, in", "Steering Swivel Axis Lower, in", "Center Link Pivots, in", "Steering Sensor Rack/Frame, in", "Steering Sensor not used, in", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "4X": ["Location", "", "", "Upper Link Frame Mount, in", "Upper Link Axle Mount, in", "", "", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "Pan Hard Bar (Frame = Rt Side), in", "Watts Link on Center Link, in", "", "", "", "", "", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "5X": ["Location", "Upper Ball Joint, Front, in", "Upper Ball Joint, Rear, in", "Upper Frame Pivot, Front, in", "Upper Frame Pivot, Rear, in", "Lower Ball Joint, Front, in", "Lower Ball Joint, Rear, in", "Lower Frame Pivot, Front, in", "Lower Frame Pivot, Rear, in", "Tie Rod on Rack, in", "Tie Rod on Spindle, in", "Steering Swivel Axis Upper, in", "Steering Swivel Axis Lower, in", "Center Link Pivots, in", "Steering Sensor Rack/Frame, in", "Steering Sensor not used, in", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/Wheel Rate", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Left, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "Anti Dive, %", "Binding Error, in", "Upper Arm Len True/Frnt/Rr, in", "Lower Arm Len True/Frnt/Rr, in", "Spindle Length, in", "Tie Rod/Steering Arm Length , in", "Front View Swing Arm Length, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps"],
-  "C3SemiX": ["Location", "Outer U Joint, in", "Not Used", "Outer Attachment of Frame, in", "Inner Attachment of Frame, in", "Camber Strut on Control Arm, in", "Not Used", "##", "Camber Strut on Frame, in", "##", "##", "Steering Swivel Axis Upper, in", "Steering Swivel Axis Lower, in", "Center Link Pivots, in", "Steering Sensor, in", "Steering Sensor, in", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/Wheel Rate", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Left, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "Anti Squat, %", "", "Upper Arm Len True/Frnt/Rr, in", "Lower Arm Len True/Frnt/Rr, in", "Spindle Length, in", "Tie Rod Length , in", "Front View Swing Arm Length, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps"],
-  "C3X": ["Location", "Outer U Joint, in", "Not Used", "Trailing Arm Front Mount, in", "Inner U Joint, in", "Camber Strut on Control Arm, in", "Not Used", "##", "Camber Strut on Frame, in", "##", "##", "Steering Swivel Axis Upper, in", "Steering Swivel Axis Lower, in", "Center Link Pivots, in", "Steering Sensor, in", "Steering Sensor, in", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/Wheel Rate", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Left, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "Anti Squat, %", "", "Upper Arm Len True/Frnt/Rr, in", "Lower Arm Len True/Frnt/Rr, in", "Spindle Length, in", "Tie Rod Length , in", "Front View Swing Arm Length, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps"],
-  "IRSX": ["Location", "Upper Arm Pivot on Spindle, in", "Not Used", "Upper Arm Pivot on Frame, in", "Upper Frame Pivot, Rear, in", "Lower H Arm on Spindle, Front, in", "Not Used", "Lower H Arm on Frame, Front, in", "Lower H Arm on Frame, Rear, in", "Tie Rod on Rack, in", "Lower H Arm on Spindle, Rear, in", "Steering Swivel Axis Upper, in", "Steering Swivel Axis Lower, in", "Center Link Pivots, in", "Steering Sensor Rack/Frame, in", "Steering Sensor not used, in", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/Wheel Rate", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Left, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "Anti Dive, %", "", "Upper Arm Len True/Frnt/Rr, in", "Lower Arm Len True/Frnt/Rr, in", "Spindle Length, in", "Tie Rod Length, in", "Front View Swing Arm Length, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps"],
-  "JX": ["Location", "", "Not Used", "Upper Link Frame Mount, in", "Upper Link Axle Mount, in", "", "Not Used", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "J Ladder Link Mounts on Frame, in", "J Ladder Link Pivot Bar on Axle, in", "J Ladder Pivot Bar Pivot, in", "", "", "", "", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "LEAFFX": ["Location", "King Pin Top, in", "Pan Hard Bar (Frame = Rt Side), in", "Upper Link Frame Mount, in", "Upper Link Axle Mount, in", "King Pin Bottom, in", "", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "Tie Rod on Rack, in", "Tie Rod on Spindle, in", "Steering Swivel Axis Upper, in", "Steering Swivel Axis Lower, in", "Center Link Pivots, in", "Steering Sensor Rack/Frame, in", "Steering Sensor not used, in", "Spring Mount on Axle, in", "Front Spring Mount, in", "Rear Spring Mount, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "LEAFJX": ["Location", "Upper Arm Pivot on Spindle, in", "Not used", "Upper Arm Pivot on Frame, in", "Upper Frame Pivot, Rear, in", "Lower H Arm on Spindle, Front, in", "Not used", "", "", "J Ladder Links Mounts on Frame, in", "J Ladder Links Pivot Bar on Axle, in", "J Ladder Pivot Bar Pivot, in", "", "", "", "", "Spring Mount on Axle, in", "Front Spring Mount, in", "Rear Spring Mount, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/Wheel Rate", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "LEAFWX": ["Location", "Upper Arm Pivot on Spindle, in", "Not used", "Upper Arm Pivot on Frame, in", "Upper Frame Pivot, Rear, in", "Lower H Arm on Spindle, Front, in", "Not used", "", "", "Watts Link Mounts on Frame, in", "Watts Link Pivot Bar on Axle, in", "Watts Link Pivot Bar Pivot, in", "", "", "", "", "Spring Mount on Axle, in", "Front Spring Mount, in", "Rear Spring Mount, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/Wheel Rate", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "LEAFX": ["Location", "Upper Arm Pivot on Spindle, in", "Not used", "Upper Arm Pivot on Frame, in", "Upper Frame Pivot, Rear, in", "Lower H Arm on Spindle, Front, in", "Not used", "Lower H Arm on Frame, Front, in", "Lower H Arm on Frame, Rear, in", "Pan Hard Bar (Frame = Rt Side), in", "Watts Link on Center Link, in", "", "", "", "", "", "Spring Mount on Axle, in", "Front Spring Mount, in", "Rear Spring Mount, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/Wheel Rate", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "TAX": ["Location", "", "Torque Arm Frame Mount, in", "", "", "", "", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "Pan Hard Bar (Frame = Rt Side), in", "Watts Link on Center Link, in", "", "", "", "", "", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "TTX": ["Location", "", "", "Upper Link Frame Mount, in", "Upper Link Axle Mount, in", "", "", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "Pan Hard Bar (Frame = Rt Side), in", "Watts Link on Center Link, in", "", "", "", "", "", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "X": ["Location", "Upper Ball Joint, in", "Not Used", "Upper Frame Pivot, Front, in", "Upper Frame Pivot, Rear, in", "Lower Ball Joint, in", "Not used", "Lower Frame Pivot, Front, in", "Lower Frame Pivot, Rear, in", "Tie Rod on Rack, in", "Tie Rod on Spindle, in", "Steering Swivel Axis Upper, in", "Steering Swivel Axis Lower, in", "Center Link Pivots, in", "Steering Sensor Rack/Frame, in", "Steering Sensor not used, in", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/Wheel Rate", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Ideal Ackrmn Toe In, deg", "Ackrmn Error, deg", "King Pin Angle, deg", "Scrub Radius, in", "Spindle Angle, deg", "", "Instant Center Height, in", "Instant Center Left, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "Anti Dive, %", "", "Upper Arm Len True/Frnt/Rr, in", "Lower Arm Len True/Frnt/Rr, in", "Spindle Length, in", "Tie Rod/Steering Arm Length , in", "Front View Swing Arm Length, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm, in", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps"],
-  "wBCX": ["Location", "", "Not Used", "Upper Link Frame Mount, in", "Upper Link Axle Mount, in", "Torque Beam Mount on Frame, in", "Not Used", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "Watts Link Mounts on Frame, in", "Watts Link Pivot Bar on Axle, in", "Watts Link Pivot Bar Pivot, in", "", "", "", "", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
-  "wX": ["Location", "", "Not Used", "Upper Link Frame Mount, in", "Upper Link Axle Mount, in", "", "Not Used", "Lower Link Frame Mount, in", "Lower Link Axle Mount, in", "Watts Link Mounts on Frame, in", "Watts Link Pivot Bar on Axle, in", "Watts Link Pivot Bar Pivot, in", "", "", "", "", "", "Upper Spring Pad, in", "Lower Spring Pad, in", "Upper Shock Mount, in", "Lower Shock Mount, in", "Upper Sensor Mount, in", "Lower Sensor Mount, in", "Bellcrank Axis Front, in", "Bellcrank Axis Rear, in", "Spring Mount on Bellcrank, in", "Pushrod Mount on Bellcrank, in", "Roll Bar on Arms, in", "Roll Bar on Frame, in", "", "Spring Length, in", "Spring Angle from Front", "Spring Angle from Side", "Spring Rate/WhRt/WhRtRoll", "Mtn.Ratio Sprng/Shck/RBar", "", "Track, in", "Tire Circumference, in", "Tread Width, in", "Camber wo/w Stagger, deg", "Caster, deg", "Caster Trail, in", "Toe In, deg", "Toe In, in", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in", "", "Instant Center Height, in", "Instant Center Forward, in", "Roll Center Height, in", "Roll Center Left, in", "Roll Stiffness", "", "Anti Squat, %", "", "Upper Link Length/Angle", "Lower Link Length/Angle", "Panhard Bar Length/Angle", "Binding Error, in", "Side View Swing Arm Length, in", "", "Total Roll Stiffness", "Front Roll Couple/FLLD, %", "Rear Roll Couple/RLLD, %", "Roll Axis to CG Moment Arm", "Level Ground Roll Rate, deg/G", "Front Natural Freq, cps", "Rear Natural Freq, cps", "", "", "Lead Toward Front, in", "Pinion Angle, deg", "Pinion U Joint Angle, deg", "Trans U Joint Angle, deg", "Driveshaft Length, in"],
+  "fourLinkBirdCage": ["Point", "", "", "Upper link, frame end, in", "Upper link, axle end, in", "Torque beam, frame mount, in", "", "Lower link, frame end, in", "Lower link, axle end, in", "Panhard bar (frame end on right), in", "Watt's link, center pivot, in", "", "", "", "", "", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "fourLinkFront": ["Point", "Kingpin, top, in", "Panhard bar (frame end on right), in", "Upper link, frame end, in", "Upper link, axle end, in", "Kingpin, bottom, in", "", "Lower link, frame end, in", "Lower link, axle end, in", "Tie rod, inner end, in", "Tie rod, outer end, in", "Idler / Pitman axis, top, in", "Idler / Pitman axis, bottom, in", "Center link joints, in", "Steering sensor, rack end, in", "Steering sensor, frame end, in", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "fourLink": ["Point", "", "", "Upper link, frame end, in", "Upper link, axle end, in", "", "", "Lower link, frame end, in", "Lower link, axle end, in", "Panhard bar (frame end on right), in", "Watt's link, center pivot, in", "", "", "", "", "", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "fiveLink": ["Point", "Upper outer joint, front, in", "Upper outer joint, rear, in", "Upper inner pivot, front, in", "Upper inner pivot, rear, in", "Lower outer joint, front, in", "Lower outer joint, rear, in", "Lower inner pivot, front, in", "Lower inner pivot, rear, in", "Tie rod, inner end, in", "Tie rod, outer end, in", "Idler / Pitman axis, top, in", "Idler / Pitman axis, bottom, in", "Center link joints, in", "Steering sensor, rack end, in", "Steering sensor, frame end, in", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, lateral, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "Anti-dive, %", "Link bind, in", "Upper arm length: true / front / rear, in", "Lower arm length: true / front / rear, in", "Upright length, in", "Tie rod / steering arm length, in", "Swing arm length, front view, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps"],
+  "semiTrailing": ["Point", "Outer U-joint, in", "", "Trailing arm pivot, outer, in", "Trailing arm pivot, inner, in", "Camber link, arm end, in", "", "", "Camber link, frame end, in", "", "", "Idler / Pitman axis, top, in", "Idler / Pitman axis, bottom, in", "Center link joints, in", "Steering sensor, in", "Steering sensor, in", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, lateral, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "Anti-squat, %", "", "Upper arm length: true / front / rear, in", "Lower arm length: true / front / rear, in", "Upright length, in", "Tie rod length, in", "Swing arm length, front view, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps"],
+  "c3": ["Point", "Outer U-joint, in", "", "Trailing arm, front pivot, in", "Inner U-joint, in", "Camber link, arm end, in", "", "", "Camber link, frame end, in", "", "", "Idler / Pitman axis, top, in", "Idler / Pitman axis, bottom, in", "Center link joints, in", "Steering sensor, in", "Steering sensor, in", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, lateral, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "Anti-squat, %", "", "Upper arm length: true / front / rear, in", "Lower arm length: true / front / rear, in", "Upright length, in", "Tie rod length, in", "Swing arm length, front view, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps"],
+  "irs": ["Point", "Upper arm, upright end, in", "", "Upper arm, frame end, in", "Upper inner pivot, rear, in", "Lower H-arm, upright end, front, in", "", "Lower H-arm, frame end, front, in", "Lower H-arm, frame end, rear, in", "Tie rod, inner end, in", "Lower H-arm, upright end, rear, in", "Idler / Pitman axis, top, in", "Idler / Pitman axis, bottom, in", "Center link joints, in", "Steering sensor, rack end, in", "Steering sensor, frame end, in", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, lateral, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "Anti-dive, %", "", "Upper arm length: true / front / rear, in", "Lower arm length: true / front / rear, in", "Upright length, in", "Tie rod length, in", "Swing arm length, front view, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps"],
+  "jacobs": ["Point", "", "", "Upper link, frame end, in", "Upper link, axle end, in", "", "", "Lower link, frame end, in", "Lower link, axle end, in", "Jacob's ladder, frame ends, in", "Jacob's ladder, axle pivot bar, in", "Jacob's ladder, bar pivot, in", "", "", "", "", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "leafFront": ["Point", "Kingpin, top, in", "Panhard bar (frame end on right), in", "Upper link, frame end, in", "Upper link, axle end, in", "Kingpin, bottom, in", "", "Lower link, frame end, in", "Lower link, axle end, in", "Tie rod, inner end, in", "Tie rod, outer end, in", "Idler / Pitman axis, top, in", "Idler / Pitman axis, bottom, in", "Center link joints, in", "Steering sensor, rack end, in", "Steering sensor, frame end, in", "Leaf spring, axle seat, in", "Leaf spring, front eye, in", "Leaf spring, rear shackle, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "leafJacobs": ["Point", "Upper arm, upright end, in", "", "Upper arm, frame end, in", "Upper inner pivot, rear, in", "Lower H-arm, upright end, front, in", "", "", "", "Jacob's ladder, frame ends, in", "Jacob's ladder, axle pivot bar, in", "Jacob's ladder, bar pivot, in", "", "", "", "", "Leaf spring, axle seat, in", "Leaf spring, front eye, in", "Leaf spring, rear shackle, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "leafWatts": ["Point", "Upper arm, upright end, in", "", "Upper arm, frame end, in", "Upper inner pivot, rear, in", "Lower H-arm, upright end, front, in", "", "", "", "Watt's link, frame ends, in", "Watt's link, axle pivot bar, in", "Watt's link, bar pivot, in", "", "", "", "", "Leaf spring, axle seat, in", "Leaf spring, front eye, in", "Leaf spring, rear shackle, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "leaf": ["Point", "Upper arm, upright end, in", "", "Upper arm, frame end, in", "Upper inner pivot, rear, in", "Lower H-arm, upright end, front, in", "", "Lower H-arm, frame end, front, in", "Lower H-arm, frame end, rear, in", "Panhard bar (frame end on right), in", "Watt's link, center pivot, in", "", "", "", "", "", "Leaf spring, axle seat, in", "Leaf spring, front eye, in", "Leaf spring, rear shackle, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "torqueArm": ["Point", "", "Torque arm, frame mount, in", "", "", "", "", "Lower link, frame end, in", "Lower link, axle end, in", "Panhard bar (frame end on right), in", "Watt's link, center pivot, in", "", "", "", "", "", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "torqueTube": ["Point", "", "", "Upper link, frame end, in", "Upper link, axle end, in", "", "", "Lower link, frame end, in", "Lower link, axle end, in", "Panhard bar (frame end on right), in", "Watt's link, center pivot, in", "", "", "", "", "", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "aArm": ["Point", "Upper ball joint, in", "", "Upper inner pivot, front, in", "Upper inner pivot, rear, in", "Lower ball joint, in", "", "Lower inner pivot, front, in", "Lower inner pivot, rear, in", "Tie rod, inner end, in", "Tie rod, outer end, in", "Idler / Pitman axis, top, in", "Idler / Pitman axis, bottom, in", "Center link joints, in", "Steering sensor, rack end, in", "Steering sensor, frame end, in", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Ideal Ackermann toe-in, deg", "Ackermann error, deg", "Kingpin inclination, deg", "Scrub radius, in", "Spindle angle, deg", "", "Instant center height, in", "Instant center, lateral, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "Anti-dive, %", "", "Upper arm length: true / front / rear, in", "Lower arm length: true / front / rear, in", "Upright length, in", "Tie rod / steering arm length, in", "Swing arm length, front view, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height, in", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps"],
+  "wattsBirdCage": ["Point", "", "", "Upper link, frame end, in", "Upper link, axle end, in", "Torque beam, frame mount, in", "", "Lower link, frame end, in", "Lower link, axle end, in", "Watt's link, frame ends, in", "Watt's link, axle pivot bar, in", "Watt's link, bar pivot, in", "", "", "", "", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
+  "watts": ["Point", "", "", "Upper link, frame end, in", "Upper link, axle end, in", "", "", "Lower link, frame end, in", "Lower link, axle end, in", "Watt's link, frame ends, in", "Watt's link, axle pivot bar, in", "Watt's link, bar pivot, in", "", "", "", "", "", "Spring seat, top, in", "Spring seat, bottom, in", "Shock mount, top, in", "Shock mount, bottom, in", "Travel sensor, top, in", "Travel sensor, bottom, in", "Rocker axis, front, in", "Rocker axis, rear, in", "Rocker, spring end, in", "Rocker, pushrod end, in", "Anti-roll bar, arm end, in", "Anti-roll bar, frame end, in", "", "Spring length, in", "Spring angle, front view", "Spring angle, side view", "Spring rate / wheel rate / roll wheel rate", "Motion ratio: spring / shock / bar", "", "Track, in", "Tire circumference, in", "Tread width, in", "Camber without / with stagger, deg", "Caster, deg", "Mechanical trail, in", "Toe-in, deg", "Toe-in, in", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in", "", "Instant center height, in", "Instant center, ahead of axle, in", "Roll center height, in", "Roll center, lateral, in", "Roll stiffness", "", "Anti-squat, %", "", "Upper link length / angle", "Lower link length / angle", "Panhard bar length / angle", "Link bind, in", "Swing arm length, side view, in", "", "Roll stiffness, both ends", "Front lateral load transfer, %", "Rear lateral load transfer, %", "Roll axis to CG height", "Roll gradient, deg/G", "Ride frequency, front, cps", "Ride frequency, rear, cps", "", "", "Axle lead, in", "Pinion angle, deg", "Pinion U-joint angle, deg", "Gearbox U-joint angle, deg", "Driveshaft length, in"],
 };
+

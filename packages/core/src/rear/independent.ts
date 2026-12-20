@@ -1,7 +1,7 @@
 /**
- * Rear INDEPENDENT suspensions on the engine (docs/ENGINE-DESIGN.md): IRS (type 9, rowtitlesIRS*),
- * C3 Corvette / transverse leaf (type 8, rowtitlesC3*), C3 semi-trailing arm (type 8 with the semi-trailing flag,
- * rowtitlesC3SemiX), the "5 Link Independent" (code 2) and rear codes 0 / 1 read through the A-arm grid.
+ * Rear INDEPENDENT suspensions on the engine (docs/ENGINE-DESIGN.md): IRS (type 9, irs layout),
+ * C3 Corvette / transverse leaf (type 8, c3 layout), C3 semi-trailing arm (type 8 with the semi-trailing flag,
+ * semiTrailing layout), the "5 Link Independent" (code 2) and rear codes 0 / 1 read through the A-arm grid.
  *
  * The rear grid uses the front's double-A-arm row slots (UBJ = row 1, UFP front/rear = rows 3/4, LBJ = row 5, LFP
  * front/rear = rows 7/8, tie rod rack/spindle = rows 9/10); only the labels differ. Every constraint of those layouts
@@ -12,11 +12,11 @@
  *    rigid trailing arm), camber strut in the LBJ / LFP-rear slots;
  *  - semi-trailing: the frame attachments (rows 3/4) and row 8 lie on the pivot axis.
  *
- * What differs from the original program, as at the front:
+ * Modelling choices, as at the front:
  * Squat / Roll impose the body pose exactly with the tires on the ground (no ground-sphere passes), gains are
  * derivatives at ride height per file unit of travel, the roll center is the engine's (F.B. on the virtual-work force
  * lines, K. on the contact patch -> IC lines), and anti-squat runs from the solved hub to the side-view IC (the
- * original assumes the hub at the unloaded tire radius, straight above the axle line).
+ * simple model would put the hub at the unloaded tire radius, straight above the axle line).
  */
 import { CORNER_OK, O } from '../engine/corner/kernel';
 import { gainsWorkspace } from '../engine/corner/travel';
@@ -38,19 +38,19 @@ import type { DisplayValue, P3, RearKind, RearPrefs, RearResult, RearState } fro
 const DEG = 180 / Math.PI;
 
 /** `Format(v, "##.00")`-style number text: fixed decimals, no leading zero ("-.05", ".13", "12.30").
- *  Sign of values that round to zero is kept ("-.00") — not confirmed against the original. */
-export function vbFormat(v: number, decimals: number): string {
+ *  Sign of values that round to zero is kept ("-.00") — not checked against reference files. */
+export function fixedSigned(v: number, decimals: number): string {
   const s = Math.abs(v).toFixed(decimals).replace(/^0(?=\.)/, '');
   return (v < 0 ? '-' : '') + (decimals === 0 && s === '' ? '0' : s);
 }
 
-/** vbFormat for the engine's own values: one that rounds to zero shows no sign. The original prints a tiny negative as "-.00",
+/** fixedSigned for the engine's own values: one that rounds to zero shows no sign. A tiny negative would print as "-.00",
  *  which on a solved value would only show the sign of the round-off. */
 export function engineFormat(v: number, decimals: number): string {
-  return vbFormat(Math.abs(v) < 0.5 * 10 ** -decimals ? 0 : v, decimals);
+  return fixedSigned(Math.abs(v) < 0.5 * 10 ** -decimals ? 0 : v, decimals);
 }
 
-/** An engine value as displayed (not marked unverified: it is the app's own model, not a reproduction of the original). */
+/** An engine value as displayed (not marked unverified: it is the app's own model). */
 const dv = (value: number, decimals: number, text?: string): DisplayValue => ({ value, text: text ?? engineFormat(value, decimals) });
 
 /** The A-arm-slot inputs of one rear corner (file frame, file units), with the missing rows named. */
@@ -189,7 +189,7 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
     if (fin(mrSpring)) res.values[`motionRatioSpring_${s}`] = dv(mrSpring, 3);
     if (fin(mrShock)) res.values[`motionRatioShock_${s}`] = dv(mrShock, 3);
     if (fin(mrBar)) res.values[`motionRatioRollBar_${s}`] = dv(mrBar, 3);
-    // Prefs[25] "Show Shock/Sensor Length": rows 31 / 32 (the same block as the front): shock
+    // "Show Shock/Sensor Length": rows 31 / 32 (the same block as the front): shock
     // |7-9| -> moved for spring types 0 / 6 / 7, sensor |53-54| -> moved when fitted (same keys as the solid axle)
     if (prefs.showShockSensorLength) {
       const fl = endSpringFlags(file, 'rear');
@@ -275,7 +275,7 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
   const rc = moved ? rcOf('current') : rcS;
   const prefix = rc.method === 'FB' ? 'F.B. ' : 'K. ';
   res.values.rollCenterHeight = dv(rc.height, 2, `${prefix}Roll Center Ht: ${engineFormat(rc.height, 2)}`);
-  res.values.rollCenterLateral = dv(rc.lateral, 2, `Roll Center ${rc.label}: ${vbFormat(Math.abs(rc.lateral), 2)}`);
+  res.values.rollCenterLateral = dv(rc.lateral, 2, `Roll Center ${rc.label}: ${fixedSigned(Math.abs(rc.lateral), 2)}`);
   res.values.rollCenterHeightStatic = dv(rcS.height, 2);
   res.values.rollCenterLateralStatic = dv(rcS.lateral, 2);
   // F.B. only: each side's force-line height at the CG's lateral position (the jacking component, graph sweep id 22)

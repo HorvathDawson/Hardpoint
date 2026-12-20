@@ -37,7 +37,7 @@ import {
 import { strutInputs, type StrutInputs, type StrutSolve } from '../frontStrut';
 import { SuspensionType, frontSuspensionType } from '../frontType';
 import { aArmInputs, type AArmInputs } from '../frontAArm';
-import { FrontRow as F, applyProc943Tail, scalar, type Side, type SuspensionFile } from '../saFile';
+import { FrontRow as F, applySteeringBoxRows, scalar, type Side, type SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
 import { cross, dist, norm, sub, type Vec3 } from '../vec3';
 import {
@@ -85,7 +85,7 @@ export interface FrontEngineModel extends AxleEngineModel {
 
 /** Compile the front axle of `fileIn` (after the steering-type header fix-up). Throws for unsupported types. */
 export function frontEngineModel(fileIn: SuspensionFile): FrontEngineModel {
-  const file = applyProc943Tail(fileIn, 'front');
+  const file = applySteeringBoxRows(fileIn, 'front');
   const type = frontSuspensionType(file);
   if (type !== SuspensionType.DoubleAArm && type !== SuspensionType.McPherson) {
     throw new Error(`Unsupported front suspension type ${type} (only 0 = double A-arm and 1 = McPherson strut are supported)`);
@@ -502,7 +502,7 @@ export function computeFrontEngine(
     const st = solved.static[s], cu = solved.current[s];
     const sS = solves.static[s], sC = solves.current[s];
     const c = (key: keyof FrontSideOutputs, sv: number | null, cv: number | null) => cell(sv, cv, ROW_DECIMALS[key], dynamic);
-    // Prefs[25]: rows 31 / 32 show the shock (strut) and sensor lengths:
+    // "Show Shock/Sensor Length": rows 31 / 32 show the shock (strut) and sensor lengths:
     // the strut always, a shock for spring types 0 / 6 / 7, a sensor when fitted
     const shockSensor = (): Pick<FrontSideOutputs, 'shockLength' | 'sensorLength'> => {
       if (!prefs.showShockSensorLength) return {};

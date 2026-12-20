@@ -98,7 +98,7 @@ describe('display / entry', () => {
     expect(toDisplayUnits(1, 'length', { ...mm, native: 'ft' })).toBeCloseTo(304.8, 9);
   });
 
-  it('decimals: original decimals in native units, unit defaults otherwise, prefs override', () => {
+  it('decimals: file decimals in native units, unit defaults otherwise, prefs override', () => {
     expect(displayDecimals('length', native, ROW_DECIMALS.track)).toBe(2);
     expect(displayDecimals('length', mm, ROW_DECIMALS.track)).toBe(1);
     expect(displayDecimals('length', { ...mm, prefs: { preset: 'metric-mm', decimals: { length: 0 } } }, 2)).toBe(0);
@@ -127,7 +127,7 @@ describe('display / entry', () => {
 });
 
 describe('catalog', () => {
-  // every rowtitles family the original can open
+  // every row layout a .sa can select
   const families: { code: number; end: End; loc: number }[] = [];
   for (const end of ['front', 'rear'] as End[]) for (let code = 0; code <= 17; code++) for (let loc = 0; loc <= 5; loc++) families.push({ code, end, loc });
 
@@ -151,20 +151,20 @@ describe('catalog', () => {
   });
 
   it('specific rows', () => {
-    expect(rowQuantity('Spring Rate/Wheel Rate', 33).kind).toBe('springRate');
-    expect(rowQuantity('Mtn.Ratio Sprng/Shck/RBar', 34).kind).toBe('ratio');
+    expect(rowQuantity("Spring rate / wheel rate", 33).kind).toBe('springRate');
+    expect(rowQuantity("Motion ratio: spring / shock / bar", 34).kind).toBe('ratio');
     expect(rowQuantity('', 35).kind).toBe('length');
-    expect(rowQuantity('Tire Circumference, in', 37).kind).toBe('length');
-    expect(rowQuantity('Camber wo/w Stagger, deg', 39).kind).toBe('angle');
-    expect(rowQuantity('Upper Link Length/Angle', 58).cells).toEqual(['length', 'angle', 'none']);
-    expect(rowQuantity('Total Roll Stiffness', 64).kind).toBe('rollStiffness');
-    expect(rowQuantity('Front Roll Couple/FLLD, %', 65).kind).toBe('percent');
-    expect(rowQuantity('Roll Axis to CG Moment Arm', 67).kind).toBe('length');
-    expect(rowQuantity('Level Ground Roll Rate, deg/G', 68).kind).toBe('angle');
-    expect(rowQuantity('Front Natural Freq, cps', 69).kind).toBe('frequency');
-    expect(rowQuantity('Anti Squat, %', 56).kind).toBe('percent');
-    expect(rowQuantity('Toe In, in', 43).kind).toBe('length');
-    expect(rowQuantity('Toe In, deg', 42).kind).toBe('angle');
+    expect(rowQuantity("Tire circumference, in", 37).kind).toBe('length');
+    expect(rowQuantity("Camber without / with stagger, deg", 39).kind).toBe('angle');
+    expect(rowQuantity("Upper link length / angle", 58).cells).toEqual(['length', 'angle', 'none']);
+    expect(rowQuantity("Roll stiffness, both ends", 64).kind).toBe('rollStiffness');
+    expect(rowQuantity("Front lateral load transfer, %", 65).kind).toBe('percent');
+    expect(rowQuantity("Roll axis to CG height", 67).kind).toBe('length');
+    expect(rowQuantity("Roll gradient, deg/G", 68).kind).toBe('angle');
+    expect(rowQuantity("Ride frequency, front, cps", 69).kind).toBe('frequency');
+    expect(rowQuantity("Anti-squat, %", 56).kind).toBe('percent');
+    expect(rowQuantity("Toe-in, in", 43).kind).toBe('length');
+    expect(rowQuantity("Toe-in, deg", 42).kind).toBe('angle');
     const f = load('Shock Sensors Front and Rear');
     const rows = rowQuantities(f, 'front');
     expect(rows[1].point).toBe(true);
@@ -192,7 +192,7 @@ describe('catalog', () => {
     expect(rearValueQuantity('camber_L')).toBe(REAR_VALUE_QUANTITIES.camber);
   });
 
-  it('series quantities: one kind per id, consistent with the original captions', () => {
+  it('series quantities: one kind per id, consistent with the captions', () => {
     expect(SERIES_QUANTITY_KINDS.length).toBe(ALL_QUANTITY_COUNT);
     for (let i = 0; i < ALL_QUANTITY_COUNT; i++) {
       const name = quantityName(i);

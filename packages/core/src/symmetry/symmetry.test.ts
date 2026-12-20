@@ -29,7 +29,7 @@ describe('eligibility', () => {
   });
 
   it('rear locators (Watts / Panhard) are excluded; the list is configurable', () => {
-    expect(symmetricEligibility(WATTS, 'rear', 9).title).toMatch(/Watts/);
+    expect(symmetricEligibility(WATTS, 'rear', 9).title).toMatch(/Watt's link/);
     expect(isSymmetricEligible(WATTS, 'rear', 9)).toBe(false);
     expect(isSymmetricEligible(WATTS, 'rear', 7)).toBe(true); // lower link frame mount
     expect(isSymmetricEligible(WATTS, 'rear', 9, { exclude: [] })).toBe(true);
@@ -45,7 +45,7 @@ describe('applySymmetricEdit', () => {
     expect(r.mirrored).toBe(true);
     expect(point(r.file, FrontRow.UpperBallJoint, 'L')![0]).toBe(23.5);
     expect(point(r.file, FrontRow.UpperBallJoint, 'R')![0]).toBe(23.5);
-    // untouched axes and the original stay as they were
+    // untouched axes and the source stay as they were
     expect(point(r.file, FrontRow.UpperBallJoint, 'R')![1]).toBe(point(SHOCK, FrontRow.UpperBallJoint, 'R')![1]);
     expect(point(SHOCK, FrontRow.UpperBallJoint, 'R')![0]).toBe(22.812);
   });

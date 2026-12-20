@@ -13,7 +13,7 @@
  *  3. tie-rod outer = three-sphere intersection (moved rack end, LBJ, UBJ or strut top);
  *  4. the upright frame carries the hub, spin axis, strut bottom and pads rigidly;
  *  5. contact patch = the lowest point of the tire circle for a given ground normal.
- * Pose mode (`solveOnGround`) finds θ so the contact patch lies on a ground plane: that replaces the original's
+ * Pose mode (`solveOnGround`) finds θ so the contact patch lies on a ground plane: that replaces a
  * 500 in ground sphere, its dive translation and its one-pass hub hold with an exact solve.
  *
  * Everything works on Float64Arrays: the compiled program (`compileCorner`), the output record (offsets `O`).
@@ -61,7 +61,7 @@ export interface CornerDef {
   radius: number;
   spring?: PadDef;
   shock?: PadDef;
-  /** Ride-height / travel sensor (the original's strut pts 53/54). */
+  /** Ride-height / travel sensor (strut points 53/54). */
   sensor?: PadDef;
   /** Anti-roll bar link on the arm or upright (its motion gives the bar motion ratio). */
   barLink?: PointOnBody;

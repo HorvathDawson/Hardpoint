@@ -10,7 +10,7 @@
  *
  * Stand-ins when the file gives nothing (rules of thumb, not measured data, and not from a cited source): dampers
  * ζ = 0.25 bump / 0.40 rebound, linear; radii of gyration 0.38 x the mean track (roll) and 0.48 x the wheelbase
- * (pitch). `notes` says which ones a run used. UNVERIFIED: the original has no transient mode.
+ * (pitch). `notes` says which ones a run used. UNVERIFIED: no reference data to check against.
  */
 import {
   bodyModes, elasticStiffness, EquilibriumWorkspace, finiteOr0, POSE_D, simulateTransient,

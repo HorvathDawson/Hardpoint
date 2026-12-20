@@ -29,7 +29,8 @@ export type DialogState =
   | { kind: 'asymmetry' }
   | { kind: 'adjust'; tool: AdjustToolId }
   | { kind: 'new' }
-  | { kind: 'notes' };
+  | { kind: 'notes' }
+  | { kind: 'onshape' };
 
 /** What the Theory drawer shows (Help › Theory & references, ⓘ buttons). */
 export type TheoryView =
@@ -149,7 +150,7 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
   // unsaved changes: window title and confirm on close
   const dirty = isDirty(state);
   useEffect(() => {
-    document.title = `${dirty ? '• ' : ''}${state.doc?.name ?? 'No file'} — Suspension Analyzer`;
+    document.title = `${dirty ? '• ' : ''}${state.doc?.name ?? 'No file'} — Hardpoint`;
     const onUnload = (e: BeforeUnloadEvent) => {
       if (!isDirty(stateRef.current)) return;
       e.preventDefault();
@@ -206,7 +207,7 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
   /**
    * Save writes the native .susp. A document opened from an .sa is never written back to it: its
    * first Save asks for a new name (suggested "<name>.susp"; a download where the browser has no
-   * save dialog) and later Saves go to that .susp. File › Export › Original .sa writes the .sa.
+   * save dialog) and later Saves go to that .susp. File › Export › Suspension Analyzer .sa writes the .sa.
    */
   const saveTo = async (asNew: boolean) => {
     const s = stateRef.current;
@@ -235,14 +236,14 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
     await rememberRecent(r.name, out.text, r.handle);
   };
 
-  /** File › Export › Original .sa (v2.4B): the original program's format; the document keeps its name. */
+  /** File › Export › Suspension Analyzer .sa (2.4B layout); the document keeps its name. */
   const exportSa = async () => {
     const out = exportSaDocument(stateRef.current);
     if (!out) return;
     const r = await saveAsDialog(out.fileName, out.text);
     if (!r) return;
     const extra = out.warnings.length ? ` (${out.warnings.join('; ')})` : '';
-    dispatch({ type: 'notice', kind: 'info', text: `Exported ${r.name} as original .sa v2.4B${extra}` });
+    dispatch({ type: 'notice', kind: 'info', text: `Exported ${r.name} as .sa (2.4B layout)${extra}` });
   };
 
   const openText = (name: string, text: string, handle: FileHandle | null) => {
@@ -402,6 +403,9 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
           return dispatch({ type: 'symmetrize', from: 'R' });
         case 'edit.asymmetry':
           return setDialog({ kind: 'asymmetry' });
+        case 'file.onshape':
+          if (s.doc) setDialog({ kind: 'onshape' });
+          return;
         case 'edit.notes':
           if (s.doc) setDialog({ kind: 'notes' });
           return;

@@ -21,18 +21,18 @@
  *    yaws by ψ = asin(lead / s), s = lateral spacing of the left and right upper links. With the front wheels
  *    straight the car turns about R = L / tan ψ (bicycle model), reported in feet. No lead: no turn (null, "None").
  *
- * Where this differs from the original program's table:
+ * Modelling choices:
  *  - parallel links: no slope nudge / sentinel; IC null, anti-squat from the common slope.
- *  - zero fore/aft coordinates are used as they are (the original replaced them with 1e-7 or 0.001).
+ *  - zero fore/aft coordinates are used as they are (no substitute small value).
  *  - anti-squat and IC are not clamped to ±999 and do not keep the previous combination's value when undefined.
  *  - lead change: an exact rigid-axle 4-bar solve instead of independent per-link arcs blended by height; each
- *    side's own tire radius (the original used the right tire for both sides) with 2π (not 2 · 3.14); doubles.
+ *    side's own tire radius  with 2π (not 2 · 3.14); doubles.
  *  - turn radius: ψ = asin(lead / s) (rigid axle) with true trig instead of tan(lead / s) in single precision.
  *  - bird cage: IC and anti-squat are not defined by these links (the drive torque goes through the lift / torque
  *    arm): null rather than 0.
  *  - corner weights are not needed (they fed only an unused "percent rise" variant), so they no longer block the table.
  */
-import { bracketHoles as fileBracketHoles, scalar, vbVal, type SuspensionFile } from '../saFile';
+import { bracketHoles as fileBracketHoles, scalar, readNumber, type SuspensionFile } from '../saFile';
 import { engineFormat } from './independent';
 import type { DisplayValue } from './types';
 
@@ -179,7 +179,7 @@ function antiSquatPct(ic: P2 | null, slope: number, cgH: number, wb: number): nu
 
 export function computeBracketHoles(file: SuspensionFile, opts: BracketHoleOptions = {}): BracketHoleResult {
   const warnings: string[] = [];
-  const rearTypeCode = Math.round(vbVal(file.lines[REAR_TYPE_LINE - 1]));
+  const rearTypeCode = Math.round(readNumber(file.lines[REAR_TYPE_LINE - 1]));
   const birdCage = rearTypeCode === 14;
   const available = FOUR_LINK_CODES.has(rearTypeCode);
   const res: BracketHoleResult = { rearTypeCode, available, birdCage, sides: {}, warnings };

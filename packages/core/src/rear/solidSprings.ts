@@ -2,7 +2,7 @@
  * Solid-axle rear spring setup read from the rear vehicle-spec block (file lines 62 + n) and the bracket location
  * (spec 20, line 82, Cmb2-20). Shared by the engine solid axle (rear/solidAxle.ts) and the series quantities.
  */
-import { vbVal, type SuspensionFile } from '../saFile';
+import { readNumber, type SuspensionFile } from '../saFile';
 
 /** Rear spring rows (1-based) by point: 6 upper spring, 8 lower spring, 7 / 9 upper / lower shock, 53 / 54 upper /
  *  lower sensor, 25 roll bar on the axle side. */
@@ -25,7 +25,7 @@ export interface SolidSpringFlags {
 }
 
 export function solidSpringFlags(f: SuspensionFile): SolidSpringFlags {
-  const spec = (n: number) => vbVal(f.header[60 + n]); // rear block = file line 62 + n
+  const spec = (n: number) => readNumber(f.header[60 + n]); // rear block = file line 62 + n
   let st = spec(4);
   if (st > 1) st = 0;
   const rb = spec(5);

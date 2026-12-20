@@ -1,5 +1,5 @@
 /**
- * The front Adjust calculators SHIMNEW (shims), Nas-Arms (upper arm change) and AdjStrut (strut top move), and
+ * The front Adjust calculators SHIMNEW (shims), Nas-Arms (upper arm change) and StrutTop (strut top move), and
  * Adjust Ride Height "Jacking on Spring", on the engine (engineBridge/frontEngine.ts, frontAdjust.ts), plus the grid
  * write-back.
  */
@@ -28,7 +28,7 @@ export interface ArmPivotMove {
   front: number;
 }
 
-/** Strut-top move of the McPherson path (AdjStrut). */
+/** Strut-top move of the McPherson path (StrutTop). */
 export interface StrutTopMove {
   kind: 'strut';
   side: Side;
@@ -41,7 +41,7 @@ export interface StrutTopMove {
 export type AdjustMove = ArmPivotMove | StrutTopMove;
 
 export interface AdjustSolveOpts {
-  /** Prefs[31] = 1: no ground correction / chassis settle. Default false. On the engine: the body is held at
+  /** No ground correction / chassis settle. Default false. On the engine: the body is held at
    *  static (no spring settle). */
   noGroundCorrection?: boolean;
 }
@@ -181,7 +181,7 @@ export function solveJacking(f: SuspensionFile, move: JackingMove): JackingSolut
 }
 
 export interface WriteBackOpts {
-  /** Prefs[21] > 0: also write toe as a length (row 43) on the car's own tire (geometry/wheel.ts toeLength). */
+  /** Also write toe as a length (row 43) on the car's own tire (geometry/wheel.ts toeLength). */
   toeInInches?: boolean;
   /** Unused (toe is always measured on the car's own tire); kept for callers. */
   prefs?: CalcPrefs;

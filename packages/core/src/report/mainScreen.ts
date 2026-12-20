@@ -3,7 +3,7 @@
  * sections of rows, each row a title plus per-side Static / Current / Change strings. No HTML, no
  * layout: an app renders or prints it.
  *
- * Row numbers and titles are the main-screen grid rows (rowtitlesX.txt, title of row k = line 2k+1).
+ * Row numbers and titles are the main-screen grid rows (aArm layout).
  * Number formatting uses display.ts (`formatNumber` / DISPLAY_DECIMALS) for the front rows and the
  * vehicle model's caption strings for rows 54 and 64..70. There is no fixed printed page layout
  * (headers, column positions): section split and row order follow the screen. Unverified.
@@ -47,43 +47,43 @@ export interface MainScreenReport {
   unverified: true;
 }
 
-/** Output-row titles of the front grid (rowtitlesX.txt). */
+/** Output-row labels of the front grid (A-arm layout). */
 export const MAIN_ROW_TITLES: Readonly<Record<number, string>> = {
-  30: 'Spring Length, in',
-  31: 'Spring Angle from Front',
-  32: 'Spring Angle from Side',
-  33: 'Spring Rate/Wheel Rate',
-  34: 'Mtn.Ratio Sprng/Shck/RBar',
+  30: 'Spring length, in',
+  31: 'Spring angle, front view',
+  32: 'Spring angle, side view',
+  33: 'Spring rate / wheel rate',
+  34: 'Motion ratio: spring / shock / bar',
   36: 'Track, in',
   39: 'Camber, deg',
   40: 'Caster, deg',
-  41: 'Caster Trail, in',
-  42: 'Toe In, deg',
-  43: 'Toe In, in',
-  44: 'Ideal Ackrmn Toe In, deg',
-  45: 'Ackrmn Error, deg',
-  46: 'King Pin Angle, deg',
-  47: 'Scrub Radius, in',
-  48: 'Spindle Angle, deg',
-  50: 'Instant Center Height, in',
-  51: 'Instant Center Left, in',
-  52: 'Roll Center Height, in',
-  53: 'Roll Center Left, in',
-  54: 'Roll Stiffness',
-  55: 'Anti Dive, %',
-  57: 'Upper Arm Len True/Frnt/Rr, in',
-  58: 'Lower Arm Len True/Frnt/Rr, in',
-  59: 'Spindle Length, in',
-  60: 'Tie Rod/Steering Arm Length , in',
-  61: 'Front View Swing Arm Length, in',
-  62: 'Side View Swing Arm Length, in',
-  64: 'Total Roll Stiffness',
-  65: 'Front Roll Couple/FLLD, %',
-  66: 'Rear Roll Couple/RLLD, %',
-  67: 'Roll Axis to CG Moment Arm, in',
-  68: 'Level Ground Roll Rate, deg/G',
-  69: 'Front Natural Freq, cps',
-  70: 'Rear Natural Freq, cps',
+  41: 'Mechanical trail, in',
+  42: 'Toe-in, deg',
+  43: 'Toe-in, in',
+  44: 'Ideal Ackermann toe-in, deg',
+  45: 'Ackermann error, deg',
+  46: 'Kingpin inclination, deg',
+  47: 'Scrub radius, in',
+  48: 'Spindle angle, deg',
+  50: 'Instant center height, in',
+  51: 'Instant center, lateral, in',
+  52: 'Roll center height, in',
+  53: 'Roll center, lateral, in',
+  54: 'Roll stiffness',
+  55: 'Anti-dive, %',
+  57: 'Upper arm length: true / front / rear, in',
+  58: 'Lower arm length: true / front / rear, in',
+  59: 'Upright length, in',
+  60: 'Tie rod / steering arm length, in',
+  61: 'Swing arm length, front view, in',
+  62: 'Swing arm length, side view, in',
+  64: 'Roll stiffness, both ends',
+  65: 'Front lateral load transfer, %',
+  66: 'Rear lateral load transfer, %',
+  67: 'Roll axis to CG height, in',
+  68: 'Roll gradient, deg/G',
+  69: 'Ride frequency, front, cps',
+  70: 'Ride frequency, rear, cps',
 };
 
 const fmt = (v: number | null | undefined, d: number) => (v === null || v === undefined ? '' : formatNumber(v, d));
@@ -122,7 +122,7 @@ const FRONT_ROWS: FrontRowDef[] = [
 ];
 
 function frontSection(fr: FrontResult, v: VehicleResult | null): ReportSection {
-  // Prefs[25] "Show Shock/Sensor Length": rows 31 / 32 show the shock (strut) and sensor lengths, retitled;
+  // "Show Shock/Sensor Length": rows 31 / 32 show the shock (strut) and sensor lengths, retitled;
   // a length that does not apply (no separate shock / no sensor) shows .00
   const shockRows = !!(fr.R.outputs.shockLength || fr.R.outputs.sensorLength || fr.L.outputs.shockLength || fr.L.outputs.sensorLength);
   const zero: Cell = { static: 0, current: 0, change: 0 };

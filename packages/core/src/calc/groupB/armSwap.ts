@@ -1,6 +1,5 @@
 /**
- * Replacing the upper A-arm with one of a different length / ball-joint offset (Nas-Arms.CLC,
- * "Calc Adjustment"): the frame-pivot shim change that keeps the ball joint where it is, or the
+ * Replacing the upper A-arm with one of a different length / ball-joint offset ("Calc Adjustment"): the frame-pivot shim change that keeps the ball joint where it is, or the
  * camber / caster the new arm gives on the current shims.
  *
  * Geometry, in plan view with the pivot axis along the car:
@@ -19,7 +18,7 @@
  * Keep Shims: the new arm on the current pivots puts the ball joint at (l', a') from the front
  * pivot. The solver keeps the current arm, so the pivots are moved instead until the current legs
  * reach that point: front pivot out by l' - sqrt(l^2 + a^2 - a'^2), rear by l' - sqrt(l^2 + b^2 - b'^2).
- * The front solver then gives the new camber / caster (injected: createNasArmsCalc(nasArmsSolver(file))).
+ * The front solver then gives the new camber / caster (injected: createArmSwapCalc(armSwapSolver(file))).
  *
  * "Arm Length is Measured on its Angle": lengths are along the arm; the horizontal length is
  * length * cos(arm angle in front view).
@@ -37,7 +36,7 @@ export const NAS_SHIM_PREF_OPTIONS = [
 ] as const;
 
 /** Main-screen values of one side's upper arm. X lateral (outboard +), Y height. */
-export interface NasArmsMainScreen {
+export interface ArmSwapMainScreen {
   upperArmTrueLength: number;
   upperArmFrontLength: number;
   upperArmRearLength: number;
@@ -64,7 +63,7 @@ export interface ArmGeometry {
 }
 
 /** Arm geometry from the main screen, or an error message. */
-export function armGeometry(m: NasArmsMainScreen): ArmGeometry | string {
+export function armGeometry(m: ArmSwapMainScreen): ArmGeometry | string {
   const L = m.upperArmTrueLength;
   if (!(L > 0) || !(m.upperArmFrontLength >= L) || !(m.upperArmRearLength >= L))
     return 'The main-screen upper arm lengths are inconsistent (each leg must be at least the true length).';
@@ -103,16 +102,16 @@ export function equivalentPivotMoves(c: ArmChange): { front: number; rear: numbe
 }
 
 /** Pivot moves handed to the front solver (along X). */
-export interface NasArmsMove {
+export interface ArmSwapMove {
   side: 'Left' | 'Right';
   front: number;
   rear: number;
 }
 
 /** New camber / caster (deg) and the solved ball joint's distance to the original pivot axis, or null on a failed solve. */
-export type NasArmsSolver = (move: NasArmsMove) => { camber: number; caster: number; upperArmTrueLength: number | null } | null;
+export type ArmSwapSolver = (move: ArmSwapMove) => { camber: number; caster: number; upperArmTrueLength: number | null } | null;
 
-const MAIN_KEYS: Record<keyof NasArmsMainScreen, string> = {
+const MAIN_KEYS: Record<keyof ArmSwapMainScreen, string> = {
   upperArmTrueLength: 'msUpperArmTrueLength',
   upperArmFrontLength: 'msUpperArmFrontLength',
   upperArmRearLength: 'msUpperArmRearLength',
@@ -124,7 +123,7 @@ const MAIN_KEYS: Record<keyof NasArmsMainScreen, string> = {
   upperPivotRearY: 'msUpperPivotRearY',
 };
 
-export function computeNasArms(inputs: CalcValues, solver?: NasArmsSolver): CalcResult {
+export function computeArmSwap(inputs: CalcValues, solver?: ArmSwapSolver): CalcResult {
   const r = new InputReader(inputs);
   const fromMain = listIndex(inputs, 'specifyBy', NAS_SPECIFY_OPTIONS) === 1;
   const keepAlignment = listIndex(inputs, 'action', NAS_ACTION_OPTIONS) === 1;
@@ -132,7 +131,7 @@ export function computeNasArms(inputs: CalcValues, solver?: NasArmsSolver): Calc
   const addingMovesOut = listIndex(inputs, 'shimPreference', NAS_SHIM_PREF_OPTIONS) !== 1;
   const ms = Object.fromEntries(
     Object.entries(MAIN_KEYS).map(([k, key]) => [k, r.number(key, `Main screen ${k}`)]),
-  ) as unknown as NasArmsMainScreen;
+  ) as unknown as ArmSwapMainScreen;
   if (!r.ok) return { values: {}, messages: r.messages };
   const g = armGeometry(ms);
   if (typeof g === 'string') return { values: {}, messages: [g] };
@@ -200,13 +199,12 @@ export function computeNasArms(inputs: CalcValues, solver?: NasArmsSolver): Calc
   return { values };
 }
 
-export function createNasArmsCalc(solver?: NasArmsSolver): CalculatorDef {
-  return { ...nasArmsCalc, compute: (inputs) => computeNasArms(inputs, solver) };
+export function createArmSwapCalc(solver?: ArmSwapSolver): CalculatorDef {
+  return { ...armSwapCalc, compute: (inputs) => computeArmSwap(inputs, solver) };
 }
 
-export const nasArmsCalc: CalculatorDef = {
-  id: 'Nas-Arms',
-  clcFile: 'Nas-Arms.CLC',
+export const armSwapCalc: CalculatorDef = {
+  id: 'armSwap',
   title: 'Calc Adjustment',
   menuCaption: 'Adjust > Change Left Upper Arm / Change Right Upper Arm',
   inputs: [
@@ -218,14 +216,14 @@ export const nasArmsCalc: CalculatorDef = {
     { key: 'newOffset', label: 'New Offset', kind: 'number', max: 20, min: -20, maxMetric: 40, minMetric: -40 },
     {
       key: 'armLengthMode',
-      label: '(Form option, not in .clc) Arm length measurement',
+      label: '(Form option) Arm length measurement',
       kind: 'choice',
       options: [...NAS_ARM_LENGTH_OPTIONS],
       default: NAS_ARM_LENGTH_OPTIONS[0],
     },
     {
       key: 'shimPreference',
-      label: "(Preference, not in .clc) 'Adding Shims'",
+      label: "(Preference) 'Adding Shims'",
       kind: 'choice',
       options: [...NAS_SHIM_PREF_OPTIONS],
       default: NAS_SHIM_PREF_OPTIONS[0],
@@ -257,7 +255,7 @@ export const nasArmsCalc: CalculatorDef = {
     { key: 'pivotShiftFront', label: 'Front pivot move equivalent to the new arm (out +)', decimals: 3 },
     { key: 'pivotShiftRear', label: 'Rear pivot move equivalent to the new arm (out +)', decimals: 3 },
   ],
-  compute: (inputs) => computeNasArms(inputs),
+  compute: (inputs) => computeArmSwap(inputs),
   verification: 'unverified',
   notes:
     'Plan-view arm model: a = sqrt(F^2 - L^2), b = sqrt(R^2 - L^2), offset = (a - b)/2. Keep Camber/Caster: pivot moves ' +

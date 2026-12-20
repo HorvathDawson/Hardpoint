@@ -1,9 +1,9 @@
-# Suspension Analyzer Web Workbench: UI Review
+# Hardpoint workbench: UI review
 
 **Audited:** 2026-12-04
 **Baseline:** Abstract 6-pillar standards plus the user's verbatim requests (no UI-SPEC exists)
 **Screenshots:** The existing `docs/screenshots/01..12` (1680x1000) were used. No new captures were taken; findings come from those images plus a code read of `apps/web/src`.
-**W** = `/Users/dawson.horvath/dev/personal/suspension-analysis/.claude/worktrees/port-front-kinematics`
+**W** = the repository root
 
 ---
 

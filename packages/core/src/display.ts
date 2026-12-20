@@ -1,7 +1,7 @@
 /**
  * Display rules for numbers shown on the main screen. Pure string formatting; no UI code.
  */
-import { vbFixed } from './frontCompute';
+import { fixedNoLeadingZero } from './frontCompute';
 
 /** Placeholder for a value that is missing or not finite. */
 export const NO_VALUE = '—';
@@ -28,7 +28,7 @@ export type DisplayQuantity = keyof typeof DISPLAY_DECIMALS;
  */
 export function formatNumber(v: number | null | undefined, decimals = 2): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return NO_VALUE;
-  return vbFixed(v, decimals);
+  return fixedNoLeadingZero(v, decimals);
 }
 
 /** {@link formatNumber} with the standard precision for `quantity`. */

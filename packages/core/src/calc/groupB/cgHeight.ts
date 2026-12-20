@@ -1,5 +1,5 @@
 /**
- * C.G. height by raising one axle (Cght.clc, "Calc C.G. Height").
+ * C.G. height by raising one axle.
  *
  * Weigh the axle that stays on the scales, raise the other axle by h, weigh again. The car tilts
  * by theta = asin(h / L) about the lower axle centre. With the C.G. a distance a along the body
@@ -70,8 +70,7 @@ export function computeCgHeight(inputs: CalcValues): CalcResult {
 }
 
 export const cgHeightCalc: CalculatorDef = {
-  id: 'Cght',
-  clcFile: 'Cght.clc',
+  id: 'cgHeight',
   title: 'Calc C.G. Height, in',
   menuCaption: "Vehicle Specs screen 'Calc' button next to C.G. Height; Shocks screen Calc button",
   inputs: [

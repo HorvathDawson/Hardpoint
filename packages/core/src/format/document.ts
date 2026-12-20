@@ -1,6 +1,6 @@
 /**
  * Reading and writing documents in either format: the native `.susp` (UTF-8 JSON) and the
- * original `.sa` (latin1 text). Hosts decode bytes with `FILE_ENCODING[detectFormat(...)]`.
+ * `.sa` (latin1 text). Hosts decode bytes with `FILE_ENCODING[detectFormat(...)]`.
  */
 import { parseSuspensionFile, serializeSuspensionFile, type SuspensionFile } from '../saFile';
 import { migrate, type MigrateOptions } from './migrate';
@@ -68,7 +68,7 @@ export function fromNative(text: string, opts: MigrateOptions = {}): NativeRead 
   }
   const obj = parsed as Record<string, unknown>;
   if (obj.format !== FORMAT_ID) {
-    throw new NativeFormatError([{ path: '/format', message: `not a Suspension Analyzer document (expected "${FORMAT_ID}", found ${JSON.stringify(obj.format)})` }]);
+    throw new NativeFormatError([{ path: '/format', message: `not a Hardpoint document (expected "${FORMAT_ID}", found ${JSON.stringify(obj.format)})` }]);
   }
   const m = migrate(obj, opts);
   const v = validateNative(m.doc);
@@ -96,7 +96,7 @@ export function readDocument(text: string, name = ''): LoadedDocument {
     const r = fromNative(text);
     return { format, file: r.file, doc: r.doc, workspace: r.workspace, warnings: r.warnings };
   }
-  if (format === null) throw new Error('Not a Suspension Analyzer file (.susp or .sa)');
+  if (format === null) throw new Error('Not a Hardpoint or Suspension Analyzer file (.susp or .sa)');
   return { format, file: parseSuspensionFile(text), doc: null, workspace: {}, warnings: [] };
 }
 
@@ -106,7 +106,7 @@ export interface SaExport {
 }
 
 /**
- * Original `.sa` text of a file. `layout: '2.4B'` is the original program's Save (always the
+ * `.sa` text of a file. `layout: '2.4B'` is the standard Save (always the
  * 2.4B layout); `'source'` rewrites the layout the file was loaded from, byte for byte when
  * nothing was edited. Characters outside latin1 become "?".
  */
