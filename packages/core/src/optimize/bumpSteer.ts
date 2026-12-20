@@ -46,6 +46,9 @@ export interface BumpSteerOptions {
   variables?: readonly TieRodVariable[];
   /** Offset bound for every variable, +- (file units). Default 1 in / 2.5 cm. */
   range?: number;
+  /** Target toe-in change at full bump (deg, + = toe-in), a straight line through static and
+   *  mirrored into droop. Default 0: no toe change. */
+  targetToeAtBump?: number;
   /** Extra objectives (e.g. keep some other metric), added after the bump-steer terms. */
   extraObjectives?: Objective[];
   prefs?: CalcPrefs;
@@ -107,7 +110,14 @@ export function bumpSteerProblem(f: SuspensionFile, o: BumpSteerOptions = {}): O
   );
   return {
     variables,
-    objectives: [{ metric: 'bumpSteer', side: o.side ?? 'both', label: 'Bump steer (RMS toe change)' }, ...(o.extraObjectives ?? [])],
+    objectives: [
+      {
+        metric: 'bumpSteer', side: o.side ?? 'both', label: 'Bump steer (RMS toe change)',
+        // the target curve is toe-in change per unit dive
+        ...(o.targetToeAtBump ? { coeffs: [o.targetToeAtBump / travel, 0] as [number, number] } : {}),
+      },
+      ...(o.extraObjectives ?? []),
+    ],
     sweep: { dive: bumpSweep(travel, stepsPerSide), roll: [] },
     prefs: o.prefs,
   };

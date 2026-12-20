@@ -61,13 +61,12 @@ export class WebGpuEvaluator implements BatchEvaluator {
   private progs: Float32Array<ArrayBuffer> | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(device: GPUDevice, problem: CompiledProblem, maxBatch: number, ownsDevice: boolean) {
+  constructor(device: GPUDevice, problem: CompiledProblem, maxBatch: number, ownsDevice: boolean, pipeline: GPUComputePipeline) {
     this.device = device;
     this.problem = problem;
     this.maxBatch = maxBatch;
     this.ownsDevice = ownsDevice;
-    const module = device.createShaderModule({ code: ENGINE_SHADER_WGSL });
-    this.pipeline = device.createComputePipeline({ layout: 'auto', compute: { module, entryPoint: 'main' } });
+    this.pipeline = pipeline;
     const mk = (data: ArrayBufferView<ArrayBuffer>, usage: number) => {
       const b = device.createBuffer({ size: Math.max(16, Math.ceil(data.byteLength / 4) * 4), usage: usage | GPUBufferUsage.COPY_DST });
       device.queue.writeBuffer(b, 0, data.buffer, data.byteOffset, data.byteLength);
@@ -169,13 +168,22 @@ export async function createWebGpuEvaluator(c: CompiledProblem, o: WebGpuOptions
       owns = true;
     }
     device.pushErrorScope('validation');
-    const ev = new WebGpuEvaluator(device, c, o.maxBatch ?? 16384, owns);
+    // Compile the shader asynchronously and run one tiny batch before handing the evaluator out.
+    // A synchronous pipeline only compiles at the first dispatch: on some drivers (Apple's Metal
+    // compiler on this loop-heavy shader) that takes tens of seconds, which used to land inside the
+    // first optimizer batch and look like a hang. Done here, it counts against the job's GPU
+    // start-up limit, so a slow compile falls back to the CPU instead.
+    const module = device.createShaderModule({ code: ENGINE_SHADER_WGSL });
+    const pipeline = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } });
+    const ev = new WebGpuEvaluator(device, c, o.maxBatch ?? 16384, owns, pipeline);
     ev.adapter = adapterRef;
     const err = await device.popErrorScope();
     if (err) {
       ev.dispose();
       return null;
     }
+    await ev.raw(new Float64Array(c.dim), 1);
+    ev.evaluations = 0;
     return ev;
   } catch {
     return null;

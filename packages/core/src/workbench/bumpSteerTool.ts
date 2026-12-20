@@ -28,6 +28,8 @@ export interface BumpSteerSetup {
   range: number;
   /** 'auto': symmetric when the car is; else forced. */
   symmetric: 'auto' | 'yes' | 'no';
+  /** Wanted toe-in change at full bump (deg, + = toe-in; droop mirrors it). 0 = flat. */
+  target?: number;
 }
 
 export function defaultBumpSteerSetup(f: SuspensionFile): BumpSteerSetup {
@@ -41,7 +43,7 @@ export function bumpSteerJob(f: SuspensionFile, s: BumpSteerSetup, prefs?: CalcP
   symmetric: boolean;
 } {
   const symmetric = s.symmetric === 'auto' ? isFrontSymmetric(f) : s.symmetric === 'yes';
-  const o: BumpSteerOptions = { travel: s.travel, variables: s.variables, range: s.range, symmetric, prefs };
+  const o: BumpSteerOptions = { travel: s.travel, variables: s.variables, range: s.range, symmetric, prefs, targetToeAtBump: s.target ?? 0 };
   return { compiled: compileProblem(f, bumpSteerProblem(f, o)), options: { maxEvaluations: 2500, restarts: 1, seed: 7, finalists: 4 }, symmetric };
 }
 
@@ -60,12 +62,14 @@ export interface BumpSteerView {
   stats: BumpSteerStat[];
   /** Plain-language verdict, e.g. "Max toe change 0.42° -> 0.03°". */
   verdict: string;
+  /** The wanted toe curve, when a target is set. */
+  targetLine: ChartSeries | null;
 }
 
 const deg = (v: number) => `${formatFixed(v, 3)}°`;
 
 /** Chart series and stats for the current file and (optionally) a candidate. */
-export function bumpSteerView(before: SuspensionFile, after: SuspensionFile | null, travel: number, uc: UnitContext, prefs?: CalcPrefs): BumpSteerView {
+export function bumpSteerView(before: SuspensionFile, after: SuspensionFile | null, travel: number, uc: UnitContext, prefs?: CalcPrefs, target = 0): BumpSteerView {
   const steps = 8;
   const b = bumpSteerCurve(before, { travel, stepsPerSide: steps, prefs });
   const a = after ? bumpSteerCurve(after, { travel, stepsPerSide: steps, prefs }) : null;
@@ -85,15 +89,29 @@ export function bumpSteerView(before: SuspensionFile, after: SuspensionFile | nu
     const av = a ? pick(a) : null;
     return { label, before: deg(bv), after: av === null ? null : deg(av), better: av === null ? null : av < bv - 1e-9 };
   };
+  // with a target, the stats measure the miss from the target line instead of from flat
+  const miss = (c: BumpSteerCurve, side: Side) => c.toe[side].map((t, i) => t - (target * c.travel[i]) / travel);
+  const maxOf = (c: BumpSteerCurve, side: Side) => (target ? Math.max(...miss(c, side).map(Math.abs)) : c.max[side]);
+  const rmsOf = (c: BumpSteerCurve, side: Side) => {
+    if (!target) return c.rms[side];
+    const m = miss(c, side).filter((_, i) => c.travel[i] !== 0);
+    return Math.sqrt(m.reduce((a, v) => a + v * v, 0) / Math.max(1, m.length));
+  };
+  const what = target ? 'miss from target' : 'toe change';
   const stats = [
-    stat('Max toe change, left', (c) => c.max.L), stat('Max toe change, right', (c) => c.max.R),
-    stat('RMS toe change, left', (c) => c.rms.L), stat('RMS toe change, right', (c) => c.rms.R),
+    stat(`Max ${what}, left`, (c) => maxOf(c, 'L')), stat(`Max ${what}, right`, (c) => maxOf(c, 'R')),
+    stat(`RMS ${what}, left`, (c) => rmsOf(c, 'L')), stat(`RMS ${what}, right`, (c) => rmsOf(c, 'R')),
   ];
-  const worst = (c: BumpSteerCurve) => Math.max(c.max.L, c.max.R);
-  const verdict = a
+  const targetLine: ChartSeries | null = target
+    ? { key: 'target', label: 'Target', x: [-travel, travel].map((t) => toDisplayUnits(t, 'length', uc)), y: [-target, target] }
+    : null;
+  const worst = (c: BumpSteerCurve) => Math.max(maxOf(c, 'L'), maxOf(c, 'R'));
+  const verdict = target
+    ? `Target ${formatFixed(target, 2)}° toe-in at full bump. Worst miss over ±${formatInUnits(travel, 'length', uc, { withUnit: true })}: ${deg(worst(b))} now${a ? ` → ${deg(worst(a))} optimised` : ''}.`
+    : a
     ? `Worst toe change over ±${formatInUnits(travel, 'length', uc, { withUnit: true })} of travel: ${deg(worst(b))} now → ${deg(worst(a))} optimised.`
     : `Worst toe change over ±${formatInUnits(travel, 'length', uc, { withUnit: true })} of travel: ${deg(worst(b))}.`;
-  return { xLabel: `Wheel travel (${displayUnitLabel('length', uc)}, + bump)`, yLabel: 'Toe-in change (deg)', series, stats, verdict };
+  return { xLabel: `Wheel travel (${displayUnitLabel('length', uc)}, + bump)`, yLabel: 'Toe-in change (deg)', series, stats, verdict, targetLine };
 }
 
 export interface TieRodMove {
