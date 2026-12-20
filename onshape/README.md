@@ -31,7 +31,10 @@ mirrors (right = −x), else also `<stem>_R_x` …. Default stems are the end le
 | pu / pl | spring seat top / bottom | ba / bf | anti-roll bar arm / frame end |
 
 so `fu1` is the front upper arm's front pivot and `rlo` the rear lower ball joint. Mate connectors are
-`HP-FU1-L`, `HP-FU1-R`. Every name can be changed in File › Onshape link; the link is saved in the
+`HP-FU1-L`, `HP-FU1-R`. They are all owned by one small solid, `HP-SKELETON` (a 5 mm ball at the
+origin), because an assembly only shows connectors owned by a part: insert HP-SKELETON, fix it, and
+mate to its connectors. Arm pivot connectors (u1, u2, l1, l2) have their z axis along the arm's pivot
+axis, so a revolute mate swings the arm the right way; the others have z up. Every name can be changed in File › Onshape link; the link is saved in the
 `.susp` (`onshape` member, see docs/FILE-FORMAT.md).
 
 ## Set up once
@@ -43,6 +46,19 @@ so `fu1` is the front upper arm's front pivot and `rlo` the rear lower ball join
    toolbar's custom features.
 4. In the 00 MASTER Part Studio, add "Hardpoint layout" as the first feature and pick the CSV tab under
    "Hardpoint CSV".
+
+## Envelopes (05 ENVELOPES Part Studio)
+
+The CSV also carries poses, so Onshape can build keep-outs from the same kinematics:
+
+- `ftire_d`, `ftire_w`, `fw<k>_x … _az`, `fw_n`: wheel centre and spin axis at 25 front poses (droop ..
+  bump × lock both ways) and 5 rear. **Hardpoint tires** builds `TIRE-FL` … and `ENV-TIRE-FL` ….
+- `<stem>_<k>_x/y/z`, `fp_n`: every point that moves (ball joints, tie rod ends, lower shock eye, spring
+  seat) at 45 front poses (9 heave steps × 5 steer) and 9 rear. **Hardpoint envelopes** builds
+  `ENV-UA-FL` (upper arm), `ENV-LA-FL`, `ENV-TR-FL` (tie rod), `ENV-SH-FL` (shock), `ENV-SP-FL` (spring)
+  as round bars of a radius you set at every pose, joined per corner.
+
+Travel (bump, droop, rack) is set in File › Onshape link.
 
 ## Day to day
 
