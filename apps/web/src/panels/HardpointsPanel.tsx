@@ -3,11 +3,12 @@
  * Symmetric toggle, asymmetry badge, measuring datum dropdown and an axis key; rows carry
  * "where to measure" tooltips from core.
  */
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DATUM_PRESETS, asymmetricPointCount, displayUnitLabel, type DatumPresetId, type GridRowView, type Side } from '@sa/core';
 import { useStore } from '../app/store';
 import { useWorkbench } from '../app/workbench';
 import { EditableCell } from './EditableCell';
+import { useSize } from '../components/useSize';
 
 const SIDES: readonly Side[] = ['L', 'R'];
 const SIDE_NAME: Record<Side, string> = { L: 'Left', R: 'Right' };
@@ -20,6 +21,15 @@ export function HardpointsPanel() {
   const sel = state.selection;
   const f = state.doc?.file ?? null;
   const asym = useMemo(() => (f ? asymmetricPointCount(f) : 0), [f]);
+  // narrow pane: one side at a time (Left / Right switch) instead of a sideways-scrolling six-column grid
+  const [ref, size] = useSize<HTMLDivElement>();
+  const narrow = size.width > 0 && size.width < 560;
+  const [sidePick, setSidePick] = useState<Side>('L');
+  useEffect(() => {
+    if (narrow && sel?.side) setSidePick(sel.side);
+  }, [narrow, sel?.side]);
+  const sides: readonly Side[] = narrow ? [sidePick] : SIDES;
+  const span = 1 + 3 * sides.length;
 
   useEffect(() => {
     if (sel) document.getElementById(`hp-${sel.end}-${sel.row}`)?.scrollIntoView({ block: 'nearest' });
@@ -43,10 +53,10 @@ export function HardpointsPanel() {
           {perSide && <span className="tag per-side" title={r.perSideReason}>per side</span>}
           {r.asymmetric && !r.empty && <span className="asym-dot" title="Left and right differ" />}
         </td>
-        {SIDES.map((side) =>
+        {sides.map((side) =>
           r.kind === 'point' ? (
             [0, 1, 2].map((i) => (
-              <td key={`${side}${i}`} className={`cell${i === 0 && side === 'R' ? ' sideR' : ''}${selected && sel?.side === side ? ' selside' : ''}`}>
+              <td key={`${side}${i}`} className={`cell${i === 0 && side === 'R' && !narrow ? ' sideR' : ''}${selected && sel?.side === side ? ' selside' : ''}`}>
                 <EditableCell
                   text={r.cells[side][i].text}
                   ariaLabel={`${r.title} ${SIDE_NAME[side]} ${grid.columns[i].name}`}
@@ -57,7 +67,7 @@ export function HardpointsPanel() {
               </td>
             ))
           ) : (
-            <td key={side} colSpan={3} className={`cell${side === 'R' ? ' sideR' : ''}`}>
+            <td key={side} colSpan={3} className={`cell${side === 'R' && !narrow ? ' sideR' : ''}`}>
               <EditableCell
                 text={r.cells[side][0].text}
                 ariaLabel={`${r.title} ${SIDE_NAME[side]}`}
@@ -71,7 +81,7 @@ export function HardpointsPanel() {
   };
 
   return (
-    <div className="panel hp-panel">
+    <div ref={ref} className={`panel hp-panel${narrow ? ' narrow' : ''}`}>
       <div className="panel-head wrap">
         <div className="seg">
           {(['front', 'rear'] as const).map((e) => (
@@ -80,6 +90,15 @@ export function HardpointsPanel() {
             </button>
           ))}
         </div>
+        {narrow && (
+          <div className="seg" role="group" aria-label="Side shown">
+            {SIDES.map((sd) => (
+              <button key={sd} className={sidePick === sd ? 'on' : ''} aria-pressed={sidePick === sd} onClick={() => setSidePick(sd)} title={`Show the ${SIDE_NAME[sd].toLowerCase()} side's points`}>
+                {SIDE_NAME[sd]}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           className={`btn small sym-toggle${state.symmetric ? ' on' : ''}`}
           aria-pressed={state.symmetric}
@@ -119,7 +138,7 @@ export function HardpointsPanel() {
           <thead>
             <tr>
               <th className="name-h" style={{ textAlign: 'left', paddingLeft: 10 }}>Point</th>
-              {SIDES.map((s) => (
+              {sides.map((s) => (
                 <th key={s} colSpan={3} className="side">
                   {SIDE_NAME[s]}
                 </th>
@@ -127,7 +146,7 @@ export function HardpointsPanel() {
             </tr>
             <tr>
               <th className="name-h" />
-              {SIDES.map((s) =>
+              {sides.map((s) =>
                 grid.columns.map((c) => (
                   <th key={`${s}${c.name}`} title={`${c.name}: + ${c.positive}, 0 at ${c.zero}`}>
                     <span className="ax" style={{ color: AXIS_COLOR[c.index] }}>
@@ -140,11 +159,11 @@ export function HardpointsPanel() {
           </thead>
           <tbody>
             <tr className="group">
-              <td colSpan={7}>Hardpoints <span className="muted">(hover a name for where to measure)</span></td>
+              <td colSpan={span}>Hardpoints <span className="muted">(hover a name for where to measure)</span></td>
             </tr>
             {points.map(row)}
             <tr className="group">
-              <td colSpan={7}>Wheel &amp; setup</td>
+              <td colSpan={span}>Wheel &amp; setup</td>
             </tr>
             {scalars.map(row)}
           </tbody>

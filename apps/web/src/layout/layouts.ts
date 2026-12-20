@@ -26,6 +26,7 @@ export const PANELS: Record<string, PanelDef> = {
   graphs: { component: 'graphs', title: 'Graphs', home: 'right' },
   geometry: { component: 'geometry', title: 'Geometry', home: 'right' },
   bumpSteer: { component: 'bumpSteer', title: 'Bump steer', home: 'right' },
+  rollCenter: { component: 'rollCenter', title: 'RC migration', home: 'right' },
   vehicle: { component: 'vehicle', title: 'Vehicle', home: 'right' },
   optimizer: { component: 'optimizer', title: 'Optimizer', home: 'right' },
   report: { component: 'report', title: 'Report', home: 'right' },
@@ -98,8 +99,8 @@ export function applyLayout(api: DockviewApi, preset: LayoutPresetId): void {
       api.addPanel(opts('view-iso', right('view-top')));
       api.addPanel(opts('motion', { direction: 'below' }));
       leftColumn(api);
-      if (preset === 'tune') rightColumn(api, 'geometry', ['bumpSteer', 'results', 'graphs', 'vehicle', 'optimizer', 'report']);
-      else rightColumn(api, 'results', ['graphs', 'geometry', 'bumpSteer', 'vehicle', 'optimizer', 'report']);
+      if (preset === 'tune') rightColumn(api, 'geometry', ['bumpSteer', 'rollCenter', 'results', 'graphs', 'vehicle', 'optimizer', 'report']);
+      else rightColumn(api, 'results', ['graphs', 'geometry', 'bumpSteer', 'rollCenter', 'vehicle', 'optimizer', 'report']);
       break;
     }
     case 'analyze': {
@@ -110,7 +111,7 @@ export function applyLayout(api: DockviewApi, preset: LayoutPresetId): void {
       api.addPanel(opts('graphs', { direction: 'below' }));
       api.addPanel(opts('motion', within('graphs'), true));
       leftColumn(api);
-      rightColumn(api, 'results', ['geometry', 'bumpSteer', 'vehicle', 'optimizer', 'report']);
+      rightColumn(api, 'results', ['geometry', 'bumpSteer', 'rollCenter', 'vehicle', 'optimizer', 'report']);
       break;
     }
     case 'quad': {
@@ -120,7 +121,7 @@ export function applyLayout(api: DockviewApi, preset: LayoutPresetId): void {
       api.addPanel(opts('view-iso', below('view-side')));
       api.addPanel(opts('motion', { direction: 'below' }));
       leftColumn(api);
-      rightColumn(api, 'results', ['graphs', 'geometry', 'bumpSteer', 'vehicle', 'optimizer', 'report']);
+      rightColumn(api, 'results', ['graphs', 'geometry', 'bumpSteer', 'rollCenter', 'vehicle', 'optimizer', 'report']);
       break;
     }
   }
@@ -141,6 +142,13 @@ export function showPanel(api: DockviewApi, id: string): void {
   }
   const d = PANELS[id];
   if (!d) return;
+  if (d.home === 'center') {
+    // a closed view comes back as its own pane beside the views still open, not as a hidden tab
+    const beside = ['view-top', 'view-side', 'view-front', 'view-iso'].find((r) => r !== id && api.getPanel(r));
+    if (api.hasMaximizedGroup()) api.exitMaximizedGroup();
+    api.addPanel(opts(id, beside ? right(beside) : undefined));
+    return;
+  }
   const ref = d.home === 'left' ? ['inspector', 'hardpoints'] : d.home === 'right' ? ['results', 'graphs', 'geometry'] : d.home === 'bottom' ? ['motion', 'graphs'] : ['view-front'];
   const target = ref.find((r) => api.getPanel(r));
   api.addPanel(opts(id, target ? within(target) : { direction: d.home === 'left' ? 'left' : d.home === 'bottom' ? 'below' : 'right' }));

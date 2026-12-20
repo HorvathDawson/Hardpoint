@@ -58,7 +58,8 @@ export type DesignVariable = HardpointVariable | ScalarVariable;
  *  - camberRollGain  deg camber per deg roll (LS slope over the roll steps), per side
  *  - camberCurve     RMS deviation of camber change from c1*d + c2*d^2 over heave steps, per side
  *  - casterGain      deg per unit dive, per side
- *  - bumpSteer       RMS toe-in change (deg) over the heave steps, per side
+ *  - bumpSteer       RMS toe-in change (deg) over the heave steps, per side (or, with coeffs, RMS
+ *                    deviation of toe-in change from c1*d + c2*d^2)
  *  - toeGain         toe-in deg per unit dive (LS slope), per side
  *  - rcHeight        static roll-center height
  *  - rcHeightMigration   RMS roll-center height change over the heave steps
@@ -105,7 +106,8 @@ export interface Objective {
   side?: SideSel;
   /** Target value (default 0, i.e. minimise the magnitude). */
   target?: number;
-  /** camberCurve only: target camber change = c1*d + c2*d^2. */
+  /** camberCurve: target camber change = c1*d + c2*d^2. bumpSteer: target toe-in change = c1*d + c2*d^2
+   *  (deg, d = dive; RMS of the difference; [0, 0] = no toe change). */
   coeffs?: [number, number];
   weight?: number;
   scale?: number;

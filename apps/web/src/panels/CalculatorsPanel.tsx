@@ -16,7 +16,16 @@ export function CalculatorsPanel() {
   const result = useMemo(() => (def ? runCalculator(def, values, units) : null), [def, values, units]);
   if (!def) return <div className="empty">No calculators</div>;
   return (
+    <div className="calc-wrap">
     <div className="calc-layout">
+      {/* narrow panes: a dropdown instead of the list column (CSS container query) */}
+      <select className="select calc-pick" value={id} onChange={(e) => setId(e.target.value)} aria-label="Calculator">
+        {calculators.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.title}
+          </option>
+        ))}
+      </select>
       <div className="calc-list">
         {calculators.map((c) => (
           <button key={c.id} className={c.id === id ? 'on' : ''} onClick={() => setId(c.id)} title={c.menuCaption}>
@@ -79,6 +88,7 @@ export function CalculatorsPanel() {
         )}
         {result?.ok && result.messages.map((m, i) => <div className="banner note" key={i}>{m}</div>)}
       </div>
+    </div>
     </div>
   );
 }

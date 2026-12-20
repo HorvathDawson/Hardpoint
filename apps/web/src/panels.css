@@ -626,6 +626,48 @@
 }
 
 /* ---------- motion player ---------- */
+.motion-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding-bottom: 8px;
+}
+
+.motion-presets .chip,
+.rc-panel .chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.motion-presets .chip:hover:not(:disabled),
+.rc-panel .chip:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.motion-presets .chip.on,
+.rc-panel .chip.on {
+  color: #0b0d11;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.motion-presets .chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.motion-hint {
+  margin: 6px 0 2px;
+}
+
 .player {
   display: flex;
   flex-wrap: wrap;
@@ -876,3 +918,54 @@
 .seg.wrap button.on {
   background: var(--bg-4);
 }
+
+/* roll-center migration */
+.rc-panel { display: flex; flex-direction: column; gap: 8px; }
+.rc-controls, .rc-paths { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rc-controls .seg { display: flex; gap: 4px; }
+.rc-paths .chip { display: inline-flex; align-items: center; gap: 6px; }
+.rc-paths .chip.on { color: var(--text); background: var(--bg-3); border-color: var(--line-2); }
+.rc-paths .chip:not(.on) { color: var(--muted); background: transparent; }
+.rc-paths .chip:not(.on) .swatch { opacity: 0.3; }
+.rc-panel .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.rc-paths .swatch { margin-right: 0; }
+.rc-panel .swatch.range { background: var(--muted); border-radius: 50%; width: 7px; height: 7px; }
+.rc-chart { position: relative; width: 100%; }
+.rc-chart svg { display: block; }
+.rc-range circle { fill: var(--muted); opacity: 0.45; }
+.rc-ground { stroke: var(--text-2); stroke-width: 1.5; }
+.rc-readout { min-height: 2.6em; padding: 4px 2px; }
+.rc-table td, .rc-table th { padding: 2px 8px 2px 0; text-align: left; }
+.rc-table .num { text-align: right; white-space: nowrap; }
+.rc-help summary { cursor: pointer; color: var(--text-2); }
+.rc-help p { margin: 4px 0 0; color: var(--text-2); }
+
+/* simple motion player */
+.simple-player { display: flex; gap: 10px; align-items: center; padding-bottom: 8px; }
+.play-big {
+  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--accent); color: #0b0d11; font-size: 18px; line-height: 1;
+}
+.play-big.on { background: var(--bg-3); color: var(--text); border: 1px solid var(--accent); }
+.play-big:disabled { opacity: 0.5; cursor: default; }
+.moves { display: flex; flex-wrap: wrap; gap: 6px; }
+.move {
+  height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line-2);
+  background: var(--bg-2); color: var(--text); cursor: pointer; font: inherit; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.move:hover:not(:disabled) { border-color: var(--accent); }
+.move.on { color: #0b0d11; background: var(--accent); border-color: var(--accent); }
+.move.custom { cursor: default; }
+.move:disabled { opacity: 0.5; cursor: default; }
+.player-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-bottom: 6px; }
+.how-far { display: flex; gap: 6px; align-items: center; }
+.how-far input { width: 140px; }
+.how-far .num { min-width: 3.2em; }
+.timeline input { flex: 1; min-width: 120px; }
+.manual { border-top: 1px solid var(--line); padding-top: 6px; }
+.manual > summary { cursor: pointer; color: var(--text-2); padding: 2px 0 6px; }
+.manual .player { border-bottom: none; }
+.chip-lite { height: 24px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--text); cursor: pointer; font: inherit; font-size: 12px; }
+.chip-lite.on { border-color: var(--accent); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

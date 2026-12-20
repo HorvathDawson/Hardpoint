@@ -11,3 +11,4 @@ export * from './globalEditTool';
 export * from './bumpSteerTool';
 export * from './graphView';
 export * from './guides';
+export * from './rollCenterMigration';

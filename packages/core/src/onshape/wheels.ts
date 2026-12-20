@@ -8,6 +8,12 @@
  *   fw_n                                   number of poses
  * Pose 0 is ride height. The rest cover droop .. bump, and at the front full lock both ways at each,
  * so the union of the tire at every pose is the space the tire can sweep.
+ *
+ * Moving hardpoints (ball joints, tie rod ends, lower shock eye, spring seat, bar end: every point
+ * that moves with travel or steer) on a finer grid, for the arm / tie rod / shock / spring envelopes:
+ *   <stem>_<k>_x, _y, _z                   point at pose k (e.g. fuo_3_x), left side
+ *   fp_n                                   number of point poses (pose 0 = ride)
+ * Points that never move (frame pivots) are left out: their ride-height value is the pose value.
  */
 import type { NativeDoc } from '../format/types';
 import { nativeToFile } from '../format/native';
@@ -15,6 +21,7 @@ import { analyze } from '../session/analysis';
 import { buildScene } from '../scene/build';
 import { ZERO_MOTION, type Motion } from '../session/motion';
 import { DEFAULT_PREFS } from '../frontAArm';
+import { hardpointRows } from '../format/fields';
 import type { End } from '../saFile';
 import type { OnshapeLink, OnshapeVariable } from './link';
 
@@ -29,6 +36,9 @@ export interface WheelExport {
   variables: OnshapeVariable[];
   warnings: string[];
 }
+
+/** Heave steps for the point poses: ride first, then droop .. bump in eighths. */
+const POINT_HEAVE_STEPS = [0, -1, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75, 1];
 
 /** Tire size and wheel poses as Onshape variables (see the file header). */
 export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelExport {
@@ -86,6 +96,54 @@ export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelE
     }
     if (size) variables.splice(start, 0, { name: `${e}tire_d`, value: round(size.d) }, { name: `${e}tire_w`, value: round(size.w) });
     variables.push({ name: `${e}w_n`, value: k });
+
+    // moving points on a finer heave grid (same steer steps)
+    const rows = hardpointRows(end, doc[end].type.code ?? 0, doc[end].specs.lateralLocator ?? -1);
+    const stemOfRow = new Map<number, string>();
+    for (const r of rows) {
+      const stem = link.names[end][r.id];
+      if (stem) stemOfRow.set(r.row, stem);
+    }
+    const track = new Map<string, number[][]>();
+    let pk = 0;
+    for (const t of POINT_HEAVE_STEPS) {
+      const h = t < 0 ? -t * -travel.droop : t * travel.bump;
+      for (const s of steer) {
+        const m: Motion = end === 'front' ? { ...ZERO_MOTION, dive: f(h), steer: f(s) } : { ...ZERO_MOTION, squat: f(h) };
+        let pts;
+        try {
+          const a = analyze(file, m, DEFAULT_PREFS);
+          pts = buildScene({ file, front: a.front, rear: a.rear, motion: m, ends: [end] }).points;
+        } catch {
+          pts = undefined;
+        }
+        if (!pts) continue;
+        const seen = new Set<string>();
+        for (const p of pts) {
+          if (p.ref.end !== end || p.ref.side !== 'L' || !p.tracked) continue;
+          const stem = stemOfRow.get(p.ref.row);
+          if (!stem || seen.has(stem)) continue;
+          seen.add(stem);
+          const yLink = p.pos[2] * toLink;
+          const ground = wb ? link.ground.front + ((link.ground.rear - link.ground.front) * yLink) / wb : link.ground.front;
+          const c = [-p.pos[0] * toLink, yLink, (p.pos[1] + f(h)) * toLink + ground];
+          const list = track.get(stem) ?? [];
+          list[pk] = c;
+          track.set(stem, list);
+        }
+        pk++;
+      }
+    }
+    for (const [stem, list] of track) {
+      const ride = list[0];
+      if (!ride || list.length !== pk || list.some((c) => !c)) continue;
+      const moves = list.some((c) => Math.hypot(c[0] - ride[0], c[1] - ride[1], c[2] - ride[2]) > 0.05);
+      if (!moves) continue;
+      list.forEach((c, i) => variables.push(
+        { name: `${stem}_${i}_x`, value: round(c[0]) }, { name: `${stem}_${i}_y`, value: round(c[1]) }, { name: `${stem}_${i}_z`, value: round(c[2]) },
+      ));
+    }
+    variables.push({ name: `${e}p_n`, value: pk });
   }
   return { variables, warnings };
 }

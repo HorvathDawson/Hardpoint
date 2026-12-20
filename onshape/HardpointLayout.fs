@@ -15,7 +15,8 @@ import(path : "onshape/std/geometry.fs", version : "2384.0");
 //   3. #variables of the same names (Variable Studio or the Part Studio's variable table).
 // Values without units are mm (a CSV header "name,in" means inches).
 //
-// "Hardpoint layout" builds planes, a point + mate connector per hardpoint (HP-FU1-L ...) and
+// "Hardpoint layout" builds planes, a point + mate connector per hardpoint (HP-FU1-L ...), the
+// HP-SKELETON solid that owns the connectors, and
 // layout lines (arms, tie rod, shock, spring). "Hardpoint export" reads every HP- mate connector
 // in the Part Studio and prints name,value lines (mm) to the FeatureScript console, ready to paste
 // into Hardpoint (File > Onshape link > From Onshape). Overrides show up there, so a point moved
@@ -25,6 +26,13 @@ import(path : "onshape/std/geometry.fs", version : "2384.0");
 // Hardpoint writes into the same CSV (ftire_d, ftire_w, fw0_x ... fw0_az, fw_n; r... for the rear;
 // pose 0 = ride height) and builds the tire at ride (TIRE-FL ...) and the keep-out envelope, the
 // union of the tire at every pose through bump, droop and lock (ENV-TIRE-FL ...).
+//
+// "Hardpoint envelopes" (also in 05 ENVELOPES) reads the moving points at every pose
+// (<stem>_<k>_x ..., fp_n) and builds keep-outs for the arms, tie rods, shocks and springs
+// (ENV-UA-FL, ENV-LA-FL, ENV-TR-FL, ENV-SH-FL, ENV-SP-FL).
+//
+// The HP- connectors are owned by one small solid, HP-SKELETON: an assembly only shows connectors
+// owned by a part. Insert HP-SKELETON into an assembly, fix it, and mate parts to its connectors.
 
 // Pairs drawn as layout lines, without the end letter (f / r).
 const LINE_PAIRS = [["u1", "uo"], ["u2", "uo"], ["l1", "lo"], ["l2", "lo"], ["ti", "to"], ["su", "sl"], ["pu", "pl"], ["st", "sb"]];
@@ -203,6 +211,7 @@ export const hardpointLayout = defineFeature(function(context is Context, id is 
         }
 
         var points = {};
+        var placed = [];
         var made = 0;
         var missing = "";
         for (var stem in splitStems(definition.stems))
@@ -221,17 +230,59 @@ export const hardpointLayout = defineFeature(function(context is Context, id is 
                 }
                 const name = connectorName(stem, right);
                 points[name] = p;
+                placed = append(placed, { "stem" : stem, "right" : right, "name" : name, "p" : p });
                 const pid = id + ("pt" ~ made);
                 opPoint(context, pid, { "point" : p });
                 setProperty(context, { "entities" : qCreatedBy(pid, EntityType.BODY), "propertyType" : PropertyType.NAME, "value" : name });
-                const mid = id + ("mc" ~ made);
-                opMateConnector(context, mid, {
-                            "coordSystem" : coordSystem(p, vector(1, 0, 0), vector(0, 0, 1)),
-                            "owner" : qCreatedBy(pid, EntityType.BODY)
-                        });
-                setProperty(context, { "entities" : qCreatedBy(mid, EntityType.BODY), "propertyType" : PropertyType.NAME, "value" : name });
                 made += 1;
             }
+        }
+
+        // One small solid owns every connector: an assembly only shows connectors owned by a part.
+        // Insert HP-SKELETON into an assembly, fix it, and mate to its HP- connectors.
+        if (size(placed) > 0)
+        {
+            fSphere(context, id + "skeleton", { "center" : vector(0, 0, 0) * meter, "radius" : 5 * millimeter });
+            setProperty(context, { "entities" : qCreatedBy(id + "skeleton", EntityType.BODY), "propertyType" : PropertyType.NAME, "value" : "HP-SKELETON" });
+        }
+        var k = 0;
+        for (var c in placed)
+        {
+            // arm pivots point their z axis along the arm's pivot axis (u1 -> u2, l1 -> l2), so a
+            // revolute mate to them swings the arm about the right axis; every other connector has z up
+            var zAxis = vector(0, 0, 1);
+            var xAxis = vector(1, 0, 0);
+            const ch = splitIntoCharacters(c.stem);
+            const n = size(ch);
+            var tail = "";
+            var head = "";
+            if (n >= 2)
+            {
+                tail = ch[n - 2] ~ ch[n - 1];
+                for (var i = 0; i < n - 2; i += 1)
+                    head = head ~ ch[i];
+            }
+            var other = undefined;
+            if (tail == "u1")
+                other = points[connectorName(head ~ "u2", c.right)];
+            else if (tail == "u2")
+                other = points[connectorName(head ~ "u1", c.right)];
+            else if (tail == "l1")
+                other = points[connectorName(head ~ "l2", c.right)];
+            else if (tail == "l2")
+                other = points[connectorName(head ~ "l1", c.right)];
+            if (other != undefined && norm(other - c.p) > 1 * millimeter)
+            {
+                zAxis = normalize(tail == "u1" || tail == "l1" ? other - c.p : c.p - other);
+                xAxis = abs(dot(zAxis, vector(0, 0, 1))) > 0.9 ? normalize(cross(vector(1, 0, 0), zAxis)) : normalize(cross(vector(0, 0, 1), zAxis));
+            }
+            const mid = id + ("mc" ~ k);
+            opMateConnector(context, mid, {
+                        "coordSystem" : coordSystem(c.p, xAxis, zAxis),
+                        "owner" : qCreatedBy(id + "skeleton", EntityType.BODY)
+                    });
+            setProperty(context, { "entities" : qCreatedBy(mid, EntityType.BODY), "propertyType" : PropertyType.NAME, "value" : c.name });
+            k += 1;
         }
 
         if (definition.lines)
@@ -409,3 +460,109 @@ export const hardpointTires = defineFeature(function(context is Context, id is I
             throw regenError("No tire data: pick a CSV downloaded from Hardpoint (File > Onshape link) that has ftire_d, fw0_x ...");
     });
 
+
+// Moving-part envelopes: each group is a set of segments (stems without the end letter) drawn as
+// round bars of the group's radius at every pose Hardpoint exported (<stem>_<k>_x ..., fp_n), then
+// joined into one solid per corner: ENV-UA-FL (upper arm), ENV-LA-FL, ENV-TR-FL, ENV-SH-FL, ENV-SP-FL.
+const ENVELOPE_GROUPS = [
+    { "tag" : "UA", "pairs" : [["u1", "uo"], ["u2", "uo"]], "radius" : "arm" },
+    { "tag" : "LA", "pairs" : [["l1", "lo"], ["l2", "lo"]], "radius" : "arm" },
+    { "tag" : "TR", "pairs" : [["ti", "to"]], "radius" : "tieRod" },
+    { "tag" : "SH", "pairs" : [["su", "sl"]], "radius" : "shock" },
+    { "tag" : "SP", "pairs" : [["pu", "pl"]], "radius" : "spring" }
+];
+
+/** A point at pose k from the CSV (falls back to its ride value when it never moves), left side. */
+function posePoint(v is map, unit, stem is string, k is number)
+{
+    const b = stem ~ "_" ~ k;
+    if (v[b ~ "_x"] != undefined && v[b ~ "_y"] != undefined && v[b ~ "_z"] != undefined)
+        return vector(v[b ~ "_x"], v[b ~ "_y"], v[b ~ "_z"]) * unit;
+    if (v[stem ~ "_x"] != undefined && v[stem ~ "_y"] != undefined && v[stem ~ "_z"] != undefined)
+        return vector(v[stem ~ "_x"], v[stem ~ "_y"], v[stem ~ "_z"]) * unit;
+    return undefined;
+}
+
+annotation { "Feature Type Name" : "Hardpoint envelopes", "Feature Type Description" : "Keep-outs swept through bump, droop and lock for arms, tie rods, shocks and springs, from Hardpoint's CSV" }
+export const hardpointEnvelopes = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Hardpoint CSV" }
+        definition.csv is TableData;
+
+        annotation { "Name" : "Arm radius (tube + bushing)" }
+        isLength(definition.arm, { (millimeter) : [1, 20, 200] } as LengthBoundSpec);
+
+        annotation { "Name" : "Tie rod radius" }
+        isLength(definition.tieRod, { (millimeter) : [1, 12, 200] } as LengthBoundSpec);
+
+        annotation { "Name" : "Shock body radius" }
+        isLength(definition.shock, { (millimeter) : [1, 25, 200] } as LengthBoundSpec);
+
+        annotation { "Name" : "Spring outside radius" }
+        isLength(definition.spring, { (millimeter) : [1, 45, 300] } as LengthBoundSpec);
+
+        annotation { "Name" : "Clearance added to every radius" }
+        isLength(definition.clearance, NONNEGATIVE_ZERO_DEFAULT_LENGTH_BOUNDS);
+    }
+    {
+        const n = csvNumbers(definition.csv);
+        const v = n.values;
+        var made = 0;
+        for (var e in ["f", "r"])
+        {
+            const count = v[e ~ "p_n"];
+            if (count == undefined || count < 1)
+                continue;
+            for (var g in ENVELOPE_GROUPS)
+            {
+                const r = definition[g.radius] + definition.clearance;
+                for (var right in [false, true])
+                {
+                    const tag = g.tag ~ "-" ~ toUpperCase(e) ~ (right ? "R" : "L");
+                    const flip = right ? vector(-1, 1, 1) : vector(1, 1, 1);
+                    var bodies = [];
+                    var done = [];
+                    var j = 0;
+                    for (var pair in g.pairs)
+                    {
+                        for (var k = 0; k < count; k += 1)
+                        {
+                            var a = posePoint(v, n.unit, e ~ pair[0], k);
+                            var b = posePoint(v, n.unit, e ~ pair[1], k);
+                            if (a == undefined || b == undefined || norm(b - a) < 1 * millimeter)
+                                continue;
+                            a = vector(a[0] * flip[0], a[1], a[2]);
+                            b = vector(b[0] * flip[0], b[1], b[2]);
+                            // skip a pose that puts this bar where an earlier pose already did (arms don't steer)
+                            var seen = false;
+                            for (var d in done)
+                                if (norm(d[0] - a) < 0.5 * millimeter && norm(d[1] - b) < 0.5 * millimeter)
+                                    seen = true;
+                            if (seen)
+                                continue;
+                            done = append(done, [a, b]);
+                            const cid = id + ("bar" ~ tag ~ "n" ~ j);
+                            fCylinder(context, cid, { "bottomCenter" : a, "topCenter" : b, "radius" : r });
+                            bodies = append(bodies, qCreatedBy(cid, EntityType.BODY));
+                            for (var q in [a, b])
+                            {
+                                const sid = id + ("ball" ~ tag ~ "n" ~ j ~ "_" ~ size(bodies));
+                                fSphere(context, sid, { "center" : q, "radius" : r });
+                                bodies = append(bodies, qCreatedBy(sid, EntityType.BODY));
+                            }
+                            j += 1;
+                        }
+                    }
+                    if (size(bodies) == 0)
+                        continue;
+                    if (size(bodies) > 1)
+                        opBoolean(context, id + ("join" ~ tag), { "tools" : qUnion(bodies), "operationType" : BooleanOperationType.UNION });
+                    setProperty(context, { "entities" : qUnion(bodies), "propertyType" : PropertyType.NAME, "value" : "ENV-" ~ tag });
+                    made += 1;
+                }
+            }
+        }
+        if (made == 0)
+            throw regenError("No moving-point data: pick a CSV downloaded from Hardpoint (File > Onshape link) that has fp_n and fuo_0_x ...");
+    });

@@ -73,3 +73,20 @@ describe('bump steer preset', () => {
     }, 60000);
   }
 });
+
+describe('bump steer with a target', () => {
+  it('aims the toe curve at a straight line through static instead of flat', async () => {
+    const f = load('Lefthander 2002');
+    const travel = 2;
+    const target = 0.15; // deg toe-in at full bump, -0.15 at full droop
+    const c = compileProblem(f, bumpSteerProblem(f, { travel, targetToeAtBump: target }));
+    const r = await optimize(c, new CpuEvaluator(c), { seed: 1, sensitivityStep: 0 });
+    const after = bumpSteerCurve(applyDesign(f, c, r.best.x), { travel });
+    const miss = (s: 'L' | 'R') => Math.max(...after.toe[s].map((t, i) => Math.abs(t - (target * after.travel[i]) / travel)));
+    const atBump = after.toe.R[after.toe.R.length - 1];
+    expect(atBump).toBeGreaterThan(0.1);
+    // within the 1 in move range the left corner of this asymmetric car gets within ~0.03 deg
+    expect(miss('R')).toBeLessThan(0.05);
+    expect(miss('L')).toBeLessThan(0.05);
+  }, 60000);
+});

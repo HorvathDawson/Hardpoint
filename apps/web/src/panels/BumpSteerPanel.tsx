@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  TIE_ROD_VARIABLES, TIE_ROD_VARIABLE_LABELS, bumpSteerJob, displayUnitLabel, bumpSteerSupport, bumpSteerView, candidateFile, defaultBumpSteerSetup,
+  formatFixed, TIE_ROD_VARIABLES, TIE_ROD_VARIABLE_LABELS, bumpSteerJob, displayUnitLabel, bumpSteerSupport, bumpSteerView, candidateFile, defaultBumpSteerSetup,
   formatInUnits, parseInUnits, tieRodMoves, type BumpSteerSetup, type CompiledProblem, type TieRodVariable,
 } from '@sa/core';
 import { useStore } from '../app/store';
@@ -24,6 +24,7 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
   const [setup, setSetup] = useState<BumpSteerSetup | null>(() => (f ? defaultBumpSteerSetup(f) : null));
   const [travelText, setTravelText] = useState<string | null>(null);
   const [rangeText, setRangeText] = useState<string | null>(null);
+  const [targetText, setTargetText] = useState<string | null>(null);
   const [compiled, setCompiled] = useState<CompiledProblem | null>(null);
   const [base, setBase] = useState<typeof f>(null);
   const w = useOptimizerWorker();
@@ -33,7 +34,7 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
   const candidate = useMemo(() => (w.smart && compiled && base ? candidateFile(base, compiled, w.smart.best.x) : null), [w.smart, compiled, base]);
   // the candidate belongs to the file it was optimised from
   const live = candidate && base === f ? candidate : null;
-  const view = useMemo(() => (f && setup && support.ok ? bumpSteerView(f, live, setup.travel, uc, state.prefs) : null), [f, live, setup, uc, state.prefs, support.ok]);
+  const view = useMemo(() => (f && setup && support.ok ? bumpSteerView(f, live, setup.travel, uc, state.prefs, setup.target ?? 0) : null), [f, live, setup, uc, state.prefs, support.ok]);
   const moves = useMemo(() => (f && live ? tieRodMoves(f, live, uc) : []), [f, live, uc]);
   const ownPreview = useRef(false);
   useEffect(() => {
@@ -79,7 +80,9 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
       const job = bumpSteerJob(f, setup, state.prefs);
       setCompiled(job.compiled);
       setBase(f);
-      w.start({ type: 'smart', compiled: job.compiled, options: job.options, prefer: 'auto' });
+      // a bump-steer job is a few thousand tiny solves: the CPU finishes in well under a second, and
+      // skipping WebGPU avoids its start-up cost and the GPU drivers that stall on it
+      w.start({ type: 'smart', compiled: job.compiled, options: job.options, prefer: 'cpu' });
     } catch (e) {
       dispatch({ type: 'notice', kind: 'error', text: e instanceof Error ? e.message : String(e) });
     }
@@ -93,12 +96,15 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
       </div>
       <div className="panel-pad">
         <div className="explain">
-          The curve shows how much each front wheel toes in (+) or out (−) over the wheel travel. Flat is best. <b>Optimise</b> moves the
+          The curve shows how much each front wheel toes in (+) or out (−) over the wheel travel. Flat is best, unless you set a target under Optimise. <b>Optimise</b> moves the
           tie-rod ends (rack end and spindle end) to flatten it, using the optimizer in the background.
         </div>
         <div className="bump-chart">
           <LineChart
-            series={view.series.map((s) => ({ ...s, color: s.side === 'L' ? 0 : 1, dashed: s.phase === 'before' && !!live, faded: s.phase === 'before' && !!live }))}
+            series={[
+              ...view.series.map((s) => ({ ...s, color: s.side === 'L' ? 0 : 1, dashed: s.phase === 'before' && !!live, faded: s.phase === 'before' && !!live })),
+              ...(view.targetLine ? [{ ...view.targetLine, color: 2, dashed: true }] : []),
+            ]}
             xLabel={view.xLabel}
             yLabel={view.yLabel}
             marks={[{ id: 'static', label: 'static', x: 0 }]}
@@ -135,6 +141,22 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
         <div className="inline-form wrap">
           {lengthField('Travel ±', setup.travel, travelText, setTravelText, (v) => setSetup({ ...setup, travel: v }))}
           {lengthField('Max move', setup.range, rangeText, setRangeText, (v) => setSetup({ ...setup, range: v }))}
+          <label className="mini-field" title="Toe-in change you want at full bump (+ toe-in, − toe-out); droop gets the opposite. 0 = no bump steer.">
+            <span className="muted small">Aim for</span>
+            <input
+              className={`input num${Number.isFinite(Number(targetText ?? '')) ? '' : ' bad'}`}
+              name="bump-target"
+              aria-label="Target toe-in change at full bump, degrees"
+              value={targetText ?? formatFixed(setup.target ?? 0, 2)}
+              onChange={(e) => {
+                setTargetText(e.target.value);
+                const v = Number(e.target.value);
+                if (e.target.value.trim() !== '' && Number.isFinite(v)) setSetup({ ...setup, target: v });
+              }}
+              onBlur={() => setTargetText(null)}
+            />
+            <span className="muted small">° toe-in at full bump</span>
+          </label>
           <label className="mini-field">
             <span className="muted small">Sides</span>
             <select className="select" value={setup.symmetric} onChange={(e) => setSetup({ ...setup, symmetric: e.target.value as BumpSteerSetup['symmetric'] })}>

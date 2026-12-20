@@ -84,6 +84,7 @@ export interface MotionPreset {
 export const MOTION_PRESETS: readonly MotionPreset[] = [
   { id: 'bump', label: 'Pure bump', description: 'Front dive and rear squat together (heave).', channels: { dive: { enabled: true, min: -2, max: 2, period: 2 }, squat: { enabled: true, min: -2, max: 2, period: 2 } } },
   { id: 'roll', label: 'Pure roll', description: 'Body roll only.', channels: { roll: { enabled: true, min: -3, max: 3, period: 2.5 } } },
+  { id: 'steer', label: 'Steer', description: 'Rack travel left to right and back.', channels: { steer: { enabled: true, min: -2, max: 2, period: 3 } } },
   {
     id: 'brakeIntoCorner',
     label: 'Brake into corner',
@@ -158,6 +159,14 @@ export const enabledChannels = (p: MotionProgram): MotionChannel[] => CHANNEL_KE
 /** Length of one full program cycle: the longest enabled period (0 when nothing is enabled). */
 export function programCycle(p: MotionProgram): number {
   return Math.max(0, ...enabledChannels(p).map((c) => c.period));
+}
+
+/** The program with every channel's range scaled by `amount` (1 = as set; the sliders still clamp). */
+export function scaleProgram(p: MotionProgram, amount: number): MotionProgram {
+  if (amount === 1 || !Number.isFinite(amount)) return p;
+  const channels = { ...p.channels };
+  for (const k of CHANNEL_KEYS) channels[k] = { ...channels[k], min: channels[k].min * amount, max: channels[k].max * amount };
+  return { ...p, channels };
 }
 
 /** Slider values of the enabled channels at playback time `t` (seconds). */

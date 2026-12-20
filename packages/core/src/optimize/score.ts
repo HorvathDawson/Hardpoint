@@ -234,6 +234,19 @@ export function scoreInto(
     }
     return Math.sqrt(ss / n);
   };
+  /** RMS over the heave states of (toe-in change - (c1 · Dive + c2 · Dive²)); c1 = c2 = 0 is plain bump steer */
+  const bumpSteerRms = (k: number, c1: number, c2: number) => {
+    const n = heave.length - 1;
+    if (n <= 0) return 0;
+    const t0 = v(0, k, R_TOE_INT);
+    let ss = 0;
+    for (let j = 1; j <= n; j++) {
+      const d = dives[j];
+      const e = -(v(heave[j], k, R_TOE_INT) - t0) - (c1 * d + c2 * d ** 2);
+      ss += e * e;
+    }
+    return Math.sqrt(ss / n);
+  };
   /** RMS of a[idx[j]] - a[0] over j >= 1 */
   const migration = (a: Float64Array, idx: Int32Array) => {
     const n = idx.length - 1;
@@ -252,16 +265,7 @@ export function scoreInto(
       case MK_CAMBER_ROLL: value = slopeOf(true, k, R_CAMBER, 1); break;
       case MK_CAMBER_CURVE: value = camberCurveRms(k, 0, 0); break;
       case MK_CASTER_GAIN: value = slopeOf(false, k, R_CASTER, 1); break;
-      case MK_BUMP_STEER: {
-        const n = heave.length - 1;
-        if (n > 0) {
-          const t0 = v(0, k, R_TOE_INT);
-          let ss = 0;
-          for (let j = 1; j <= n; j++) { const e = -(v(heave[j], k, R_TOE_INT) - t0); ss += e * e; }
-          value = Math.sqrt(ss / n);
-        }
-        break;
-      }
+      case MK_BUMP_STEER: value = bumpSteerRms(k, 0, 0); break;
       case MK_TOE_GAIN: value = slopeOf(false, k, R_TOE_INT, -1); break;
       case MK_RC_HEIGHT: value = rcH[0]; break;
       case MK_RC_HEIGHT_MIG: value = migration(rcH, heave); break;
@@ -290,7 +294,10 @@ export function scoreInto(
     let ss = 0;
     for (let t = p.objTerms[oi]; t > 0; t--, r++) {
       const mi = p.termMetric[r];
-      const value = p.kind[mi] === MK_CAMBER_CURVE ? camberCurveRms(p.side[mi], p.termC1[r], p.termC2[r]) : metrics[mi];
+      const curved = p.termC1[r] !== 0 || p.termC2[r] !== 0;
+      const value = p.kind[mi] === MK_CAMBER_CURVE ? camberCurveRms(p.side[mi], p.termC1[r], p.termC2[r])
+        : p.kind[mi] === MK_BUMP_STEER && curved ? bumpSteerRms(p.side[mi], p.termC1[r], p.termC2[r])
+        : metrics[mi];
       const res = (p.termWeight[r] * (value - p.termTarget[r])) / p.termScale[r];
       residuals[r] = res;
       ss += res * res;
