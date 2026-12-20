@@ -1,5 +1,5 @@
 /**
- * Ball Joint Location (Ball_Joint.clc): locate the ball centre of a ball joint from a point measured on its stud.
+ * Ball Joint Location: locate the ball centre of a ball joint from a point measured on its stud.
  *
  * Geometry. Along the stud axis the features lie in this order:
  *
@@ -169,7 +169,6 @@ export const ballJointCalc: CalculatorDef = {
     'Ball centre = measured point + s * u, s from the stud-feature order (tip, taper, centre, flange, grease fitting) ' +
     'and u the unit stud axis from the projected front/side angles: u ~ (tan F, 1, tan S). Catalog types fix the ' +
     'specified length (3.5/3.27/3.15/3.5/3.02/2.72/3.7 in, from the stud tip). "Angles to Use" does not enter the ' +
-    'geometry. The original offset the centre by d cos(theta) sin F (and sin S) instead of tan, a small-angle ' +
-    'approximation (issue ball-joint-sin-tan): up to 0.23 in at 30 deg on a 3.5 in stud; this uses tan. A negative ' +
-    'distance (inconsistent inputs) now omits the location instead of computing it. No unit conversion.',
+    'geometry. Projected angles need tan, not sin: the small-angle sin form is off by up to 0.23 in at 30 deg on a ' +
+    '3.5 in stud. A negative distance (inconsistent inputs) omits the location instead of computing it. No unit conversion.',
 };

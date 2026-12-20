@@ -41,7 +41,7 @@ export interface StrutTopMove {
 export type AdjustMove = ArmPivotMove | StrutTopMove;
 
 export interface AdjustSolveOpts {
-  /** Prefs[31] = 1: no ground correction / chassis settle. Default false. On the engine: the body is held at
+  /** No ground correction / chassis settle. Default false. On the engine: the body is held at
    *  static (no spring settle). */
   noGroundCorrection?: boolean;
 }
@@ -181,7 +181,7 @@ export function solveJacking(f: SuspensionFile, move: JackingMove): JackingSolut
 }
 
 export interface WriteBackOpts {
-  /** Prefs[21] > 0: also write toe as a length (row 43) on the car's own tire (geometry/wheel.ts toeLength). */
+  /** Also write toe as a length (row 43) on the car's own tire (geometry/wheel.ts toeLength). */
   toeInInches?: boolean;
   /** Unused (toe is always measured on the car's own tire); kept for callers. */
   prefs?: CalcPrefs;

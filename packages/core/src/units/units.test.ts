@@ -98,7 +98,7 @@ describe('display / entry', () => {
     expect(toDisplayUnits(1, 'length', { ...mm, native: 'ft' })).toBeCloseTo(304.8, 9);
   });
 
-  it('decimals: original decimals in native units, unit defaults otherwise, prefs override', () => {
+  it('decimals: file decimals in native units, unit defaults otherwise, prefs override', () => {
     expect(displayDecimals('length', native, ROW_DECIMALS.track)).toBe(2);
     expect(displayDecimals('length', mm, ROW_DECIMALS.track)).toBe(1);
     expect(displayDecimals('length', { ...mm, prefs: { preset: 'metric-mm', decimals: { length: 0 } } }, 2)).toBe(0);
@@ -127,7 +127,7 @@ describe('display / entry', () => {
 });
 
 describe('catalog', () => {
-  // every rowtitles family the original can open
+  // every row layout a .sa can select
   const families: { code: number; end: End; loc: number }[] = [];
   for (const end of ['front', 'rear'] as End[]) for (let code = 0; code <= 17; code++) for (let loc = 0; loc <= 5; loc++) families.push({ code, end, loc });
 
@@ -192,7 +192,7 @@ describe('catalog', () => {
     expect(rearValueQuantity('camber_L')).toBe(REAR_VALUE_QUANTITIES.camber);
   });
 
-  it('series quantities: one kind per id, consistent with the original captions', () => {
+  it('series quantities: one kind per id, consistent with the captions', () => {
     expect(SERIES_QUANTITY_KINDS.length).toBe(ALL_QUANTITY_COUNT);
     for (let i = 0; i < ALL_QUANTITY_COUNT; i++) {
       const name = quantityName(i);

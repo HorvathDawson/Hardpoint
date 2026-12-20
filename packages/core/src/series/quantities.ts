@@ -1,5 +1,5 @@
 /**
- * The Graphs / Reports quantities: the list the user picks from (the original's 33, same ids and captions, then
+ * The Graphs / Reports quantities: the list the user picks from (the 33 classic quantities, then
  * the engine-only ones) and one sweep step's per-side value table.
  *
  * Every value is a function of the step's own pose (Dive or rear Squat, Roll, Steer), read from the engine's main
@@ -23,12 +23,12 @@ import {
   ballJointAngles, bindExcess, installedBallJointAngles, maxBallJointChange, type JointPoints,
 } from '../geometry/ballJoint';
 
-/** Number of quantities in the original's list (ids 0..32). */
+/** Number of classic quantities (ids 0..32). */
 export const QUANTITY_COUNT = 33;
 
 /**
- * Engine-only quantities, appended after the original's 33 (ids 33..): outputs the engine computes that the
- * original's Graphs / Reports list never had.
+ * Engine-only quantities, appended after the classic 33 (ids 33..): outputs only the
+ * engine computes.
  */
 export const ENGINE_QUANTITIES = [
   { id: 33, key: 'antiDiveVirtualWork', caption: 'AntiDive VW ', end: 'front' },
@@ -39,10 +39,10 @@ export const ENGINE_QUANTITIES = [
   { id: 38, key: 'toeInChange', caption: 'Toe Change', end: 'rear', length: true },
 ] as const satisfies readonly { id: number; key: string; caption: string; end: End; length?: boolean }[];
 
-/** Ids 0..ALL_QUANTITY_COUNT-1: the original's 33 plus the engine-only ones. */
+/** Ids 0..ALL_QUANTITY_COUNT-1: the classic 33 plus the engine-only ones. */
 export const ALL_QUANTITY_COUNT = QUANTITY_COUNT + ENGINE_QUANTITIES.length;
 
-/** True for an engine-only quantity (not in the original's list). */
+/** True for an engine-only quantity (not one of the classic 33). */
 export const isEngineQuantity = (q: number): boolean => q >= QUANTITY_COUNT && q < ALL_QUANTITY_COUNT;
 
 export interface QuantityNameOptions {
@@ -51,7 +51,7 @@ export interface QuantityNameOptions {
   toeOut?: boolean;
 }
 
-/** Caption of quantity `q` (the original's list text, trailing blank included). */
+/** Caption of quantity `q` (trailing blank included). */
 export function quantityName(q: number, o: QuantityNameOptions = {}): string {
   const u = o.metric ? ',cm ' : ',in ';
   const f = o.metric ? ',Kg ' : ',lb ';

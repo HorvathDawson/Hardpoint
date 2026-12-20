@@ -2,7 +2,7 @@
  * Per-axis "what does X / Y / Z mean for this row" text, re-phrased for the active measurement
  * datum (datum/datum.ts). The description's `target` ("the center of the ball") is combined with
  * the datum's axis direction and zero, e.g.
- *   original datum: "Y: height of the center of the ball above the ground"
+ *   file datum: "Y: height of the center of the ball above the ground"
  *   jig datum:      "Y: height of the center of the ball above the chassis-table / jig surface"
  *   ISO 8855:       "X: fore-aft position of the center of the ball from the front axle line, + toward the front"
  */

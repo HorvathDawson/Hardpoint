@@ -1,5 +1,5 @@
 /**
- * Adjust Strut (StrutTop.clc): move the top mount of a McPherson strut and report the resulting camber and caster.
+ * Adjust Strut: move the top mount of a McPherson strut and report the resulting camber and caster.
  *
  * Moving the strut top by (dx, dz) (X out from the centreline, Z rearward; "In" and "Forward" are negative) swings the
  * strut about the lower ball joint, which stays put. A point on the strut at height y therefore moves in proportion to
@@ -94,7 +94,7 @@ export function createStrutTopCalc(solver?: StrutTopSolver): CalculatorDef {
   const amt = { max: 5, min: 0, maxMetric: 5, minMetric: 0 };
   const ctx = (key: string, what: string) => ({
     key,
-    label: `${what} (context: loaded McPherson suspension; not in .clc)`,
+    label: `${what} (context: loaded McPherson suspension)`,
     kind: 'number' as const,
   });
   return {
@@ -108,7 +108,7 @@ export function createStrutTopCalc(solver?: StrutTopSolver): CalculatorDef {
       { key: 'amountFwdBack', label: 'This Amount', kind: 'number', ...amt },
       {
         key: 'ctxSide',
-        label: 'Side (context: main-screen side; not in .clc)',
+        label: 'Side (context: main-screen side)',
         kind: 'choice',
         options: ADJSTRUT_SIDE_OPTIONS,
         default: 'Left',

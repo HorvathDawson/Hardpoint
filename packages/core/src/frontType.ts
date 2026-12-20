@@ -1,5 +1,5 @@
 /**
- * Suspension type of the front (or rear) end, as the original program derives it.
+ * Suspension type of the front (or rear) end, as derived from the file's type specs.
  *
  * The type is vehicle-spec item 16 of the end, header[30 + 16 + end*30], read as a number and converted to
  * an integer with banker's rounding (round half to even). The vehicle section starts at header index 30 and

@@ -2,7 +2,7 @@
  * Schema migrations: `MIGRATIONS[n]` turns a schema-n document into a schema-(n+1) one. Reading
  * applies them in order up to SCHEMA_VERSION. Additive changes (new optional fields) need no
  * migration: older readers keep unknown fields and newer readers treat missing ones as absent.
- *  - 1 -> 2: the original's records leave `legacy.header`: header 0..3 -> `savedResults`, 12 ->
+ *  - 1 -> 2: the .sa records leave `legacy.header`: header 0..3 -> `savedResults`, 12 ->
  *    `vehicle.picturePath`, 13 -> `calculatorMemory` (verbatim text), 243..250 -> `rear.bracketHoles`
  *    (structured; a record that would not rebuild byte for byte stays in legacy).
  */

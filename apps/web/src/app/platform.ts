@@ -49,7 +49,7 @@ export async function readFileText(f: Blob, name = (f as File).name ?? ''): Prom
   return new TextDecoder(FILE_ENCODING[format]).decode(bytes);
 }
 
-/** Encode text for a file name: UTF-8 for .susp, else 8-bit (latin1) like the original. */
+/** Encode text for a file name: UTF-8 for .susp, else 8-bit (latin1), the .sa encoding. */
 const bytesOf = (text: string, fileName = ''): Uint8Array<ArrayBuffer> => {
   if (isNativeName(fileName)) return new TextEncoder().encode(text) as Uint8Array<ArrayBuffer>;
   const b = new Uint8Array(text.length);

@@ -1,4 +1,4 @@
-/** Native `.susp` document format (UTF-8 JSON) and the original `.sa` round trip. Spec: docs/FILE-FORMAT.md. */
+/** Native `.susp` document format (UTF-8 JSON) and the `.sa` round trip. Spec: docs/FILE-FORMAT.md. */
 export * from './types';
 export {
   canonicalText, stringifyPretty, pointer as jsonPointer,

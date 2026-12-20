@@ -1,6 +1,6 @@
 /**
  * Reading and writing documents in either format: the native `.susp` (UTF-8 JSON) and the
- * original `.sa` (latin1 text). Hosts decode bytes with `FILE_ENCODING[detectFormat(...)]`.
+ * `.sa` (latin1 text). Hosts decode bytes with `FILE_ENCODING[detectFormat(...)]`.
  */
 import { parseSuspensionFile, serializeSuspensionFile, type SuspensionFile } from '../saFile';
 import { migrate, type MigrateOptions } from './migrate';
@@ -106,7 +106,7 @@ export interface SaExport {
 }
 
 /**
- * Original `.sa` text of a file. `layout: '2.4B'` is the original program's Save (always the
+ * `.sa` text of a file. `layout: '2.4B'` is the standard Save (always the
  * 2.4B layout); `'source'` rewrites the layout the file was loaded from, byte for byte when
  * nothing was edited. Characters outside latin1 become "?".
  */

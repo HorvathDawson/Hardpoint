@@ -271,7 +271,7 @@ describe('optimizer setup', () => {
     );
     expect(events.at(-1)?.type).toBe('error');
   });
-  it('classic job returns the original message and apply rows', async () => {
+  it('classic job returns the message and apply rows', async () => {
     const events: OptimizerEvent[] = [];
     const settings = { ...defaultClassicSettings(false), maxLeft: 0.25, maxRight: 0.25, maxUp: 0.25, maxDown: 0.25 };
     await runOptimizerJob({ type: 'classic', file: f, settings, prefs: DEFAULT_PREFS }, {

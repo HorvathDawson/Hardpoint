@@ -1,7 +1,7 @@
 /**
  * Structured header records of the native format (schema 2): the rear link bracket holes.
  *
- * The original stores each link end's bracket as one " ~ "-joined header string (saFile.ts `bracketHoles`):
+ * The .sa stores each link end's bracket as one " ~ "-joined header string (saFile.ts `bracketHoles`):
  * Str$(holes - 1), Str$(selected hole), 15 fore-aft (Z) slots,
  * 15 height (Y) slots and two more items (empty in every bundled example): 34 items, each followed by " ~ ". Header index 250 - 2k + 1 + e for link k = 1..4 (grid rows 3, 4, 7, 8)
  * and e = 1 for side 1 (R), 0 for side 2 (L): lines 245..252.
@@ -19,9 +19,9 @@ import type { Num } from './types';
 export const BRACKET_LINKS = ['upperLinkFrame', 'upperLinkAxle', 'lowerLinkFrame', 'lowerLinkAxle'] as const;
 export type BracketLink = (typeof BRACKET_LINKS)[number];
 
-/** Holes per record (the original's fixed slot count). */
+/** Holes per record (fixed slot count). */
 export const BRACKET_SLOTS = 15;
-/** Items per record as the original writes it: 2 + 15 + 15 + 2 spare. */
+/** Items per record as the .sa writes it: 2 + 15 + 15 + 2 spare. */
 const BRACKET_ITEMS = 2 + 2 * BRACKET_SLOTS + 2;
 
 export interface NativeBracket {

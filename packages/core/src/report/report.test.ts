@@ -30,7 +30,7 @@ describe('mainScreenReport', () => {
     expect(rows).toEqual([...rows].sort((a, b) => (a ?? 0) - (b ?? 0)));
     expect(fs.rows.find((x) => x.row === 54)!.values!.left).toBe(vehicle.static!.front.rollStiffness.toFixed(1));
   });
-  it('vehicle rows carry the original row titles (engine values)', () => {
+  it('vehicle rows carry the row titles (engine values)', () => {
     const vs = r.sections[2];
     expect(vs.rows.slice(0, 7).map((x) => x.title)).toEqual([64, 65, 66, 67, 68, 69, 70].map((k) => MAIN_ROW_TITLES[k]));
     expect(vs.rows[1].values!.right).toBe(vehicle.lltd!.front.toFixed(2));

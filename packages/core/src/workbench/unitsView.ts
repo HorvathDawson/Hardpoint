@@ -38,7 +38,7 @@ export function unitChipText(prefs: UnitPrefs, metric: boolean): string {
   return `${name} · ${u.length}, ${u.angle}, ${u.springRate}`;
 }
 
-/** Unit label (as the original / core models print it) -> quantity kind, for re-expressing text. */
+/** Unit label (as the core models print it) -> quantity kind, for re-expressing text. */
 const LABEL_KIND: Record<string, QuantityKind> = {
   in: 'length', inches: 'length', '"': 'length', cm: 'length', ft: 'length', m: 'length',
   deg: 'angle', '°': 'angle', 'deg/g': 'angle',

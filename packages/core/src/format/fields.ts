@@ -1,8 +1,7 @@
 /**
- * Semantic map between the original's storage (header strings, 88-row grid) and named fields of
- * the native format. Names come from the original's own captions: vehicle specs from
- * Support_Text_Files/Text/HELP2.TXT (frmHead `SpecName`), grid rows from rowtitles*X.txt
- * (saFile ROW_TITLES). Anything not listed here is kept verbatim in the `legacy` block.
+ * Semantic map between the .sa storage (header strings, 88-row grid) and named fields of
+ * the native format. Vehicle specs are named after their captions, grid rows by the frozen
+ * HARDPOINT_IDS table. Anything not listed here is kept verbatim in the `legacy` block.
  */
 import { rowNames, SUSPENSION_TYPE_NAMES, type End, type Side } from '../saFile';
 import { cleanTitle } from '../session/rows';
@@ -17,7 +16,7 @@ export interface HeaderField {
   /** JSON path of the field in the native document. */
   path: readonly string[];
   kind: FieldKind;
-  /** The original's caption (HELP2.TXT, trimmed, unit suffix dropped). */
+  /** Caption of the field (trimmed, unit suffix dropped). */
   label: string;
   /** Unit kind of a number field ('none' for plain numbers / percentages). */
   quantity?: QuantityKind;
@@ -25,38 +24,38 @@ export interface HeaderField {
 
 /** Vehicle-level specs (front block of the vehicle section, header 30 + n). */
 const VEHICLE_FIELDS: readonly HeaderField[] = [
-  { index: 30, path: ['vehicle', 'cgHeight'], kind: 'number', label: 'Height of C.G.', quantity: 'length' },
-  { index: 31, path: ['vehicle', 'frontBrakingPct'], kind: 'number', label: '% Front Braking', quantity: 'percent' },
+  { index: 30, path: ['vehicle', 'cgHeight'], kind: 'number', label: 'CG height', quantity: 'length' },
+  { index: 31, path: ['vehicle', 'frontBrakingPct'], kind: 'number', label: 'Front brake share, %', quantity: 'percent' },
   { index: 32, path: ['vehicle', 'wheelbase'], kind: 'number', label: 'Wheelbase', quantity: 'length' },
-  { index: 38, path: ['vehicle', 'chassis'], kind: 'text', label: 'Chassis #' },
+  { index: 38, path: ['vehicle', 'chassis'], kind: 'text', label: 'Chassis number' },
   { index: 39, path: ['vehicle', 'customer'], kind: 'text', label: 'Customer' },
-  { index: 52, path: ['vehicle', 'frontDriveTractionPct'], kind: 'number', label: '% Front Drive Traction', quantity: 'percent' },
-  { index: 57, path: ['vehicle', 'analyzedEnds'], kind: 'code', label: 'Suspension to Analyze' },
-  { index: 58, path: ['vehicle', 'cornerWeights', 'LF'], kind: 'number', label: 'Left Front', quantity: 'mass' },
-  { index: 59, path: ['vehicle', 'cornerWeights', 'RF'], kind: 'number', label: 'Right Front', quantity: 'mass' },
-  { index: 60, path: ['vehicle', 'cornerWeights', 'LR'], kind: 'number', label: 'Left Rear', quantity: 'mass' },
-  { index: 61, path: ['vehicle', 'cornerWeights', 'RR'], kind: 'number', label: 'Right Rear', quantity: 'mass' },
+  { index: 52, path: ['vehicle', 'frontDriveTractionPct'], kind: 'number', label: 'Front drive share, %', quantity: 'percent' },
+  { index: 57, path: ['vehicle', 'analyzedEnds'], kind: 'code', label: 'Ends analysed' },
+  { index: 58, path: ['vehicle', 'cornerWeights', 'LF'], kind: 'number', label: 'Left front weight', quantity: 'mass' },
+  { index: 59, path: ['vehicle', 'cornerWeights', 'RF'], kind: 'number', label: 'Right front weight', quantity: 'mass' },
+  { index: 60, path: ['vehicle', 'cornerWeights', 'LR'], kind: 'number', label: 'Left rear weight', quantity: 'mass' },
+  { index: 61, path: ['vehicle', 'cornerWeights', 'RR'], kind: 'number', label: 'Right rear weight', quantity: 'mass' },
 ];
 
 /** Per-end specs: spec item n (front header 30 + n, rear header 60 + n). */
 const END_SPECS: readonly { n: number; id: string; kind: FieldKind; label: string; quantity?: QuantityKind }[] = [
   { n: 3, id: 'steering', kind: 'code', label: 'Steering' },
   { n: 4, id: 'springs', kind: 'code', label: 'Springs' },
-  { n: 5, id: 'rollBar', kind: 'code', label: 'Roll Bar' },
-  { n: 6, id: 'rollBarRate', kind: 'number', label: 'Roll Bar Rate', quantity: 'springRate' },
-  { n: 7, id: 'bumpSpring', kind: 'code', label: 'Include Bump Spring' },
-  { n: 10, id: 'travelSensor', kind: 'code', label: 'Susp. Travel Sensor' },
-  { n: 11, id: 'steerSensor', kind: 'code', label: 'Steer Sensor' },
-  { n: 12, id: 'rideHeightLeftFromCenterline', kind: 'number', label: 'Lt Side, From Centerline', quantity: 'length' },
-  { n: 13, id: 'rideHeightLeftFromWheelCenter', kind: 'number', label: 'Lt Side, Behind (front) / Ahead of (rear) Wheel Center', quantity: 'length' },
-  { n: 14, id: 'rideHeightRightFromCenterline', kind: 'number', label: 'Rt Side, From Centerline', quantity: 'length' },
-  { n: 15, id: 'rideHeightRightFromWheelCenter', kind: 'number', label: 'Rt Side, Behind (front) / Ahead of (rear) Wheel Center', quantity: 'length' },
-  { n: 17, id: 'frontOrRear', kind: 'code', label: 'Front or Rear' },
-  { n: 18, id: 'lateralLocator', kind: 'code', label: 'Lateral Locating Linkage' },
-  { n: 19, id: 'driveshaftUJoints', kind: 'code', label: 'Include Driveshaft U Joints' },
-  { n: 20, id: 'springsAttachTo', kind: 'code', label: 'Springs Attach To' },
-  { n: 21, id: 'inboardBrakes', kind: 'code', label: 'Inboard Brakes' },
-  { n: 23, id: 'unsprungWeight', kind: 'number', label: 'Unsprung Weight', quantity: 'mass' },
+  { n: 5, id: 'rollBar', kind: 'code', label: 'Roll bar' },
+  { n: 6, id: 'rollBarRate', kind: 'number', label: 'Roll bar rate', quantity: 'springRate' },
+  { n: 7, id: 'bumpSpring', kind: 'code', label: 'Bump spring fitted' },
+  { n: 10, id: 'travelSensor', kind: 'code', label: 'Travel sensor' },
+  { n: 11, id: 'steerSensor', kind: 'code', label: 'Steering sensor' },
+  { n: 12, id: 'rideHeightLeftFromCenterline', kind: 'number', label: 'Left ride-height point, from centerline', quantity: 'length' },
+  { n: 13, id: 'rideHeightLeftFromWheelCenter', kind: 'number', label: 'Left ride-height point, from wheel center (toward the car middle)', quantity: 'length' },
+  { n: 14, id: 'rideHeightRightFromCenterline', kind: 'number', label: 'Right ride-height point, from centerline', quantity: 'length' },
+  { n: 15, id: 'rideHeightRightFromWheelCenter', kind: 'number', label: 'Right ride-height point, from wheel center (toward the car middle)', quantity: 'length' },
+  { n: 17, id: 'frontOrRear', kind: 'code', label: 'Front or rear' },
+  { n: 18, id: 'lateralLocator', kind: 'code', label: 'Lateral locator' },
+  { n: 19, id: 'driveshaftUJoints', kind: 'code', label: 'Driveshaft U-joints' },
+  { n: 20, id: 'springsAttachTo', kind: 'code', label: 'Springs act on' },
+  { n: 21, id: 'inboardBrakes', kind: 'code', label: 'Inboard brakes' },
+  { n: 23, id: 'unsprungWeight', kind: 'number', label: 'Unsprung weight', quantity: 'mass' },
 ];
 
 /** Spec item of the suspension type code (Cmb2-16). */
@@ -67,14 +66,14 @@ export const END_BASE: Record<End, number> = { front: 30, rear: 60 };
 function endFields(end: End): HeaderField[] {
   const base = END_BASE[end];
   return [
-    { index: base + TYPE_SPEC, path: [end, 'type', 'code'], kind: 'code', label: 'Suspension Type' },
+    { index: base + TYPE_SPEC, path: [end, 'type', 'code'], kind: 'code', label: 'Suspension type' },
     ...END_SPECS.map((s) => ({ index: base + s.n, path: [end, 'specs', s.id], kind: s.kind, label: s.label, quantity: s.quantity })),
   ];
 }
 
-/** Header strings the original program owns, named as verbatim text (schema 2): the main screen's results as it last
+/** Header strings the .sa format keeps, named as verbatim text (schema 2): the main screen's results as it last
  *  saved them (lines 2..5; recomputed by the app, kept for the record and for .sa export), the picture path and the
- *  calculators' input memory (frmCalcData Command11_Click, " ~ "-joined). */
+ *  calculators' input memory (" ~ "-joined). */
 export const RECORD_FIELDS: readonly HeaderField[] = [
   { index: 0, path: ['savedResults', 'rollCenterHeight'], kind: 'text', label: 'Roll center height, as last saved' },
   { index: 1, path: ['savedResults', 'rollCenterLateral'], kind: 'text', label: 'Roll center lateral, as last saved' },
@@ -91,12 +90,12 @@ export const END_SPEC_IDS: readonly string[] = END_SPECS.map((s) => s.id);
 
 /** Scalar setup rows: the value is the first column of each side (X-layout rows, all types). */
 export const SETUP_ROWS: readonly { row: number; id: string; label: string; quantity: QuantityKind }[] = [
-  { row: 33, id: 'springRate', label: 'Spring Rate', quantity: 'springRate' },
+  { row: 33, id: 'springRate', label: 'Spring rate', quantity: 'springRate' },
   { row: 36, id: 'track', label: 'Track', quantity: 'length' },
-  { row: 37, id: 'tireCircumference', label: 'Tire Circumference', quantity: 'length' },
-  { row: 38, id: 'treadWidth', label: 'Tread Width', quantity: 'length' },
+  { row: 37, id: 'tireCircumference', label: 'Tire circumference', quantity: 'length' },
+  { row: 38, id: 'treadWidth', label: 'Tread width', quantity: 'length' },
   { row: 39, id: 'camber', label: 'Camber', quantity: 'angle' },
-  { row: 42, id: 'toeIn', label: 'Toe In', quantity: 'angle' },
+  { row: 42, id: 'toeIn', label: 'Toe-in', quantity: 'angle' },
 ];
 
 /** Grid column of a side's first cell (side 1 = 'R' = columns 0..2). */
@@ -116,7 +115,7 @@ export function titleId(title: string): string {
 export interface HardpointRow {
   row: number;
   id: string;
-  /** The original's row title (unit suffix dropped). */
+  /** The row title (unit suffix dropped). */
   title: string;
 }
 

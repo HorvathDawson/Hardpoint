@@ -78,7 +78,7 @@ export function validateNative(doc: unknown): ValidationResult {
     if (!sys) {
       const show = (u: object) => JSON.stringify(Object.fromEntries(Object.keys(UNIT_SYSTEMS.imperial).map((k) => [k, (u as Obj)[k]])));
       c.err(['units'], `must be the imperial set ${show(UNIT_SYSTEMS.imperial)} or the metric set ${show(UNIT_SYSTEMS.metric)}; found ${show(units)}. ` +
-        'The document stores values in the original program\'s units.');
+        'The document stores values in the .sa units.');
     }
   }
 
@@ -155,7 +155,7 @@ export function validateNative(doc: unknown): ValidationResult {
   if (c.obj(doc, ['source'], true)) {
     if (getAt(doc, ['source', 'format']) !== 'sa') c.err(['source', 'format'], `expected "sa", found ${JSON.stringify(getAt(doc, ['source', 'format']))}`);
     const l1 = getAt(doc, ['source', 'firstLine']);
-    if (typeof l1 !== 'string' || !/^SA-PTI\*(1\.2|2\.4)/.test(l1)) c.err(['source', 'firstLine'], `expected the original's first line ("SA-PTI*1.2", "SA-PTI*2.4" or "SA-PTI*2.4B", optionally + " Metric"), found ${JSON.stringify(l1)}`);
+    if (typeof l1 !== 'string' || !/^SA-PTI\*(1\.2|2\.4)/.test(l1)) c.err(['source', 'firstLine'], `expected a .sa first line ("SA-PTI*1.2", "SA-PTI*2.4" or "SA-PTI*2.4B", optionally + " Metric"), found ${JSON.stringify(l1)}`);
   }
 
   if (c.obj(doc, ['legacy'], true)) validateLegacy(doc, c);
@@ -305,9 +305,11 @@ export function sanitizeWorkspace(ws: unknown, c?: Checker): NativeWorkspace {
     else warn('activeEnd', 'expected "front" or "rear"');
   }
   if (ws.datum !== undefined) {
-    const p = datumProblem(ws.datum);
+    // documents written before the preset was renamed call the file's own frame "original"
+    const d = isObj(ws.datum) && ws.datum.preset === 'original' ? { ...ws.datum, preset: 'file' } : ws.datum;
+    const p = datumProblem(d);
     if (p) warn('datum', p);
-    else out.datum = ws.datum as unknown as Datum;
+    else out.datum = d as unknown as Datum;
   }
   if (ws.motion !== undefined) {
     const m = ws.motion;

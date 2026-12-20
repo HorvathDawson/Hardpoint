@@ -8,8 +8,8 @@ import {
   familyOfTable, measurementAxisText, normalizeTitle, rowTitlesKey, type RowDescription,
 } from './index';
 
-/** Every rowtitles table, parsed from saFile.ts (ROW_TITLES is module-private; TAX / TTX / LEAFJX
- *  are never selected by the original, so rowNames() alone cannot reach them). */
+/** Every row layout table, parsed from saFile.ts (ROW_TITLES is module-private; TAX / TTX / LEAFJX
+ *  are never selected by a type code, so rowNames() alone cannot reach them). */
 function allTables(): Record<string, string[]> {
   const src = readFileSync(join(__dirname, '..', 'saFile.ts'), 'utf8');
   const body = src.slice(src.indexOf('const ROW_TITLES'));
@@ -37,7 +37,7 @@ function checkDescription(d: RowDescription | null, label: string) {
 describe('measurement descriptions', () => {
   const tables = allTables();
 
-  it('parses every rowtitles table', () => {
+  it('parses every row layout table', () => {
     expect(Object.keys(tables).sort()).toEqual(
       ['fourLinkBirdCage', 'fourLinkFront', 'fourLink', 'fiveLink', 'semiTrailing', 'c3', 'irs', 'jacobs', 'leafFront', 'leafJacobs', 'leafWatts', 'leaf', 'torqueArm', 'torqueTube', 'aArm', 'wattsBirdCage', 'watts'].sort(),
     );
@@ -57,7 +57,7 @@ describe('measurement descriptions', () => {
     expect(missing).toEqual([]);
   });
 
-  it('describeRow covers every type code, end and lateral locator the original can select', () => {
+  it('describeRow covers every type code, end and lateral locator a file can select', () => {
     let n = 0;
     for (let code = -1; code <= 17; code++) {
       for (const end of ['front', 'rear'] as End[]) {
@@ -81,7 +81,7 @@ describe('measurement descriptions', () => {
     expect(describeRow('front', 52, 0)!.kind).toBe('output'); // Roll Center Height
     expect(describeRow('front', 11, 0)!.kind).toBe('axis'); // steering swivel axis
     expect(describeRow('front', 1, 0)!.kind).toBe('point');
-    const rh = describeRow('front', 35, 0)!; // blank in the table: the original names it Ride Height
+    const rh = describeRow('front', 35, 0)!; // blank in the table: shown as Ride Height
     expect(rh.title).toBe('Ride Height, in');
     expect(rh.kind).toBe('scalar-input');
   });
@@ -144,7 +144,7 @@ describe('datum-aware axis text', () => {
   });
 
   it('changes with the datum preset', () => {
-    const orig = measurementAxisText(ubj, makeDatum('original', ctx), ctx);
+    const orig = measurementAxisText(ubj, makeDatum('file', ctx), ctx);
     const jig = measurementAxisText(ubj, makeDatum('jig', ctx, { tableHeight: 4 }), ctx);
     const iso = measurementAxisText(ubj, makeDatum('iso8855', ctx), ctx);
     const rail = measurementAxisText(ubj, makeDatum('frameRail', ctx, { railOffset: 12 }), ctx);

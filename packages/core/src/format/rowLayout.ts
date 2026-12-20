@@ -2,7 +2,7 @@
  * Grid row layout of a `.sa` file end: for every 1-based X-layout row, its title, whether the user enters it (input)
  * or the program fills it (computed output), whether it is unused, and the quantity kind of each of its cells.
  *
- * Which rows are outputs is part of the file format: each row-title family (rowtitles*X.txt, see saFile `rowNames`)
+ * Which rows are outputs is part of the file format: each row-title family (see saFile `rowNames`)
  * ships a flag per row, copied here. Everything else is derived from the titles (units/catalog.ts `rowQuantity`).
  */
 import { lateralLocator, rowNames, rowLayoutKey, typeCode, type End, type SuspensionFile } from '../saFile';

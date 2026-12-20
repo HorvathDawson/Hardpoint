@@ -1,6 +1,6 @@
 /**
  * Load sweeps (equilibrium mode, engineBridge/vehicleEquilibrium.ts): the body pose and tire loads plotted against a
- * steady lateral or longitudinal acceleration, in g. Engine-only, UNVERIFIED: the original has no equilibrium mode.
+ * steady lateral or longitudinal acceleration, in g. Engine-only, UNVERIFIED: no reference data to check against.
  *
  * Quantity ids start at LOAD_QUANTITY_BASE so they never collide with the sweep quantities (series/quantities.ts).
  * Values are in FILE units (length in / cm, force lb / kg, angles deg, LLTD %), like the other sweeps.

@@ -1,10 +1,10 @@
 /**
- * Upper-arm shim change at the two frame mounts (SHIMNEW.CLC, "Calc Shim Adjustment").
+ * Upper-arm shim change at the two frame mounts.
  *
  * The shim pack thickness at each mount is the count of each standard shim times its thickness
  * (1/16 in and 1/8 in; .1 cm and .25 cm on metric forms) or a custom thickness. Removing shims is
  * a negative change. For the In/Out menus the sign is the direction the frame pivot moves: with the
- * "adding shims moves the pivot IN" preference (pref15 = 0) an added shim is a negative (inward)
+ * "adding shims moves the pivot IN" preference  an added shim is a negative (inward)
  * pivot move. The new camber / caster come from re-solving the front with the pivots moved
  * (injected solver: createShimsCalc(shimSolver(file)) in core/adjust).
  */
@@ -143,7 +143,6 @@ export const shimsCalc: CalculatorDef = {
   verification: 'unverified',
   notes:
     'Thickness = n(thin) x thin + n(thick) x thick, or custom; negative when removing; negated again for In/Out menus when adding ' +
-    'shims moves the pivot in (pref15 = 0). Metric forms use the captioned .1 cm / .25 cm shims (the original counted them as ' +
-    '1/16 and 1/8). The move is passed to the solver unrounded. Est New camber/caster come from an injected solver: ' +
+    'shims moves the pivot in. Metric forms use the captioned .1 cm / .25 cm shims. The move is passed to the solver unrounded. Est New camber/caster come from an injected solver: ' +
     'createShimsCalc(shimSolver(file)) in core/adjust.',
 };

@@ -1,5 +1,5 @@
-// Registry of all standalone calculators. Every calculator is one generic form whose layout comes
-// from a CALC[-m]\<name>.CLC file (bracket_Plus uses a four-column variant of the form).
+// Registry of all standalone calculators. Every calculator is one generic form built from its
+// input and output definitions.
 import type { CalculatorDef } from './types';
 import { calculators as groupA } from './groupA';
 import { calculators as groupB } from './groupB';

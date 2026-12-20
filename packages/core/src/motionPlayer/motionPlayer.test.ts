@@ -5,7 +5,7 @@ import { DEFAULT_PREFS } from '../frontAArm';
 import { parseSuspensionFile } from '../saFile';
 import { ZERO_MOTION } from '../session/motion';
 import {
-  MOTION_PRESETS, advanceTime, channelValue, defaultProgram, motionAt, originalTableFrames, programCycle, programFrames, programPatch,
+  MOTION_PRESETS, advanceTime, channelValue, defaultProgram, motionAt, animateTableFrames, programCycle, programFrames, programPatch,
   programReducer, solveFrames, waveValue,
 } from '.';
 
@@ -67,14 +67,14 @@ describe('motion program', () => {
     p = programReducer(p, { type: 'setLoop', loop: false });
     expect(advanceTime(p, 1.5, 0.5)).toBeNull();
   });
-  it('samples and pre-solves frames; original Animate table as a source', () => {
+  it('samples and pre-solves frames; Animate table as a source', () => {
     const p = programReducer(programReducer(defaultProgram(false), { type: 'toggleChannel', key: 'dive' }), { type: 'toggleChannel', key: 'roll' });
     const frames = programFrames(p, 5, ZERO_MOTION, false);
     expect(frames).toHaveLength(10);
     const f = parseSuspensionFile(readFileSync(join(__dirname, '../__fixtures__/examples/Lefthander 2002.sa'), 'latin1'));
     const solved = solveFrames(f, frames.slice(0, 3), DEFAULT_PREFS);
     expect(solved[1].front).not.toBeNull();
-    const table = originalTableFrames([{ type: 'Dive', end: '1' }], ZERO_MOTION, false);
+    const table = animateTableFrames([{ type: 'Dive', end: '1' }], ZERO_MOTION, false);
     expect(table[0].dive).toBe(0);
     const want = [0, 0.2, 0.4, 0.6, 0.8, 1, 0.8, 0.6, 0.4, 0.2, 0]; // out to the limit and back, no overshoot
     expect(table).toHaveLength(want.length);

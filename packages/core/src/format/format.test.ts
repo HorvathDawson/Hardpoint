@@ -43,11 +43,11 @@ describe('round trip on every bundled example', () => {
         expect(back.warnings).toEqual([]);
         expect(back.file).toEqual(f);
       });
-      it('.sa -> .susp -> .sa reproduces the original bytes', () => {
+      it('.sa -> .susp -> .sa reproduces the source bytes', () => {
         const out = toSa(back.file, { layout: 'source' });
         expect(out.warnings).toEqual([]);
         expect(out.text).toBe(original);
-        // and the original program's Save (2.4B) is unchanged too
+        // and the 2.4B Save is unchanged too
         expect(toSa(back.file, { layout: '2.4B' }).text).toBe(serializeSuspensionFile(f));
       });
       it('gives identical analysis', () => {
@@ -84,7 +84,7 @@ describe('format shape', () => {
     expect(d.front.hardpoints.lowerBallJoint).toEqual({ L: [25.712, 6.625, 0], R: [25.5, 7.25, 0] });
     expect(d.vehicle.wheelbase).toBe(108);
     expect(t).toContain('"lowerBallJoint": {"L": [25.712, 6.625, 0], "R": [25.5, 7.25, 0]}');
-    // typed text keeps what the original wrote (".375") next to the number (0.375)
+    // typed text keeps what the file had (".375") next to the number (0.375)
     expect(d.front.hardpoints.upperBallJoint.L[2]).toBe(0.375);
     expect(d.legacy!.typedText!['/front/hardpoints/upperBallJoint/L/2']).toBe('.375');
     // the v1.2 loader's renumbered rear type keeps its raw form for byte-exact export
@@ -109,7 +109,7 @@ describe('format shape', () => {
       for (let code = 0; code < SUSPENSION_TYPE_NAMES.length; code++) {
         for (let loc = 0; loc <= 5; loc++) {
           const rows = hardpointRows(end, code, loc);
-          // Combinations the original has no rowtitles file for (front solid axle with a Watts /
+          // Combinations with no row layout (front solid axle with a Watts /
           // Jacobs ladder, bird cage + Jacobs ladder) keep every row in the legacy block.
           if (rowNames(code, { end, lateralLocator: loc }).length === 0) {
             expect(rows).toEqual([]);
@@ -316,7 +316,7 @@ describe('migration', () => {
     expect(r.file).toEqual(parseSuspensionFile(text('Lefthander 2002.sa')));
   });
 
-  it('schema 1 -> 2: the original\'s records leave legacy.header (results, picture, calculator memory, bracket holes)', () => {
+  it('schema 1 -> 2: the .sa records leave legacy.header (results, picture, calculator memory, bracket holes)', () => {
     const name = '4 Link Rear w Watts Link and Bracket Holes.sa';
     const sa = parseSuspensionFile(text(name));
     const v2 = docOf(writeNative(toNative(sa)));

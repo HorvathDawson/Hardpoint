@@ -14,7 +14,7 @@
  *  - `lowerBody` (RIGID): chassis AND suspension translate down together; every arm keeps its
  *    angle, only the wheel's position relative to the spindle changes. This is what a drop
  *    spindle (or a taller/shorter spindle pin) does. Camber / roll-center *migration* stay the
- *    same; RC and IC heights move by the drop. Same as the original's Adjust > Ride Height apply.
+ *    same; RC and IC heights move by the drop. Same as Adjust > Ride Height apply.
  *  - `rideHeightKinematic` (SUSPENSION MOVES): the chassis drops on its springs with the wheels
  *    on the ground (identical to the calc's static "dive" of the same amount); arms swing, camber,
  *    toe, track, RC change exactly as the main screen shows at that dive. The solved state is
@@ -74,7 +74,7 @@ export interface GlobalEditResult {
 const num = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Main static outputs of both ends, flat by name (front via computeFront, rear via computeRear).
- *  Ends whose type is not ported are simply absent. */
+ *  Ends whose type is not modelled are simply absent. */
 export function outputSnapshot(f: SuspensionFile): Record<End, Record<string, number>> {
   const out: Record<End, Record<string, number>> = { front: {}, rear: {} };
   try {
@@ -103,7 +103,7 @@ export function outputSnapshot(f: SuspensionFile): Record<End, Record<string, nu
     if (num(r.rollCenter.static.height)) out.front.rollCenterHeight = r.rollCenter.static.height;
     if (num(r.rollCenter.static.lateral)) out.front.rollCenterLateral = r.rollCenter.static.lateral;
   } catch {
-    // front type not ported (or missing points): no front outputs
+    // front type not modelled (or missing points): no front outputs
   }
   try {
     const r = computeRear(f, { squat: 0, roll: 0 }, {});
@@ -114,7 +114,7 @@ export function outputSnapshot(f: SuspensionFile): Record<End, Record<string, nu
       if (m && `${m[1]}${m[2] ?? ''}` in out.rear) delete out.rear[k];
     }
   } catch {
-    // rear not ported
+    // rear not modelled
   }
   return out;
 }
@@ -195,7 +195,7 @@ function finish(c: Ctx, kind: string, template: string, warnings: string[] = [])
   return { file, kind, description, descriptionTemplate: template, moved: c.moved, outputs: changed, allOutputs: all, warnings };
 }
 
-/** Ride-height clearance row (blank row 35 renamed "Ride Height" by the original). */
+/** Ride-height clearance row (blank row 35, shown as "Ride Height"). */
 const RIDE_HEIGHT_ROW = 35;
 
 /** Cross-car locators whose two "sides" are the two ends of one link (or a single centered
@@ -248,7 +248,7 @@ export interface HeightEdit {
 /**
  * RIGID lower / raise: every point of the end moves straight down by delta (arms keep their
  * angles; equivalent to a drop spindle). The "Ride Height" clearance row drops by the same amount.
- * Same transformation as the original's Ride Height apply without roll.
+ * Same transformation as the Ride Height apply without roll.
  */
 export function lowerBody(f: SuspensionFile, e: HeightEdit): GlobalEditResult {
   const c = ctxOf(f);
@@ -354,7 +354,7 @@ export function shiftForeAft(f: SuspensionFile, e: { axle: AxleSel; delta: numbe
   }
   return finish(c, 'shiftForeAft',
     `Shifted the ${e.axle === 'both' ? 'front and rear' : e.axle} suspension ${len(Math.abs(e.delta))} ${e.delta >= 0 ? 'rearward' : 'forward'} relative to the wheel center`, [
-      'Z = 0 must stay at the tire contact patch (the original warns about fore/aft moves); only do this if the wheel really moves relative to the suspension.',
+      'Z = 0 must stay at the tire contact patch (fore/aft moves change the reference); only do this if the wheel really moves relative to the suspension.',
     ]);
 }
 

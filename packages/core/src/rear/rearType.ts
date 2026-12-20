@@ -8,8 +8,8 @@
  *      6 "4 Link (with lateral locator)" -> 5; 7 "Ladder Bar" -> 6; 8 "Truck Arms" -> 7;
  *      11 "Leaf Springs" -> 10; 12 "Torque Arm" -> 11; 13 "Torque Tube" -> 12; 14 "Bird Cage" -> 5 (+ bird-cage
  *      flag); 16 "Leaf (with lateral locator)" -> 10 (+ leaf-lateral flag); 17 "De Dion with Ladder Bars" -> 16.
- *  - The original's "5 Link Independent" (code 2 -> t = 0, five-link flag) is an independent multi-link
- *    (double ball joints, rowtitles5X), solved by the A-arm path - NOT a solid axle.
+ *  - The "5 Link Independent" (code 2 -> t = 0, five-link flag) is an independent multi-link
+ *    (double ball joints, fiveLink layout), solved by the A-arm path - NOT a solid axle.
  */
 import { lateralLocator, effectiveLateralLocator, rearTypeInfo, type SuspensionFile } from '../saFile';
 import type { RearKind } from './types';
@@ -45,7 +45,7 @@ export function decodeRearType(file: SuspensionFile): SolidRearType {
     fiveLink: d.fiveLink,
     semiTrailing: d.semiTrailing,
     // saFile effectiveLateralLocator: for a t outside 2..7 / 11 / 12 (and not the leaf with lateral locator) the
-    // original writes "0" into the locator spec before reading it as an integer, and resets a value
+    // a "0" goes into the locator spec before reading it as an integer, and resets a value
     // outside 0..5 to 0.
     lateral: effectiveLateralLocator(info.code, lateralLocator(file, 'rear')),
     solidAxle: isSolidAxle604(d.t),

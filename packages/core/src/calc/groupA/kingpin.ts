@@ -1,5 +1,5 @@
 /**
- * King Pin Axis (kingpin.clc): given one end of a king pin, its length and its inclination, place the other end.
+ * King Pin Axis: given one end of a king pin, its length and its inclination, place the other end.
  *
  * Coordinates: X out from the centreline, Y up from the ground, Z rearward (depth into the car). King pin inclination
  * (KPI) is the axis angle from vertical seen from the front, positive with the top leaning inboard; caster is the
@@ -90,7 +90,6 @@ export const kingpinCalc: CalculatorDef = {
   verification: 'unverified',
   notes:
     'Other end = given end +/- L (tan KPI, -1, -tan caster)/sqrt(1 + tan^2 KPI + tan^2 caster): KPI and caster are ' +
-    'projected angles of one axis and the pin keeps its length. The original used (sin KPI, cos caster, sin caster), ' +
-    'which ignores KPI in the height and lengthens the pin (issue kingpin-calc-projection): on a 10 in pin the other ' +
-    'end is 0.15 in too low at KPI 10 / caster 5 and 0.58 in at 20 / 10. Same numbers for Left and Right. Unit-agnostic.',
+    'projected angles of one axis and the pin keeps its length. Using sines instead of tangents would ignore KPI in ' +
+    'the height and lengthen the pin (0.58 in on a 10 in pin at KPI 20 / caster 10). Same numbers for Left and Right. Unit-agnostic.',
 };

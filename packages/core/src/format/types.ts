@@ -22,7 +22,7 @@ export interface NativeUnits {
   springRate: 'lb/in' | 'kg/cm';
 }
 
-/** The two unit systems schema 1 stores (the original's imperial and metric screens). */
+/** The two unit systems schema 1 stores (the .sa imperial and metric files). */
 export const UNIT_SYSTEMS: { imperial: NativeUnits; metric: NativeUnits } = {
   imperial: { length: 'in', angle: 'deg', force: 'lb', mass: 'lb', springRate: 'lb/in' },
   metric: { length: 'cm', angle: 'deg', force: 'kg', mass: 'kg', springRate: 'kg/cm' },
@@ -37,7 +37,7 @@ export interface NativeVehicle {
   frontDriveTractionPct: Num;
   analyzedEnds: Num;
   cornerWeights: { LF: Num; RF: Num; LR: Num; RR: Num };
-  /** The original's picture path (header 12), verbatim. */
+  /** The .sa picture path (header 12), verbatim. */
   picturePath?: string | null;
   /** App-only tire properties (no .sa field): rates in `units.springRate`, load sensitivity dimensionless. */
   tires?: { rateFront?: Num; rateRear?: Num; loadSensitivity?: Num };
@@ -64,7 +64,7 @@ export interface NativeWorkspace {
 }
 
 export interface LegacyGridRow {
-  /** The original's row title (informative; ignored on read). */
+  /** The .sa row title (informative; ignored on read). */
   title?: string;
   /** Six raw cells in grid order: side-1 (R) X, Y, Z, side-2 (L) X, Y, Z; null = not stored here. */
   cells: (string | null)[];
@@ -100,9 +100,9 @@ export interface NativeDoc {
   rear: NativeEnd;
   comments: string;
   notes?: string;
-  /** The original's main-screen results text as last saved (header 0..3), verbatim; the app recomputes them. */
+  /** The .sa main-screen results text as last saved (header 0..3), verbatim; the app recomputes them. */
   savedResults?: { rollCenterHeight?: string | null; rollCenterLateral?: string | null; caster?: { R?: string | null; L?: string | null } };
-  /** The original's calculator input memory (header 13), verbatim. */
+  /** The .sa calculator input memory (header 13), verbatim. */
   calculatorMemory?: string | null;
   workspace?: NativeWorkspace;
   source?: { format: 'sa'; firstLine: string };

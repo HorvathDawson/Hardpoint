@@ -3,7 +3,7 @@
  * sections of rows, each row a title plus per-side Static / Current / Change strings. No HTML, no
  * layout: an app renders or prints it.
  *
- * Row numbers and titles are the main-screen grid rows (rowtitlesX.txt, title of row k = line 2k+1).
+ * Row numbers and titles are the main-screen grid rows (aArm layout).
  * Number formatting uses display.ts (`formatNumber` / DISPLAY_DECIMALS) for the front rows and the
  * vehicle model's caption strings for rows 54 and 64..70. There is no fixed printed page layout
  * (headers, column positions): section split and row order follow the screen. Unverified.
@@ -122,7 +122,7 @@ const FRONT_ROWS: FrontRowDef[] = [
 ];
 
 function frontSection(fr: FrontResult, v: VehicleResult | null): ReportSection {
-  // Prefs[25] "Show Shock/Sensor Length": rows 31 / 32 show the shock (strut) and sensor lengths, retitled;
+  // "Show Shock/Sensor Length": rows 31 / 32 show the shock (strut) and sensor lengths, retitled;
   // a length that does not apply (no separate shock / no sensor) shows .00
   const shockRows = !!(fr.R.outputs.shockLength || fr.R.outputs.sensorLength || fr.L.outputs.shockLength || fr.L.outputs.sensorLength);
   const zero: Cell = { static: 0, current: 0, change: 0 };

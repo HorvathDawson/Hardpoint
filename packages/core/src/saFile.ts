@@ -1,6 +1,6 @@
 /**
  * Suspension Analyzer suspension file ("SA-PTI*<version>", CRLF text, one value per line):
- * reader and writer that load and save the format exactly as the original program does.
+ * reader and writer that load and save the format byte for byte.
  *
  * Layout (all versions):
  *  - line 1: "SA-PTI*1.2" | "SA-PTI*2.4" | "SA-PTI*2.4B", optionally followed by " Metric".
@@ -13,7 +13,7 @@
  * In memory (and in our `grid`, `front`, `rear`) the grid is always the v2.4B 88-row layout:
  * v1.2 files skip rows 1 and 5 (0-based) and drop their last two file rows; v1.2 and v2.4 files
  * get rear rows 43..47 (0-based) moved to 72..76. The 1-based keys of `front`/`rear` are the
- * grid display rows = rowtitles*X.txt rows ("aArm" layout).
+ * grid display rows = the row layout's rows ("aArm" layout).
  */
 import type { Vec3 } from './vec3';
 import type { RearKind } from './rear/types';
@@ -29,7 +29,7 @@ export const HeaderSection = { s1: 0, vehicle: 30, s3: 80, s4: 90, s5: 130, s6: 
 /** File line holding header index i. */
 export const headerLine = (index: number): number => index + 2;
 
-/** Front grid rows, v2.4 numbering (rowtitlesX.txt). Labels vary by suspension type; these
+/** Front grid rows, v2.4 numbering (aArm layout). Labels vary by suspension type; these
  *  are the double-A-arm / strut meanings. */
 export const FrontRow = {
   UpperBallJoint: 1, // McPherson: strut top
@@ -86,13 +86,13 @@ export interface VehicleSpecs {
   cgHeight: number | null; // line 32
   frontBrakePct: number | null; // line 33
   wheelbase: number | null; // line 34
-  /** Corner weights, lines 60..63 (Vehicle spec +28..31), in file order. The original's
+  /** Corner weights, lines 60..63 (Vehicle spec +28..31), in file order. The file's
    *  CG-lateral formula pairs lines 60 & 62 with the first grid column side ("R" here). */
   cornerWeights: [number | null, number | null, number | null, number | null];
 }
 
 /**
- * Tire properties the original has no field for (app-only: kept by the native .susp format, dropped by an .sa save).
+ * Tire properties the .sa format has no field for (app-only: kept by the native .susp format, dropped by an .sa save).
  * Rates in the file's spring-rate units (lb/in or kg/cm); null / absent = not given (rigid tires, no load sensitivity).
  */
 export interface TireSpecs {
@@ -127,7 +127,7 @@ export interface SuspensionFile {
   tires?: TireSpecs;
   /** App-only damper / inertia properties (see DynamicsSpecs). */
   dynamics?: DynamicsSpecs;
-  /** Raw lines (CR stripped), 0-based array of the original 1-based lines (unmodified file). */
+  /** Raw lines (CR stripped), 0-based array of the file's 1-based lines (unmodified file). */
   lines: string[];
   /** Front grid rows keyed by 1-based X-layout row (1..88), after the loader's conversions. */
   front: Map<number, GridRow>;
@@ -206,7 +206,7 @@ export function numberText(n: number): string {
 }
 
 /** Number text in the "######.00#" format (2..3 decimals, no leading zero). Rounding of exact
- *  .xxx5 ties and the sign of values that round to zero are not confirmed against the original. */
+ *  .xxx5 ties and the sign of values that round to zero are not checked against reference files. */
 export function formatHash00(x: number): string {
   let s = Math.abs(x).toFixed(3);
   if (s.endsWith('0')) s = s.slice(0, -1);
@@ -300,7 +300,7 @@ export function parseSuspensionFile(text: string, opts: ParseOptions = {}): Susp
     header[52] = '0';
     header[53] = '';
     header[83] = '';
-    // Header index 12 is cleared as well (the original does this under two program-state conditions,
+    // Header index 12 is cleared as well (the format clears it under two conditions,
     // both assumed to hold here — unconfirmed).
     header[HeaderSection.s1 + 12] = '';
   }
@@ -368,7 +368,7 @@ export interface SerializeOptions extends ParseOptions {
 }
 
 /**
- * Save as the original does it (main-file branch): always writes "SA-PTI*2.4B"
+ * Save in the 2.4B layout: always writes "SA-PTI*2.4B"
  * [+ " Metric"], the 251 header strings, 2 x 88 x 6 grid cells, each text block followed by
  * "-9999", then the three paths; every written line ends with CRLF.
  */
@@ -410,7 +410,7 @@ export function scalar(f: SuspensionFile, row: number, side: Side, end: End = 'f
 
 // ---------------------------------------------------------------------------------------------
 // Header fields (vehicle section starts at index 30: front item n = index 30+n = line 32+n,
-// rear item n = index 60+n = line 62+n). Combo texts from Support_Text_Files/Combo/Cmb2-<n>.
+// rear item n = index 60+n = line 62+n). Combo texts are the choices for item n.
 
 const V = HeaderSection.vehicle;
 const endOffset = (end: End) => (end === 'rear' ? 30 : 0);
@@ -482,12 +482,12 @@ export const steeringType = (f: SuspensionFile, end: End): number => readNumber(
  *   - row 9 (Tie Rod on Rack) becomes a copy of row 13, with side 2's Z + 0.5 in.
  *
  * (Grid columns 0..2 = side 1 X/Y/Z, 3..5 = side 2.)
- * The original writes these cells into the grid itself (a later save keeps them); here a copy of the
+ * The format expects these cells in the grid itself (a later save keeps them); here a copy of the
  * file with the rewritten numeric rows (`front` / `rear`, what the calculations read; `grid` strings
  * untouched) is returned, `f` itself when the end's steering type is not 3. Values keep 15 significant
  * digits, like the format's number text. The rows are the steering rows of the front-style layouts; at a
  * solid-axle rear they are the Panhard / Watts / Jacobs-ladder rows 9..11 neighbours, and the rewrite
- * applies whatever the type (only the rear steering-type spec decides). Not confirmed by running the original.
+ * applies whatever the type (only the rear steering-type spec decides). Not checked against reference files.
  */
 export function applySteeringBoxRows(f: SuspensionFile, end: End): SuspensionFile {
   if (steeringType(f, end) !== 3) return f;
@@ -543,7 +543,7 @@ export function decodeSuspensionType(code: number): DecodedType {
 }
 
 /**
- * The lateral locator value the calculations and the row titles use (the original rewrites the stored spec
+ * The lateral locator value the calculations and the row titles use (the stored spec is rewritten
  * before anything reads it):
  *  - when the internal type t is not 2..7, 11 or 12, and not the leaf with the lateral-locator flag
  *    (code 16, t = 10), the locator spec header[30 + 18 + end*30] is overwritten with "0" first
@@ -584,7 +584,7 @@ export function rowLayoutKey(code: number, end: End, locatorIn: number): string 
 }
 
 /**
- * Titles of rows 31 / 32 as the original sets them after reading the rowtitles file:
+ * Titles of rows 31 / 32 after the row layout is applied:
  * if Prefs "Show Shock/Sensor Length" is on or t = 10 (leaf): row 31 = "Strut Length" (t = 1) or
  * "Shock Length", row 32 = "Sensor Length", each followed by the unit suffix (", in" / ", cm").
  * null = the file's titles stand (spring angles from front / side).
@@ -654,7 +654,7 @@ export function rearTypeInfo(f: SuspensionFile): RearTypeInfo {
     name: SUSPENSION_TYPE_NAMES[code] ?? null,
     kind: rearKind(code, effectiveLateralLocator(code, loc)),
     decoded: decodeSuspensionType(code),
-    // raw file value (line 80); the calc and the rowtitles file use effectiveLateralLocator(code, loc)
+    // raw file value (line 80); the calc and the row layout use effectiveLateralLocator(code, loc)
     lateralLocator: loc,
     rowLayout: rowLayoutKey(code, 'rear', loc),
   };
@@ -662,7 +662,7 @@ export function rearTypeInfo(f: SuspensionFile): RearTypeInfo {
 
 /**
  * Row labels for a grid (index = 1-based grid row = grid display row; index 0 = "Location").
- * Titles are trimmed file text; the original additionally swaps ", in" for the unit suffix,
+ * Titles are trimmed file text; the app additionally swaps ", in" for the unit suffix,
  * names blank row 35 "Ride Height", renames "Toe In" -> "Toe Out" (Prefs toe option) and
  * relabels Bellcrank rows for some spring types — not applied here.
  */
@@ -675,7 +675,7 @@ export const rearRowNames = (f: SuspensionFile): readonly string[] =>
   rowNames(rearTypeCode(f), { end: 'rear', lateralLocator: lateralLocator(f, 'rear') });
 
 // ---------------------------------------------------------------------------------------------
-// Header cache lines 2..5: results text the original stores with the file (roll center, static caster).
+// Header cache lines 2..5: results text stored with the file (roll center, static caster).
 
 export interface HeaderCache {
   /** Lines 2..5 verbatim. */
@@ -737,7 +737,7 @@ export interface BracketHoles {
   holes: { z: number | null; y: number | null }[];
 }
 
-/** Split a " ~ "-joined record like the original: trimmed items, text after the last "~" dropped. */
+/** Split a " ~ "-joined record: trimmed items, text after the last "~" dropped. */
 export function splitTilde(s: string): string[] {
   const out: string[] = [];
   let rest = s;

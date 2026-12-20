@@ -1,6 +1,6 @@
 /**
  * Corner weights from the total weight and the three weight-distribution percentages
- * (CTWtdist.clc, "Calc Corner Weights").
+ *.
  *
  * With front = LF + RF, left = LF + LR and cross = RF + LR, each corner is half of a signed sum
  * of those totals: LF = (front + left - cross) / 2, RF = (front - left + cross) / 2,
@@ -69,6 +69,6 @@ export const cornerWeightsCalc: CalculatorDef = {
   verification: 'unverified',
   notes:
     'LF = (front + left - cross)/2, RF = (front - left + cross)/2, LR = (left + cross - front)/2, RR = total - the others. ' +
-    'Unit-agnostic. A 0 % share is a valid entry (the original blanked every output when any input was 0); ' +
+    'Unit-agnostic. A 0 % share is a valid entry; ' +
     'percentages that would make a corner negative are reported instead of computed.',
 };

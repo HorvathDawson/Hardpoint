@@ -1,6 +1,5 @@
 /**
- * Replacing the upper A-arm with one of a different length / ball-joint offset (Nas-Arms.CLC,
- * "Calc Adjustment"): the frame-pivot shim change that keeps the ball joint where it is, or the
+ * Replacing the upper A-arm with one of a different length / ball-joint offset ("Calc Adjustment"): the frame-pivot shim change that keeps the ball joint where it is, or the
  * camber / caster the new arm gives on the current shims.
  *
  * Geometry, in plan view with the pivot axis along the car:
@@ -217,14 +216,14 @@ export const armSwapCalc: CalculatorDef = {
     { key: 'newOffset', label: 'New Offset', kind: 'number', max: 20, min: -20, maxMetric: 40, minMetric: -40 },
     {
       key: 'armLengthMode',
-      label: '(Form option, not in .clc) Arm length measurement',
+      label: '(Form option) Arm length measurement',
       kind: 'choice',
       options: [...NAS_ARM_LENGTH_OPTIONS],
       default: NAS_ARM_LENGTH_OPTIONS[0],
     },
     {
       key: 'shimPreference',
-      label: "(Preference, not in .clc) 'Adding Shims'",
+      label: "(Preference) 'Adding Shims'",
       kind: 'choice',
       options: [...NAS_SHIM_PREF_OPTIONS],
       default: NAS_SHIM_PREF_OPTIONS[0],

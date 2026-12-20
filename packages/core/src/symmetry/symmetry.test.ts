@@ -45,7 +45,7 @@ describe('applySymmetricEdit', () => {
     expect(r.mirrored).toBe(true);
     expect(point(r.file, FrontRow.UpperBallJoint, 'L')![0]).toBe(23.5);
     expect(point(r.file, FrontRow.UpperBallJoint, 'R')![0]).toBe(23.5);
-    // untouched axes and the original stay as they were
+    // untouched axes and the source stay as they were
     expect(point(r.file, FrontRow.UpperBallJoint, 'R')![1]).toBe(point(SHOCK, FrontRow.UpperBallJoint, 'R')![1]);
     expect(point(SHOCK, FrontRow.UpperBallJoint, 'R')![0]).toBe(22.812);
   });

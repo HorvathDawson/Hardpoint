@@ -1,5 +1,5 @@
 /**
- * Ride-height change (adjust.CLC, "Adjust Ride Height"): what a tire-size change, a spindle drop or
+ * Ride-height change: what a tire-size change, a spindle drop or
  * jacking on a spring does to the ride height, and applying it to the point grid.
  *
  * Front view, X = lateral distance from the car centreline (outboard positive on each side),
@@ -199,7 +199,7 @@ export const adjustCalculator: CalculatorDef = {
     { key: 'rtAmount', label: 'Rt Side, How Much', kind: 'number', max: 150, min: 0.1 },
     { key: 'ltDir', label: 'Lt Side, Direction', kind: 'choice', options: ['Up', 'Down'] },
     { key: 'ltAmount', label: 'Lt Side, How Much', kind: 'number', max: 150, min: 0.1 },
-    // Context from the loaded suspension file (not on the .clc form).
+    // Context from the loaded suspension file (not one of the form's fields).
     { key: 'rtCurrent', label: 'Current tire size, right (from file)', kind: 'number' },
     { key: 'ltCurrent', label: 'Current tire size, left (from file)', kind: 'number' },
     { key: 'tireXRight', label: 'Half track, right (from file)', kind: 'number' },

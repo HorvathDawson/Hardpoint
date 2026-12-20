@@ -27,16 +27,16 @@ export interface AppSettings {
   showUnverified: boolean;
   /** Keep the open file in browser storage and restore it after a reload. */
   autosave: boolean;
-  /** Original Prefs[25] "Show Shock/Sensor Length": rows 31/32 show shock (strut) and sensor lengths at both ends. */
+  /** "Show Shock/Sensor Length": rows 31/32 show shock (strut) and sensor lengths at both ends. */
   showShockSensorLength: boolean;
   /** F.B. roll center: lateral acceleration (g) of the tires' load split that weights the two force lines;
-   *  0 = the fixed 70 / 30 weight (Prefs[46]). */
+   *  0 = the fixed 70 / 30 weight. */
   fbLoadG: number;
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   units: DEFAULT_UNIT_PREFS,
-  datumDefault: 'original',
+  datumDefault: 'file',
   rollCenterMethod: DEFAULT_PREFS.rollCenterMethod,
   labelDensity: 'key',
   uiScale: 'normal',

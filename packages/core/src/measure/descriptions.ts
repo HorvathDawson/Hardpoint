@@ -1,6 +1,6 @@
 /**
  * "Where do I measure this?" — a structured description for every row of every suspension type's
- * grid (rowtitles*X.txt tables): what the point physically is, exactly where to put the tape,
+ * grid (the row layout tables): what the point physically is, exactly where to put the tape,
  * typical mistakes and a tip. Hard points also carry a short `target` phrase ("the center of the
  * ball") that `measurementAxisText` (./axisText.ts) combines with the active datum to say what
  * X / Y / Z mean for this row.
@@ -13,7 +13,7 @@
  */
 import type { End } from '../saFile';
 
-/** Row-title family (which rowtitles table, plus the McPherson strut special case). */
+/** Row-title family (which row layout, plus the McPherson strut special case). */
 export type MeasureFamily = 'aArm' | 'strut' | 'fiveLink' | 'irs' | 'c3' | 'semiTrailing' | 'leaf' | 'axle';
 
 /**
@@ -36,12 +36,12 @@ export interface AxisNotes {
 
 export interface RowDescription {
   end: End;
-  /** 1-based grid row (Grid1 display row = rowtitles line). */
+  /** 1-based grid row (grid display row). */
   row: number;
-  /** Title as the original shows it (Trim$'d, unit suffix kept). */
+  /** Title as shown (trimmed, unit suffix kept). */
   title: string;
   family: MeasureFamily;
-  /** rowtitles table key, e.g. "aArm", "fourLink", "leafWatts". */
+  /** Row layout key, e.g. "aArm", "fourLink", "leafWatts". */
   table: string;
   kind: RowKind;
   body: PointBody;
@@ -73,7 +73,6 @@ type Spec = Omit<RowDescription, 'end' | 'row' | 'title' | 'family' | 'table' | 
   target?: string;
   mistakes?: string[];
   tip?: string;
-  /** Key into ORIGINAL_ROW_HELP, or null for none. */
 };
 
 /** Mistakes that apply to every hard point. */
@@ -85,7 +84,7 @@ export const GENERAL_POINT_MISTAKES: readonly string[] = [
 export const normalizeTitle = (t: string): string =>
   t.trim().replace(/\s*,\s*in$/i, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** Family of a rowtitles table (code = suspension type code of that end). */
+/** Family of a row layout (code = suspension type code of that end). */
 export function familyOfTable(table: string, code: number): MeasureFamily {
   if (table === 'aArm') return code === 1 ? 'strut' : 'aArm';
   if (table === 'fiveLink' || table === 'irs' || table === 'c3' || table === 'semiTrailing') return table;
@@ -202,7 +201,7 @@ const onArmOrAxle = (c: Ctx) =>
   c.family === 'axle' || c.family === 'leaf' ? 'the axle housing (or trailing arm / lower link)' : 'the A-arm (wishbone) or link';
 const isAxleFamily = (c: Ctx) => c.family === 'axle' || c.family === 'leaf';
 const LEFTOVER_IRS_NOTE =
-  'This label comes from the IRS row list and is shown by the original for leaf-spring rears; the leaf-spring calculation is not ported, so whether the original uses this row is unverified.';
+  'This label comes from the IRS row list and is shown for leaf-spring rears; the leaf-spring calculation does not use it yet.';
 
 // ---------------------------------------------------------------------------------------------
 // Specs by normalized title (family/row specific variants inside)
@@ -218,7 +217,7 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
           target: 'the strut-axis point at the top mount',
           mistakes: ['Measuring a mount stud or the strut-tower surface instead of the rod centerline through the mount.', 'Using a camber-plate slot position other than the one in use.'],
           tip: 'Extend the piston rod\'s centerline: the point where it crosses the middle of the top-mount bearing is the pivot.',
-          notes: ['For McPherson struts this row is the strut top (the original\'s "McPherson Strut, Top"), not a ball joint.'],
+          notes: ['For McPherson struts this row is the strut top , not a ball joint.'],
         }
       : ballJoint('Outer pivot of the upper A-arm (wishbone): the ball joint, rod end or spherical bearing connecting the arm to the spindle / upright.'),
   'upper outer joint, front': () =>
@@ -235,7 +234,7 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     if (c.family === 'strut') {
       return {
         kind: 'point', body: 'upright',
-        what: 'McPherson strut bottom: a point on the strut axis that is rigid with the upright / knuckle (the original\'s "McPherson Strut, Bottom"). With the strut top it defines the strut (steering) axis.',
+        what: 'McPherson strut bottom: a point on the strut axis that is rigid with the upright / knuckle . With the strut top it defines the strut (steering) axis.',
         measureTo: 'Any point on the strut body\'s centerline that moves with the knuckle, as low as practical: e.g. where the strut centerline passes the knuckle clamp or the lower strut-to-knuckle bolts.',
         target: 'the point on the strut centerline at the knuckle',
         mistakes: ['Measuring the outside of the strut tube instead of its centerline (half the tube diameter off).', 'Choosing a point close to the top mount: small errors then tilt the axis a lot.'],
@@ -625,7 +624,7 @@ function springRate(c: Ctx): Spec {
 // ---------------------------------------------------------------------------------------------
 
 /** Description for a row given its title and context. Null for blank titles (except row 35,
- *  which the original names "Ride Height"). Unknown titles get a generic description. */
+ *  shown as "Ride Height"). Unknown titles get a generic description. */
 export function describeTitledRow(input: { title: string; row: number; end: End; table: string; typeCode?: number; family?: MeasureFamily }): RowDescription | null {
   const family = input.family ?? familyOfTable(input.table, input.typeCode ?? 0);
   let title = input.title.trim();

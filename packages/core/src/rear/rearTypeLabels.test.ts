@@ -16,7 +16,7 @@ const edited = (name: string, lines: Record<number, string>): SuspensionFile => 
 };
 
 describe('rear sweep ids 19..21', () => {
-  it.each(['Torque Arm.sa', 'Torque Tube.sa'])('%s (604 = 11 / 12): recorded as 0, like the original', (name) => {
+  it.each(['Torque Arm.sa', 'Torque Tube.sa'])('%s (604 = 11 / 12): recorded as 0', (name) => {
     const f = load(name);
     expect([11, 12]).toContain(decodeRearType(f).t604);
     const q = rearQuantities(f, { dive: 1, roll: 1, steer: 0 });

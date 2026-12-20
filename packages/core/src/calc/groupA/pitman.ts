@@ -1,5 +1,5 @@
 /**
- * Steering Swivel Axis (pitman.clc): locate the pivot axis of the pitman (left) or idler (right) arm from where the
+ * Steering Swivel Axis: locate the pivot axis of the pitman (left) or idler (right) arm from where the
  * arm's ball attaches to the center link.
  *
  * Coordinates: X out from the centreline, Y up, Z rearward. Starting at the center-link pivot P of the chosen side
@@ -83,9 +83,9 @@ export const pitmanCalc: CalculatorDef = {
     { key: 'armSideAngle', label: 'Steering Arm Side Angle', kind: 'number', ...ang },
     { key: 'swivelFrontAngle', label: 'Swivel Axis Front Angle', kind: 'number', ...ang },
     { key: 'swivelSideAngle', label: 'Swivel Axis Side Angle', kind: 'number', ...ang },
-    { key: 'ctxCenterLinkX', label: 'Center Link Pivot X (context: grid row 13, chosen side; not in .clc)', kind: 'number' },
-    { key: 'ctxCenterLinkY', label: 'Center Link Pivot Y (context: grid row 13, chosen side; not in .clc)', kind: 'number' },
-    { key: 'ctxCenterLinkZ', label: 'Center Link Pivot Z (context: grid row 13, chosen side; not in .clc)', kind: 'number' },
+    { key: 'ctxCenterLinkX', label: 'Center Link Pivot X (context: grid row 13, chosen side)', kind: 'number' },
+    { key: 'ctxCenterLinkY', label: 'Center Link Pivot Y (context: grid row 13, chosen side)', kind: 'number' },
+    { key: 'ctxCenterLinkZ', label: 'Center Link Pivot Z (context: grid row 13, chosen side)', kind: 'number' },
   ],
   outputs: [
     { key: 'upperX', label: 'Upper Axis X', decimals: 2 },
@@ -99,8 +99,6 @@ export const pitmanCalc: CalculatorDef = {
   verification: 'unverified',
   notes:
     'Arm pivot E = center-link pivot + L (-tan A, -tan S, +/-1)/n; swivel-axis points = E +/- L (+/-tan F, 1, tan G)/n ' +
-    '(projected angles, unit directions). The original used (sin A, sin S, cos A) and (sin F, cos G, sin G), which ' +
-    'are not unit vectors (arm too long by a factor up to sqrt(1 + sin^2 S)): on a 4 in arm the points move by up to ' +
-    '0.02 in at 5-10 deg, 0.08 in at 10-20 deg and 0.12-0.27 in at 30 deg. The spacing of the two axis points (one ' +
+    '(projected angles, normalised so the arm keeps its length). The spacing of the two axis points (one ' +
     'arm length from E) only defines the line. Unit-agnostic.',
 };

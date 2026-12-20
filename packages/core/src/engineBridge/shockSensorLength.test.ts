@@ -19,7 +19,7 @@ const withSpec = (f: SuspensionFile, i: number, v: string): SuspensionFile => {
   return { ...f, header };
 };
 
-describe('Prefs[25] shock / sensor lengths (front and independent rear)', () => {
+describe('shock / sensor lengths (front and independent rear)', () => {
   it('off by default: no extra rows', () => {
     const r = computeFront(file('Lucas Oil Pro2 Truck.sa'), { dive: 1, roll: 0, steer: 0 }, DEFAULT_PREFS);
     expect(r.R.outputs.shockLength).toBeUndefined();
@@ -38,7 +38,7 @@ describe('Prefs[25] shock / sensor lengths (front and independent rear)', () => 
     }
     // no sensors fitted (spec 10 = 0)
     expect(r.R.outputs.sensorLength).toBeUndefined();
-    // coil over (spec 4 = 1): the original writes no shock length
+    // coil over (spec 4 = 1): no shock length is written
     expect(computeFront(withSpec(f, 34, '1'), { dive: 1, roll: 0, steer: 0 }, ON).R.outputs.shockLength).toBeUndefined();
   });
 

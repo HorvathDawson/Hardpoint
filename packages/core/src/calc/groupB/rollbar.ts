@@ -1,5 +1,5 @@
 /**
- * Anti-roll bar rate (ROLLBAR.CLC / ROLLBAR-a.CLC, "Calc Roll Bar Rate").
+ * Anti-roll bar rate.
  *
  * The rate is the force at one arm end per unit of relative vertical displacement of the two arm
  * ends. Equal and opposite forces F at the arm ends twist the bar and bend the arms; the
@@ -232,7 +232,7 @@ export const rollbarACalc: CalculatorDef = {
   menuCaption: MENU,
   inputs: [
     { key: 'barType', label: 'Bar Type', kind: 'choice', options: [...ROLLBAR_ARMS_TYPE_OPTIONS] },
-    // The metric .clc keeps ", in" on this label (vendor typo); the value is taken in cm like the others.
+    // The value is taken in cm on metric forms, like the others.
     { key: 'barOutsideDiameter', label: 'Bar Outside Diameter, in', kind: 'number', max: 3, min: 0.2 },
     {
       key: 'barInsideDiameter',

@@ -10,7 +10,7 @@ import { numberText, type End, type GridRow, type Side, type SuspensionFile, typ
 import type { Vec3 } from '../vec3';
 
 export const endIndex = (end: End): 0 | 1 => (end === 'rear' ? 1 : 0);
-/** First grid column of a side: 'R' (original side 1) = 0, 'L' (side 2) = 3. */
+/** First grid column of a side: 'R' (side 1) = 0, 'L' (side 2) = 3. */
 export const sideCol = (s: Side): 0 | 3 => (s === 'R' ? 0 : 3);
 
 /** A cell's number, by the same rule as saFile's loader: trimmed; '' or '.' -> null; else Number (null if not

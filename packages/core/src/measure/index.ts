@@ -11,7 +11,7 @@ export {
 } from './descriptions';
 export { measurementAxisText, CANONICAL_FRAME_TEXT, type MeasureAxisText } from './axisText';
 
-/** rowtitles table key for a type code / end / lateral locator ("aArm", "fourLink", "leafWatts", ...). */
+/** Row layout key for a type code / end / lateral locator ("aArm", "fourLink", "leafWatts", ...). */
 export const rowTitlesKey = (code: number, end: End, locator = 0): string => rowLayoutKey(code, end, locator);
 
 /**

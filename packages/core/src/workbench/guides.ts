@@ -80,7 +80,7 @@ export function measuringGuide(f: SuspensionFile, end: End, d: Datum, ctx: Datum
 /** The file's own frame in words (Help > Coordinate conventions). */
 export const COORDINATE_CONVENTIONS: readonly string[] = [
   CANONICAL_FRAME_TEXT.x, CANONICAL_FRAME_TEXT.y, CANONICAL_FRAME_TEXT.zFront, CANONICAL_FRAME_TEXT.zRear,
-  'The grid and Inspector show values in the selected datum (Geometry > Measure from) and units (Settings > Units); the file always stores the original frame above.',
+  'The grid and Inspector show values in the selected datum (Geometry > Measure from) and units (Settings > Units); the file always stores the frame above.',
 ];
 
 // ---------------------------------------------------------------------------------------------

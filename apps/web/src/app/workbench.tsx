@@ -206,7 +206,7 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
   /**
    * Save writes the native .susp. A document opened from an .sa is never written back to it: its
    * first Save asks for a new name (suggested "<name>.susp"; a download where the browser has no
-   * save dialog) and later Saves go to that .susp. File › Export › Original .sa writes the .sa.
+   * save dialog) and later Saves go to that .susp. File › Export › Suspension Analyzer .sa writes the .sa.
    */
   const saveTo = async (asNew: boolean) => {
     const s = stateRef.current;
@@ -235,14 +235,14 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
     await rememberRecent(r.name, out.text, r.handle);
   };
 
-  /** File › Export › Original .sa (v2.4B): the original program's format; the document keeps its name. */
+  /** File › Export › Suspension Analyzer .sa (2.4B layout); the document keeps its name. */
   const exportSa = async () => {
     const out = exportSaDocument(stateRef.current);
     if (!out) return;
     const r = await saveAsDialog(out.fileName, out.text);
     if (!r) return;
     const extra = out.warnings.length ? ` (${out.warnings.join('; ')})` : '';
-    dispatch({ type: 'notice', kind: 'info', text: `Exported ${r.name} as original .sa v2.4B${extra}` });
+    dispatch({ type: 'notice', kind: 'info', text: `Exported ${r.name} as .sa (2.4B layout)${extra}` });
   };
 
   const openText = (name: string, text: string, handle: FileHandle | null) => {

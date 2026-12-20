@@ -1,6 +1,6 @@
 /**
  * Independent physics tests of the corner kernel (docs/ENGINE-DESIGN.md §7). These test the engine against
- * geometry and mechanics, not against the original program (see engineBridge/frontOracle.test.ts for that).
+ * geometry and mechanics, not against reference outputs (see engineBridge/frontOracle.test.ts for those).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

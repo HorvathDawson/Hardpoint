@@ -37,7 +37,7 @@ export function ReportPanel() {
         <div className="report-meta">
           <span>{state.doc.name}</span>
           <span>{view.motionText}</span>
-          <span title="The report reproduces the original program's printout, so it keeps the file's units">
+          <span title="The report is a fixed printout layout, so it keeps the file's units">
             Units: {state.doc.file.metric ? 'cm, deg' : 'in, deg'} (file units)
           </span>
         </div>

@@ -15,21 +15,21 @@ import { lengthScale, parseLengthInput, type LengthUnit } from './units';
 export type AxisQuantity = 'lateral' | 'vertical' | 'foreAft';
 
 /**
- * lateral: 'outboard' = mirrored per side like the original (+ away from the origin plane on each
+ * lateral: 'outboard' = mirrored per side as stored (+ away from the origin plane on each
  *          side; origin[0] is the plane's distance outboard of the centerline);
  *          'right' / 'left' = one signed axis across the whole car, + toward that side.
  */
 export type LateralMode = 'outboard' | 'right' | 'left';
 export type VerticalMode = 'up' | 'down';
 /**
- * foreAft: 'perEnd' = like the original, each end from its own axle line (front + rearward, rear
+ * foreAft: 'perEnd' = as stored, each end from its own axle line (front + rearward, rear
  *          + forward; origin[2] is an offset applied within each end's convention);
  *          'rearward' / 'forward' = one signed axis along the whole car.
  */
 export type ForeAftMode = 'perEnd' | 'rearward' | 'forward';
 
 export type DatumPresetId =
-  | 'original'
+  | 'file'
   | 'vehicle'
   | 'rearAxle'
   | 'jig'
@@ -267,7 +267,7 @@ export interface DatumPresetInfo {
 }
 
 export const DATUM_PRESETS: readonly DatumPresetInfo[] = [
-  { id: 'original', label: 'Original (SA canonical)', description: 'Outboard from centerline, up from ground, fore-aft from each axle line: the numbers stored in the file.', params: [] },
+  { id: 'file', label: 'As stored in the file', description: 'Outboard from centerline, up from ground, fore-aft from each axle line: the numbers stored in the file.', params: [] },
   { id: 'jig', label: 'Chassis table / jig', description: 'Heights measured up from the jig or chassis-table surface instead of the ground.', params: ['tableHeight'] },
   { id: 'frameRail', label: 'Frame rails', description: 'Lateral measured outboard from each frame rail instead of the centerline.', params: ['railOffset'] },
   { id: 'oneSide', label: 'One side rail', description: 'Lateral measured across the car from one rail (one tape, one side).', params: ['railOffset', 'railSide'] },
@@ -286,9 +286,9 @@ export interface DatumBuildContext extends DatumContext {
   resolvePoint?: (ref: PointRef) => Vec3 | null;
 }
 
-/** The original's frame in the file's own unit. */
+/** The file's own frame in the file's own unit. */
 export const canonicalDatum = (ctx: DatumContext, unit: LengthUnit = ctx.fileUnit): Datum => ({
-  preset: 'original', params: {}, origin: [0, 0, 0], lateral: 'outboard', vertical: 'up', foreAft: 'perEnd', order: SA_ORDER, unit,
+  preset: 'file', params: {}, origin: [0, 0, 0], lateral: 'outboard', vertical: 'up', foreAft: 'perEnd', order: SA_ORDER, unit,
 });
 
 /**
@@ -301,7 +301,7 @@ export function makeDatum(
   const d = canonicalDatum(ctx, unit);
   const fa = params.foreAftZero ?? 0;
   switch (id) {
-    case 'original':
+    case 'file':
       return d;
     case 'jig':
       return { ...d, preset: id, params: { tableHeight: params.tableHeight ?? 0 }, origin: [0, params.tableHeight ?? 0, 0] };

@@ -146,7 +146,7 @@ function Stats({ stats, uc, infoRef }: { stats: VehicleStat[]; uc: UnitContext; 
 }
 
 /** Equilibrium mode: a load case (g) in, the body pose and tire loads out (core `loadCasePanelModel`). */
-/** Tire properties the original has no field for (saved in .susp only): vertical rates and lateral load sensitivity. */
+/** Tire properties the .sa format has no field for (saved in .susp only): vertical rates and lateral load sensitivity. */
 function Tires() {
   const { state, dispatch } = useStore();
   const f = state.doc?.file;
@@ -189,7 +189,7 @@ function Tires() {
           Apply
         </button>
       </div>
-      <div className="muted small">Saved in .susp files only (the original's .sa has no tire fields).</div>
+      <div className="muted small">Saved in .susp files only (the .sa format has no tire fields).</div>
     </section>
   );
 }

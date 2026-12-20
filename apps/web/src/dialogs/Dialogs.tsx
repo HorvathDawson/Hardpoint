@@ -195,7 +195,7 @@ function SettingsDialog({ tab: initial, onClose }: { tab: SettingsTab; onClose: 
                     value={(state.prefs.fbLoadG ?? 0) > 0 ? 'loads' : 'fixed'}
                     onChange={(e) => dispatch({ type: 'setPrefs', patch: { fbLoadG: e.target.value === 'loads' ? 1 : 0 } })}
                   >
-                    <option value="fixed">Fixed 70 / 30 (original)</option>
+                    <option value="fixed">Fixed 70 / 30</option>
                     <option value="loads">Tire load split at a lateral g</option>
                   </select>
                   {(state.prefs.fbLoadG ?? 0) > 0 && (
@@ -235,7 +235,7 @@ function SettingsDialog({ tab: initial, onClose }: { tab: SettingsTab; onClose: 
                   checked={state.prefs.showShockSensorLength === true}
                   onChange={(e) => dispatch({ type: 'setPrefs', patch: { showShockSensorLength: e.target.checked } })}
                 />
-                Show shock/sensor length instead of spring angles (rows 31 / 32 at both ends; original Preference)
+                Show shock/sensor length instead of spring angles (rows 31 / 32 at both ends)
               </label>
             </>
           )}
@@ -651,7 +651,7 @@ function NotesDialog({ onClose }: { onClose: () => void }) {
     >
       <label className="notes-field">
         <span className="notes-label">Notes</span>
-        <span className="muted small">Your own notes on this design: setup changes, where measurements came from, what to try next. Saved in the .susp (and share links), not in the original .sa.</span>
+        <span className="muted small">Your own notes on this design: setup changes, where measurements came from, what to try next. Saved in the .susp (and share links), not in a .sa export.</span>
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}

@@ -237,7 +237,7 @@ export function saveDocument(s: SessionState): { fileName: string; text: string 
   };
 }
 
-/** Original .sa export (the original program's Save: always the 2.4B layout). */
+/** .sa export (always the 2.4B layout). */
 export function exportSaDocument(s: SessionState): { fileName: string; text: string; warnings: string[] } | null {
   if (!s.doc) return null;
   const r = toSa(s.doc.file, { layout: '2.4B' });
@@ -259,7 +259,7 @@ function withFile(s: SessionState, file: SuspensionFile, notes = docNotes(s.doc)
 const versionOf = (d: Doc): DocVersion => ({ file: d.file, notes: docNotes(d) });
 
 /**
- * Vehicle comments as the .sa stores them: CR removed, blank lines dropped (the original's loader
+ * Vehicle comments as the .sa stores them: CR removed, blank lines dropped (the .sa loader
  * drops them), and no line that is exactly "-9999" (that line would end the block).
  */
 export const normalizeComments = (text: string): string =>

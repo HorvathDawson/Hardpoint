@@ -110,14 +110,14 @@ export interface UnitPresetInfo {
 }
 
 export const UNIT_PRESETS: readonly UnitPresetInfo[] = [
-  { id: 'native', label: 'As stored in the file', description: "No conversion: the file's own units (inches/lb, or cm/kg for Metric files) and the original's decimals.", units: null },
+  { id: 'native', label: 'As stored in the file', description: "No conversion: the file's own units (inches/lb, or cm/kg for Metric files) and the file's decimals.", units: null },
   { id: 'imperial', label: 'Imperial', description: 'in, deg, lb/in, lb, ft-lb/deg, Hz.', units: IMPERIAL },
   {
     id: 'metric-mm', label: 'Metric (mm)', description: 'mm, deg, N/mm, N, kg, N·m/deg, Hz.',
     units: { ...IMPERIAL, length: 'mm', springRate: 'N/mm', force: 'N', mass: 'kg', rollStiffness: 'N-m/deg', speed: 'km/h', torque: 'N-m' },
   },
   {
-    id: 'metric-cm', label: 'Metric (cm, kgf)', description: "cm, deg, kgf/cm, kg, kgf·m/deg: the original program's metric units.",
+    id: 'metric-cm', label: 'Metric (cm, kgf)', description: "cm, deg, kgf/cm, kg, kgf·m/deg: the .sa metric units.",
     units: METRIC_NATIVE,
   },
   { id: 'custom', label: 'Custom', description: 'Choose a unit per quantity.', units: null },

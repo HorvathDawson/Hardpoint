@@ -1,5 +1,5 @@
 /**
- * Writing the original `.sa` text in the layout a file was loaded from (1.2, 2.4 or 2.4B), and
+ * Writing `.sa` text in the layout a file was loaded from (1.2, 2.4 or 2.4B), and
  * capturing what that layout's loader discards, so a document can give back the exact bytes it
  * was opened from.
  *
@@ -30,16 +30,16 @@ export interface SaLinePatch {
   line: number;
   /** What the writer produced for this line when the patch was captured (guard). */
   expect: string;
-  /** The original line. */
+  /** The line as read. */
   text: string;
 }
 
-/** Everything needed, besides the model, to rewrite the original file byte for byte. */
+/** Everything needed, besides the model, to rewrite the source file byte for byte. */
 export interface SaRestore {
   layout: SaLayout;
-  /** Original line 1 (e.g. "SA-PTI*2.4 Metric"). */
+  /** Source line 1 (e.g. "SA-PTI*2.4 Metric"). */
   line1: string;
-  /** Header slots the 1.2/2.4 loader resets (index -> original line), only where it differed. */
+  /** Header slots the 1.2/2.4 loader resets (index -> line as read), only where it differed. */
   reset?: Record<string, string>;
   /** v1.2: line 78 as stored (the loader renumbers rear type codes > 1). */
   rearTypeRaw?: string;
@@ -62,7 +62,7 @@ export function layoutOfLine1(line1: string): SaLayout {
   return rows === 88 ? '2.4B' : rows === 53 ? '2.4' : '1.2';
 }
 
-/** Header slots the 1.2 / 2.4 loader overwrites, with the value it writes (saFile 63F22C). */
+/** Header slots the 1.2 / 2.4 loader overwrites, with the value it writes. */
 export const LOADER_RESET: Readonly<Record<number, string>> = { 51: '0', 81: '0', 52: '0', 53: '', 83: '', 12: '' };
 const REAR_TYPE_INDEX = 76;
 const HEADER_START = 1;
@@ -70,7 +70,7 @@ const GRID_START = HEADER_START + HEADER_COUNT; // 0-based index of line 253
 /** First line index after the grid (0-based). */
 export const fixedEnd = (layout: SaLayout): number => GRID_START + layoutRows[layout] * 12;
 
-/** v1.2 loader rear type renumbering (63F134). */
+/** v1.2 loader rear type renumbering. */
 const renumberV12 = (raw: string): string => {
   const v = readNumber(raw);
   return v > 1 ? numberText(v + 1) : raw;

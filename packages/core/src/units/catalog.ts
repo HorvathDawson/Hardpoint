@@ -28,7 +28,7 @@ const FT: QuantitySpec['native'] = { imperial: 'ft', metric: 'm' };
 export const specNative = (s: QuantitySpec, metric: boolean): string | undefined => (s.native ? (metric ? s.native.metric : s.native.imperial) : undefined);
 
 // ---------------------------------------------------------------------------------------------
-// Grid rows (by title, so every rowtitles family is covered)
+// Grid rows (by title, so every row layout is covered)
 
 export interface RowQuantity extends QuantitySpec {
   /** Kinds of the three cells per side (input rows: X, Y, Z; output rows: static, current,
@@ -45,7 +45,7 @@ export function rowQuantity(title: string, row?: number): RowQuantity {
   const t = title.trim();
   const l = t.toLowerCase();
   if (t === '' || t === 'Point') {
-    if (row === 35) return same('length', 'Ride Height (blank row 35, renamed by the original)');
+    if (row === 35) return same('length', 'Ride Height (blank row 35, used for ride height)');
     return same('none');
   }
   // input point rows: 1..28 (grid rows 1-28 are X/Y/Z coordinates)

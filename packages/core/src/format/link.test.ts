@@ -61,7 +61,7 @@ describe('self-contained links on every bundled example', () => {
       expect(back.name).toBe(name.replace(/\.sa$/, '.susp'));
       const r = fromNative(back.text);
       expect(r.warnings).toEqual([]);
-      // same SuspensionFile, same analysis, same original bytes on export
+      // same SuspensionFile, same analysis, same source bytes on export
       expect(r.file).toEqual(s.doc!.file);
       for (const prefs of [DEFAULT_PREFS]) {
         for (const motion of MOTIONS) expect(analyze(r.file, motion, prefs)).toEqual(analyze(s.doc!.file, motion, prefs));

@@ -1,7 +1,7 @@
 /**
  * Optimizer panel. Smart: free hard points (from the selection) with bounds/locks, weighted
  * targets, run in a worker (WebGPU -> CPU), Pareto scatter, sensitivity, ghost preview, apply.
- * Classic: the original dialog. All problem building / result shaping is core (panels/optimizerSetup).
+ * Classic: one-parameter-at-a-time search. All problem building / result shaping is core (panels/optimizerSetup).
  */
 import { useMemo, useState } from 'react';
 import {
@@ -464,7 +464,7 @@ export function OptimizerPanel() {
             Classic
           </button>
         </div>
-        <span className="muted small">{mode === 'smart' ? 'CMA-ES + Pareto, front A-arm or strut' : "original 'Optimize Other Parameters'"}</span>
+        <span className="muted small">{mode === 'smart' ? 'CMA-ES + Pareto, front A-arm or strut' : "one parameter at a time, front A-arm"}</span>
         {mode === 'classic' && <Unv />}
       </div>
       {/* both stay mounted so switching modes keeps results and running jobs */}

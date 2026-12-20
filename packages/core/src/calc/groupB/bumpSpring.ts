@@ -1,5 +1,5 @@
 /**
- * Bump-spring rate (Bump-Spring.CLC, "Calc Bump Spring Rate").
+ * Bump-spring rate.
  *
  * A coil or bump rubber acts with its own rate. A stacked pair carries the same force through both
  * springs and adds their deflections, so the springs are in series: 1/k = 1/k1 + 1/k2.
@@ -56,6 +56,6 @@ export const bumpSpringCalc: CalculatorDef = {
   verification: 'unverified',
   notes:
     'Stacked springs act in series: k = k1 k2 / (k1 + k2). Coil and bump rubber use the entered rate. ' +
-    'Rates are in the file units (lb/in or Kg/cm); no conversion is needed. The location only selects where the rate is written ' +
-    '(the original returned 0 when no location was picked).',
+    'Rates are in the file units (lb/in or Kg/cm); no conversion is needed. The location only selects where the rate is written; ' +
+    'with no location picked the rate is still shown.',
 };

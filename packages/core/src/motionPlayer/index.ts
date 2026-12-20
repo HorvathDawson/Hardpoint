@@ -191,7 +191,7 @@ export function programFrames(p: MotionProgram, fps: number, base: Motion, metri
 }
 
 /** Frames of an Animate table (sequential Dive/Roll/Steer motions, then back to zero) as motion states. */
-export function originalTableFrames(motions: readonly AnimateMotion[], base: Motion, metric: boolean): Motion[] {
+export function animateTableFrames(motions: readonly AnimateMotion[], base: Motion, metric: boolean): Motion[] {
   return animationFrames(motions).frames.map((st) => updateMotion(base, { dive: st.dive, roll: st.roll, steer: st.steer }, metric));
 }
 
@@ -203,8 +203,8 @@ export function tableFrameAt<T>(frames: readonly T[], t: number, fps: number, lo
   return frames[i % frames.length];
 }
 
-/** Default Animate input, as the original program offered it (Dive 2, Roll 3, Steer 1, then back to zero). */
-export const ORIGINAL_ANIMATE_MOTIONS: readonly AnimateMotion[] = [
+/** Default Animate input, the classic sequence (Dive 2, Roll 3, Steer 1, then back to zero). */
+export const CLASSIC_ANIMATE_MOTIONS: readonly AnimateMotion[] = [
   { type: 'Dive', end: '2' },
   { type: 'Roll', end: '3' },
   { type: 'Steer', end: '1' },

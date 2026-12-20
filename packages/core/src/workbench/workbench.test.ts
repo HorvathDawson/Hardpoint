@@ -390,7 +390,7 @@ describe('exports', () => {
   });
 });
 
-describe('Show Shock/Sensor Length preference (original Prefs[25])', () => {
+describe('Show Shock/Sensor Length preference', () => {
   it('is an app setting (default off) and reaches the rear analysis', () => {
     expect(normalizeSettings({}).showShockSensorLength).toBe(false);
     expect(normalizeSettings({ showShockSensorLength: true }).showShockSensorLength).toBe(true);

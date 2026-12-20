@@ -502,7 +502,7 @@ export function computeFrontEngine(
     const st = solved.static[s], cu = solved.current[s];
     const sS = solves.static[s], sC = solves.current[s];
     const c = (key: keyof FrontSideOutputs, sv: number | null, cv: number | null) => cell(sv, cv, ROW_DECIMALS[key], dynamic);
-    // Prefs[25]: rows 31 / 32 show the shock (strut) and sensor lengths:
+    // "Show Shock/Sensor Length": rows 31 / 32 show the shock (strut) and sensor lengths:
     // the strut always, a shock for spring types 0 / 6 / 7, a sensor when fitted
     const shockSensor = (): Pick<FrontSideOutputs, 'shockLength' | 'sensorLength'> => {
       if (!prefs.showShockSensorLength) return {};

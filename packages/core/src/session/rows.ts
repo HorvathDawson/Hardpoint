@@ -1,4 +1,4 @@
-/** Grid row titles and row classes for one end of a loaded file (from the file's rowtitles model). */
+/** Grid row titles and row classes for one end of a loaded file (from the file's row layout). */
 import { FrontRow, lateralLocator, rearRowNames, rearTypeInfo, rowNames, typeCode, type End, type SuspensionFile } from '../saFile';
 import type { RearKind } from '../rear/types';
 
@@ -12,7 +12,7 @@ export const SCALAR_INPUT_ROWS: readonly number[] = [
   FrontRow.SpringRate, FrontRow.Track, FrontRow.TireCircumference, FrontRow.TreadWidth, FrontRow.Camber, FrontRow.ToeInDeg,
 ];
 
-/** Raw rowtitles for an end (index = 1-based row). */
+/** Raw row titles for an end (index = 1-based row). */
 export function endRowNames(f: SuspensionFile, end: End): readonly string[] {
   return end === 'rear' ? rearRowNames(f) : rowNames(typeCode(f, 'front'), { end: 'front', lateralLocator: lateralLocator(f, 'front') });
 }

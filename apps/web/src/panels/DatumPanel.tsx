@@ -155,7 +155,7 @@ export function DatumPanel() {
         <div className="field">
           <label>Fore-aft +</label>
           <select className="select" value={d.foreAft} onChange={(e) => dispatch({ type: 'datumUpdate', patch: { foreAft: e.target.value as ForeAftMode } })}>
-            <option value="perEnd">per end (original)</option>
+            <option value="perEnd">per end (as stored)</option>
             <option value="rearward">rearward</option>
             <option value="forward">forward</option>
           </select>

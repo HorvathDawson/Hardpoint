@@ -1,5 +1,5 @@
 /**
- * Wheel / tire offset change (offset.CLC, "Adjust Wheel/Tire Offset"): the new half track of one
+ * Wheel / tire offset change: the new half track of one
  * side (tire centreline X from the car centreline).
  *
  * The tire centreline sits half the rim width outboard of the rim's inner edge, and the inner edge
@@ -74,5 +74,5 @@ export const offsetCalculator: CalculatorDef = {
   verification: 'unverified',
   notes:
     'New half track = current + (old BS - new BS) + (new width - old width)/2 + new spacer - old spacer. Track here is the per-side ' +
-    'tire contact X (half track). The result is a number (the original wrote formatted text).',
+    'tire contact X (half track). The result is a number.',
 };

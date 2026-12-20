@@ -80,7 +80,7 @@ describe('document notes and vehicle comments', () => {
     expect(s2.notice!.text).toBe('Updated the vehicle comments and notes (Undo to revert)');
   });
 
-  it('normalizes comments like the original loader', () => {
+  it('normalizes comments like the .sa loader', () => {
     expect(normalizeComments('a\r\n\r\nb\r')).toBe('a\nb');
     const f = opened().doc!.file;
     expect(withComments(f, f.comments)).toBe(f);

@@ -421,7 +421,7 @@ export function resolveOutputId(idOrLabel: string): string | undefined {
   if (colon > 0) {
     const nsName = s.slice(0, colon);
     let key = s.slice(colon + 1);
-    if (nsName === 'calc') key = key.replace(/\.clc$/i, '').toLowerCase();
+    if (nsName === 'calc') key = key.toLowerCase();
     if (nsName === 'rear') key = key.replace(/_(R|L)$/, '').replace(/Static$/, '');
     if (nsName === 'front') key = key.replace(/^gains\./, '').replace(/^motionRatio\.(\w)/, (_, c: string) => `motionRatio${c.toUpperCase()}`);
     const id = `${nsName}:${key}`;

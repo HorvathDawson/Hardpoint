@@ -3,7 +3,7 @@
  *
  * `toNative` maps every header string and grid cell either to a named field (numbers as JSON
  * numbers) or, verbatim, to the `legacy` block; `fromNative` rebuilds the exact same strings, so
- * .sa -> .susp -> SuspensionFile is the identity and .susp -> .sa gives the original bytes back.
+ * .sa -> .susp -> SuspensionFile is the identity and .susp -> .sa gives the source bytes back.
  */
 import {
   fileRowsPerEnd, GRID_ROWS, HEADER_COUNT, lateralLocator, rowNames, typeCode, type End, type GridRow, type Side, type SuspensionFile,

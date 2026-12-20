@@ -11,7 +11,7 @@
  * The ground z_g = 0 is therefore, in the body frame, the plane n · p = c with
  *     n = R^T ez = (-sin(pitch) cos(roll), sin(roll), cos(pitch) cos(roll)),   c = dive · n_z.
  * Each corner is solved in pose mode (`solveOnGround`) against that plane: the tire is exactly on the ground at
- * every pose, which replaces the original's chassis translation + one-pass hub hold.
+ * every pose, instead of a chassis translation + one-pass hub hold.
  *
  * Allocation-free; plane records are 4 floats (nx, ny, nz, c).
  */

@@ -99,7 +99,7 @@ export function vehiclePanelModel(v: EngineVehicle, metric: boolean, current: bo
       curA: c ? pair(c.front.wheelRate, 1) : undefined, curB: c ? pair(c.rear.wheelRate, 1) : undefined, unit: rateU, unverified: U,
       hint: 'k·MR² plus the preload term of a motion ratio that changes with travel',
     },
-    { label: 'Wheel rate k·MR² L / R', a: pair(s.front.wheelRateInstalled, 1), b: pair(s.rear.wheelRateInstalled, 1), unit: rateU, unverified: U, hint: 'without the preload term (the textbook / original formula)' },
+    { label: 'Wheel rate k·MR² L / R', a: pair(s.front.wheelRateInstalled, 1), b: pair(s.rear.wheelRateInstalled, 1), unit: rateU, unverified: U, hint: 'without the preload term (the textbook formula)' },
     { label: 'Spring motion ratio L / R', a: pair(s.front.motionRatio, 3), b: pair(s.rear.motionRatio, 3), curA: c ? pair(c.front.motionRatio, 3) : undefined, curB: c ? pair(c.rear.motionRatio, 3) : undefined, unit: '', unverified: U },
     ...(s.front.tires || s.rear.tires ? [
       {

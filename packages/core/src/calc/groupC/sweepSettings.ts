@@ -1,5 +1,5 @@
 /**
- * Validation of the Graph Settings / Report Settings sweep (graph3d.CLC, report3d.CLC) before the
+ * Validation of the Graph Settings / Report Settings sweep before the
  * sweep runs: the two motions must differ, an enabled range must not be empty, and a zero step
  * becomes one unit in the direction of the range.
  */
