@@ -9,5 +9,6 @@ export * from './share';
 export * from './unitsView';
 export * from './globalEditTool';
 export * from './bumpSteerTool';
+export * from './ackermannTool';
 export * from './graphView';
 export * from './guides';
