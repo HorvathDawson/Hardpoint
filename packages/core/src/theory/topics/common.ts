@@ -28,7 +28,7 @@ export const v = (symbol: string, text: string, meaning: string, unit?: Unit): V
   ...(unit ?? {}),
 });
 
-/** Recurring implementation notes (the original program's conventions). */
+/** Recurring implementation notes. */
 export const NOTE = {
   degRad:
     'Angles are converted with 180/π.',
@@ -40,7 +40,7 @@ export const NOTE = {
     "Front and independent rears: the engine holds each tire exactly on the ground. Its contact patch (the lowest point of the tire) is solved onto the ground plane of the body pose, with no correction passes.",
   unverified:
     "This value has not yet been independently verified (it is marked unverified in the app).",
-  side1: "The original's \"side 1\" is the file's first grid column, which the app calls R.",
+  side1: "The .sa file's \"side 1\" is its first grid column, which the app calls R.",
   gainsDive:
     'Gains are quoted per 1 in of dive (2.5 cm in metric) with roll and steer at zero. At the front they are the derivative at ride height times that motion; the rear (for now) reports the change over the motion, a secant.',
 } as const;

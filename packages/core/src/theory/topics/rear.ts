@@ -68,7 +68,7 @@ When the upper (or lower) links are angled in plan view, they also locate the ax
       { book: 'milliken-rcvd', chapter: 'Suspension Geometry', topic: 'three-link and Panhard rod axle location' },
       { book: 'smith-ttw', topic: 'three-link rear suspension' },
     ],
-    implementationNotes: [...SOLID_NOTES, 'For the original\'s "3 Link top Right/Left" types, the Panhard row is used as the missing fourth (upper) link.'],
+    implementationNotes: [...SOLID_NOTES, 'For the "3 Link top Right/Left" types, the Panhard row is used as the missing fourth (upper) link.'],
     related: ['four-link', 'panhard-bar', 'anti-squat'],
   },
   {
@@ -101,7 +101,7 @@ When the upper (or lower) links are angled in plan view, they also locate the ax
       { book: 'staniforth-ccs', topic: 'Panhard rod and Watts linkage' },
       { book: 'smith-ttw', topic: 'Panhard bar height and roll center' },
     ],
-    implementationNotes: [...SOLID_NOTES, 'Torque-arm and torque-tube types still compute a "Panhard" from that grid row, as the original does.'],
+    implementationNotes: [...SOLID_NOTES, 'Torque-arm and torque-tube types still compute a "Panhard" from that grid row.'],
     related: ['watts-link', 'three-link', 'solid-axle-roll-steer'],
   },
   {
@@ -203,7 +203,7 @@ When the upper (or lower) links are angled in plan view, they also locate the ax
     ],
     functions: SOLID_FUNCS,
     citations: [{ book: 'milliken-rcvd', topic: 'driveline and pinion angle' }, { book: 'smith-ttw', topic: 'driveline angles' }],
-    implementationNotes: [...SOLID_NOTES, 'The transmission output point is placed from fixed offsets (D/2 − 2 in, D/2 − 5 cm metric) as in the original; 57.296 is used for degrees.'],
+    implementationNotes: [...SOLID_NOTES, 'The transmission output point is placed from fixed offsets (D/2 − 2 in, D/2 − 5 cm metric); 57.296 is used for degrees.'],
     related: ['four-link'],
   },
   {
@@ -222,7 +222,7 @@ When the upper (or lower) links are angled in plan view, they also locate the ax
     variables: [v(tex`m, b`, 'm, b', 'slope and intercept of a link line in side view')],
     functions: ['computeBracketHoles', 'bracketHoles'],
     citations: [{ book: 'smith-ttw', topic: 'adjusting rear link geometry' }],
-    implementationNotes: ['Equal slopes are nudged by 0.01 and vertical lines use a slope of 9999999, as in the original.', NOTE.unverified],
+    implementationNotes: ['Equal slopes are nudged by 0.01 and vertical lines use a slope of 9999999.', NOTE.unverified],
     related: ['four-link', 'anti-squat'],
   },
   {
@@ -230,7 +230,7 @@ When the upper (or lower) links are angled in plan view, they also locate the ax
     title: 'Independent rear (IRS, semi-trailing arm, five-link)',
     category: 'rear-axle',
     summary: 'Independent rears use the same hardpoint solve and outputs as the front, with squat in place of dive.',
-    explanation: tex`An independent rear corner is solved by the same engine as a front corner (see the hardpoint solve). Squat lowers the body at the rear axle and Roll rolls it, with both tires held exactly on the ground. Each layout in the rear grid is a set of fixed distances between the same eight points as a double A-arm. The C3 half shaft is the fixed-length upper link and its trailing arm pivots on one spherical front mount; the semi-trailing arm's frame mounts lie on its pivot axis. Camber and toe change (roll and bump steer), instant centers, motion ratios and anti-squat follow from the solved points. Gains are derivatives at ride height per 1 in (1 cm metric) of wheel travel. The roll center is the front's construction: force-based on the virtual-work force lines, or kinematic on the contact patch to IC lines. With the differential on the body, the drive torque reacts through the hub, so anti-squat uses the line from the solved wheel center to the side-view instant center. The original program draws it from the unloaded tire radius $D/2$ straight above the axle line, which is the same at ride height.`,
+    explanation: tex`An independent rear corner is solved by the same engine as a front corner (see the hardpoint solve). Squat lowers the body at the rear axle and Roll rolls it, with both tires held exactly on the ground. Each layout in the rear grid is a set of fixed distances between the same eight points as a double A-arm. The C3 half shaft is the fixed-length upper link and its trailing arm pivots on one spherical front mount; the semi-trailing arm's frame mounts lie on its pivot axis. Camber and toe change (roll and bump steer), instant centers, motion ratios and anti-squat follow from the solved points. Gains are derivatives at ride height per 1 in (1 cm metric) of wheel travel. The roll center is the front's construction: force-based on the virtual-work force lines, or kinematic on the contact patch to IC lines. With the differential on the body, the drive torque reacts through the hub, so anti-squat uses the line from the solved wheel center to the side-view instant center. At ride height this equals the line from the unloaded tire radius $D/2$ straight above the axle line.`,
     formulas: [
       {
         label: 'Anti-squat (independent, inboard differential; engine)',
@@ -239,7 +239,7 @@ When the upper (or lower) links are angled in plan view, they also locate the ax
         note: 'Ground-fixed file frame: $z$ rearward, so a side-view IC ahead of the hub has $z_{SV} < z_w$.',
       },
       {
-        label: 'Anti-squat (original program)',
+        label: 'Anti-squat',
         tex: tex`\mathrm{AS} = 100\cdot\frac{(h_{SV} - D/2)/l_{SV}}{(h - s)/\ell}`,
         text: 'AS% = 100 ((h_SV - D/2) / l_SV) / ((h - squat) / WB)',
       },

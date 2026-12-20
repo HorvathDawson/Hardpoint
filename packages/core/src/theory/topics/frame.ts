@@ -36,7 +36,7 @@ Vehicle-dynamics standards use one right-handed frame for the whole car instead.
       { book: 'milliken-rcvd', chapter: 'Vehicle Axis Systems', topic: 'SAE axis system and sign conventions' },
     ],
     implementationNotes: [
-      'The per-side mirrored frame is the original Suspension Analyzer file layout, not a standard axis system.',
+      'The per-side mirrored frame is the .sa file layout, not a standard axis system.',
       NOTE.side1,
       NOTE.degRad,
     ],
@@ -47,9 +47,9 @@ Vehicle-dynamics standards use one right-handed frame for the whole car instead.
     title: 'Measurement datum',
     category: 'frame',
     summary: 'Show and enter hardpoints relative to whatever you can measure from: a jig, a frame rail, an axle line or a hardpoint.',
-    explanation: tex`A datum is a choice of origin, axis directions, axis order and length unit. Changing the datum changes only how numbers are displayed and entered; the stored file stays in the original frame, so every calculated output is unchanged.
+    explanation: tex`A datum is a choice of origin, axis directions, axis order and length unit. Changing the datum changes only how numbers are displayed and entered; the stored file stays in its own frame, so every calculated output is unchanged.
 
-Presets include the original frame, a chassis table or jig (heights measured from the table top), frame rails (lateral measured from a rail), a whole-car frame with a fore-aft zero at either axle, a chosen hardpoint as origin, ISO 8855 and SAE J670. A point $\mathbf{p}$ in the stored frame becomes $\mathbf{p}'$ in the datum frame by subtracting the datum origin and applying a signed permutation of the axes.`,
+Presets include the file's own frame, a chassis table or jig (heights measured from the table top), frame rails (lateral measured from a rail), a whole-car frame with a fore-aft zero at either axle, a chosen hardpoint as origin, ISO 8855 and SAE J670. A point $\mathbf{p}$ in the stored frame becomes $\mathbf{p}'$ in the datum frame by subtracting the datum origin and applying a signed permutation of the axes.`,
     formulas: [
       {
         label: 'Stored point to datum coordinates',
@@ -63,7 +63,7 @@ Presets include the original frame, a chassis table or jig (heights measured fro
       },
     ],
     variables: [
-      v(tex`\mathbf{p}`, 'p', 'point in the stored (original) frame', U.in),
+      v(tex`\mathbf{p}`, 'p', 'point in the stored file frame', U.in),
       v(tex`\mathbf{p}'`, "p'", 'the same point in the datum frame'),
       v(tex`\mathbf{o}`, 'o', 'datum origin expressed in the stored frame', U.in),
       v('S', 'S', 'axis order and direction (each row has a single entry of $\\pm 1$)'),
@@ -74,7 +74,7 @@ Presets include the original frame, a chassis table or jig (heights measured fro
       { book: 'iso-8855', topic: 'axis systems' },
       { book: 'sae-j670', topic: 'axis systems' },
     ],
-    implementationNotes: ['The datum is an addition of this app; the original program only used its own stored frame.'],
+    implementationNotes: ['The stored frame never changes; only display and entry go through the datum.'],
     related: ['coordinate-frame'],
   },
   {
@@ -113,7 +113,7 @@ Subtracting the sphere equations pairwise removes the squared terms and leaves l
       { book: 'dixon-sgc', topic: 'three-dimensional computational geometry of suspension linkages' },
     ],
     implementationNotes: [
-      'The original solves the two plane equations by Cramer\'s rule with pivoting, then forms the quadratic by summing all three sphere equations; the app copies that arithmetic, including its tolerances (determinant 0.001, discriminant snapped to 0 when |disc| < 0.05) and root choice by smaller L1 distance to the reference.',
+      'The closed-form trilateration solves the two plane equations by Cramer\'s rule with pivoting, then forms the quadratic from the three sphere equations. Tolerances: determinant 0.001, discriminant snapped to 0 when |disc| < 0.05; of the two roots the one nearer the reference point (L1 distance) is kept.',
     ],
     related: ['kinematic-solve', 'spindle-construction'],
   },
@@ -124,7 +124,7 @@ Subtracting the sphere equations pairwise removes the squared terms and leaves l
     summary: 'The body is posed, each upright is re-located from its links with the tire on the ground, and every output is measured from the solved points.',
     explanation: tex`At the front and at an independent rear the app runs its own engine. The spinners set the body pose: Dive (Squat at the rear) lowers the body, Roll rolls it about the ground at the centerline, and Steer moves the rack. In the body frame the ground is then a plane $\mathbf{n}\cdot\mathbf{x} = c$. A corner has one degree of freedom, the lower-arm angle $\theta$ about its pivot axis, plus the rack travel $r$. For a given $\theta$ the upright follows in closed form. The lower ball joint lies on a circle about the lower pivot axis. The upper ball joint is the three-sphere intersection from the two upper pivots and the lower ball joint. For a strut, it is the point on the upright's strut axis that keeps its static distance from the lower ball joint. The outer tie-rod end is the three-sphere intersection from the moved rack end and the two joints. The hub, spin axis, spring, shock and bar pickups ride on the upright as one rigid body. The tire's contact patch is the lowest point of its circle (loaded radius $r_\ell$) along $-\mathbf{n}$. The solve finds the $\theta$ that puts the contact patch on the ground plane. It is a safeguarded secant with curvature-corrected (Halley) steps, tolerance $10^{-14}$ m. Everything is then measured from the solved points in the ground frame.
 
-The original program works differently. It moves every chassis point by the dive, roll and steer, then trilaterates the upright link by link from a ground reference sphere. It holds the wheel near the ground with one fixed correction pass (see the implementation notes). A solid rear axle is posed the same way: the axle is one rigid body (six degrees of freedom, plus one angle per Watts crank or bird cage) solved in one Gauss-Newton step on the equality-constrained least squares, with both tires' lowest points on the ground plane and the lateral locator exact, the links in least squares (their RMS residual is the binding error).`,
+The closed-form solve below works differently: it moves every chassis point by the dive, roll and steer, then trilaterates the upright link by link from a ground reference sphere, holding the wheel near the ground with one fixed correction pass (see the implementation notes). A solid rear axle is posed the same way: the axle is one rigid body (six degrees of freedom, plus one angle per Watts crank or bird cage) solved in one Gauss-Newton step on the equality-constrained least squares, with both tires' lowest points on the ground plane and the lateral locator exact, the links in least squares (their RMS residual is the binding error).`,
     formulas: [
       {
         label: 'Independent corner: contact patch on the ground (engine)',
@@ -133,13 +133,13 @@ The original program works differently. It moves every chassis point by the dive
         note: '$\\mathbf{h}$ and $\\mathbf{a}$ are the hub and unit spin axis of the upright assembled at $\\theta$; $(\\mathbf{n}, c)$ is the ground plane of the body pose.',
       },
       {
-        label: 'Solve order for one double A-arm corner (original program)',
+        label: 'Closed-form solve order for one double A-arm corner',
         tex: tex`\begin{aligned} \mathrm{LBJ}' &= \operatorname{tri}\!\left(\mathrm{G},\ \mathrm{LFP}_r,\ \mathrm{LFP}_f\right) \\ \mathrm{UBJ}' &= \operatorname{tri}\!\left(\mathrm{UFP}_r,\ \mathrm{UFP}_f,\ \mathrm{LBJ}'\right) \\ \mathrm{TRO}' &= \operatorname{tri}\!\left(\mathrm{RACK}',\ \mathrm{LBJ}',\ \mathrm{UBJ}'\right) \end{aligned}`,
         text: "LBJ' = tri(G, LFP_r, LFP_f); UBJ' = tri(UFP_r, UFP_f, LBJ'); TRO' = tri(RACK', LBJ', UBJ')",
         note: 'tri(·) is the three-sphere intersection with the static link lengths.',
       },
       {
-        label: 'Pass-2 ground correction (original program)',
+        label: 'Pass-2 ground correction',
         tex: tex`\begin{aligned} k_s &= \max\!\left(1,\ \left|\frac{T_s}{T_s - x_{IC,s}}\right|\right) \\ c_s &= -\Delta y_{\mathrm{hub},s}\,\frac{x_{\mathrm{LBJ},s}/T_s}{k_s} \end{aligned}`,
         text: 'k_s = max(1, |T_s / (T_s - x_IC)|); c_s = -hubRise_s * (x_LBJ / T_s) / k_s',
         note: 'The correction $c_s$ changes the ground-reference sphere radius once; it is not iterated.',
@@ -166,9 +166,9 @@ The original program works differently. It moves every chassis point by the dive
     ],
     implementationNotes: [
       NOTE.twoPass,
-      'The original replaces a zero dive with 0.0001 in when roll is also zero in dynamic mode, so its "current" values can differ from static in the last digit. The front engine has no such substitute: at zero spinners current equals static.',
+      'At zero dive, roll and steer the front engine\'s current values equal the static ones exactly.',
       'On a random design near a reach limit or a toggle position the front solve may report that the tire cannot reach the ground. The solve is local and follows the linkage from the design position, so it does not jump to another assembly branch.',
-      'Steer is rack travel in file units (in or cm), not a steering-wheel angle, as in the original.',
+      'Steer is rack travel in file units (in or cm), not a steering-wheel angle.',
       NOTE.side1,
     ],
     related: ['trilateration', 'spindle-construction', 'chassis-motion'],
@@ -216,10 +216,10 @@ Wheel travel at a corner combines dive and roll: the outside wheel compresses by
       { book: 'gillespie-fvd', chapter: 'Steady-State Cornering', topic: 'body roll' },
     ],
     implementationNotes: [
-      'Roll is about a fixed axis at ground level on the centerline, not about the roll axis through the roll centers. This is the original program\'s definition, and the front engine keeps it; the true roll axis needs the equilibrium mode, which is planned.',
-      'At the front the engine applies Dive, Roll and Steer as a body pose (pitch zero) and solves each tire exactly onto the ground; the formulas above are how the original moves the chassis points. The wheel-travel formula is the original\'s; the engine\'s motion ratios are instantaneous derivatives.',
-      'Every chassis-mounted point the app draws or measures (3D view, ball-joint angles, sweep forces) moves with the engine body pose (`chassisMover`: dive, then roll and pitch about the ground point under the front axle centerline), the same map the solve uses. At pitch zero it is the original\'s dive-then-roll to within 5e-6 in (the original converts degrees with 57.2958279087978).',
-      'The original\'s graph sweep records 23 points per line and steps with single-precision loop counters; the app copies that, including the step-sign fix.',
+      'Roll is about a fixed axis at ground level on the centerline, not about the roll axis through the roll centers. This is the convention the front engine uses; the true roll axis needs the equilibrium mode, which is planned.',
+      'At the front the engine applies Dive, Roll and Steer as a body pose (pitch zero) and solves each tire exactly onto the ground; the formulas above are the closed-form motion of the chassis points. The engine\'s motion ratios are instantaneous derivatives.',
+      'Every chassis-mounted point the app draws or measures (3D view, ball-joint angles, sweep forces) moves with the engine body pose (`chassisMover`: dive, then roll and pitch about the ground point under the front axle centerline), the same map the solve uses. At pitch zero it equals the closed-form dive-then-roll.',
+      'A graph sweep records 23 points per line.',
       NOTE.degRad,
     ],
     related: ['kinematic-solve', 'graph-sweeps'],

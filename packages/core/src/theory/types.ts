@@ -3,7 +3,7 @@
  *
  * Every calculation the app shows has a `TheoryTopic`: what it means, the maths (LaTeX plus a
  * plain-text fallback), the core functions that compute it, where to read about it, and an honest
- * note on where the app follows the original Suspension Analyzer program instead of a textbook.
+ * note on where the app's implementation makes a choice the textbook leaves open.
  *
  * ## Inline maths convention
  * Prose fields (`summary`, `explanation`, `VariableDef.meaning`, `Formula.note`,
@@ -117,7 +117,7 @@ export interface TheoryTopic {
   functions: string[];
   citations: Citation[];
   /**
-   * Where the app's numbers follow the original program's conventions rather than textbook
+   * Where the app's implementation makes a convention or numerical choice beyond the textbook
    * defaults. Never presented as textbook-derived. Empty when the app follows the textbook.
    */
   implementationNotes: string[];

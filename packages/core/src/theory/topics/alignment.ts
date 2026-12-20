@@ -10,7 +10,7 @@ export const ALIGNMENT_TOPICS: TheoryTopic[] = [
     summary: 'Inclination of the wheel plane from vertical seen from the front; camber gain is its change per unit of body travel.',
     explanation: tex`Camber $\theta_c$ is the angle between the wheel plane and the vertical, viewed from the front. Negative camber means the top of the tire leans in towards the car. As the body dives or rolls, the arms swing and the upright tilts, so camber changes; that change per inch of dive is the camber gain. In roll the outside wheel tends to lose negative camber relative to the road, which is why camber gain in bump is a central design choice.
 
-The app reads camber from the solved spin axis. At the front and at an independent rear (the engine) it is the axis's angle out of the ground plane of the current body pose. The original program uses the angle the hub-to-spindle-point line makes with the horizontal, which is the same thing on level ground. The app's camber gain is the derivative at ride height, quoted per 1 in of travel; the original quotes the change over 1 in of dive.`,
+The app reads camber from the solved spin axis. At the front and at an independent rear (the engine) it is the axis's angle out of the ground plane of the current body pose. On level ground this equals the angle the hub-to-spindle-point line makes with the horizontal. The app's camber gain is the derivative at ride height, quoted per 1 in of travel.`,
     formulas: [
       {
         label: 'Camber from the solved spin axis (engine)',
@@ -19,7 +19,7 @@ The app reads camber from the solved spin axis. At the front and at an independe
         note: '$\\mathbf{a}$ = unit spin axis, $\\mathbf{n}$ = ground normal; the sign makes negative camber top-in on both sides.',
       },
       {
-        label: 'Camber from the solved spindle axis (original program)',
+        label: 'Camber from the solved spindle axis',
         tex: tex`\theta_c = \arcsin\!\left(\frac{y_{49} - y_{48}}{L}\right)`,
         text: 'camber = asin((y49 - y48) / L)',
       },
@@ -29,7 +29,7 @@ The app reads camber from the solved spin axis. At the front and at an independe
         text: 'camberGain = d(camber)/d(travel) at ride height * Dive',
       },
       {
-        label: 'Camber gain (original program)',
+        label: 'Camber gain',
         tex: tex`G_c = \frac{\theta_c(\Delta) - \theta_{c0}}{\Delta}`,
         text: 'camberGain = (camber(Dive) - camber0) / Dive',
       },
@@ -51,7 +51,6 @@ The app reads camber from the solved spin axis. At the front and at an independe
     ],
     implementationNotes: [
       NOTE.gainsDive,
-      'In the original\'s form the arcsine is its atan-based version, which returns ±90° at exactly ±1 and 0 for out-of-range arguments.',
       NOTE.twoPass,
       NOTE.degRad,
     ],
@@ -66,7 +65,7 @@ The app reads camber from the solved spin axis. At the front and at an independe
 
 Bump steer is the toe change as the wheel moves vertically. It comes from the tie rod not swinging in the same arc as the steering arm's attachment on the upright: if the rack end, the tie-rod length or its angle is mismatched with the arms' instant center, the wheel steers itself over bumps. Roll steer is the same effect when the body rolls. The bump-steer optimiser moves the rack ends and outer tie-rod end to flatten this curve.
 
-At the front the app measures toe as SAE J670 defines it: the wheel heading (where the wheel plane meets the ground) against the car's centerline, in the ground plane. Bump steer there is the derivative at ride height per 1 in of travel. The formulas below are the original program's.`,
+At the front the app measures toe as SAE J670 defines it: the wheel heading (where the wheel plane meets the ground) against the car's centerline, in the ground plane. Bump steer there is the derivative at ride height per 1 in of travel. The closed-form formulas below give the same result for a planar corner.`,
     formulas: [
       {
         label: 'Toe angle from the solved spindle axis',
@@ -101,8 +100,8 @@ At the front the app measures toe as SAE J670 defines it: the wheel heading (whe
     ],
     implementationNotes: [
       NOTE.toeTire,
-      'The toe gain shown on the main screen is a length (inches per gains motion), not degrees, as in the original.',
-      'A Preferences "Toe Out" option flips the sign and the captions, as in the original.',
+      'The toe gain shown on the main screen is a length (inches per gains motion), not degrees.',
+      'A Preferences "Toe Out" option flips the sign and the captions.',
       NOTE.degRad,
     ],
     related: ['ackermann-turn-radius', 'spindle-construction', 'optimizer-cma-es'],
@@ -132,7 +131,7 @@ At the front the app measures toe as SAE J670 defines it: the wheel heading (whe
       { book: 'reimpell-chassis', topic: 'caster angle and caster offset' },
     ],
     implementationNotes: [
-      'On a MacPherson strut the strut top replaces the upper ball joint, as in the original.',
+      'On a MacPherson strut the strut top replaces the upper ball joint.',
       NOTE.gainsDive,
       NOTE.degRad,
     ],
@@ -145,7 +144,7 @@ At the front the app measures toe as SAE J670 defines it: the wheel heading (whe
     summary: 'Ground-level distance, in side view, from where the steering axis meets the ground to the tire contact patch.',
     explanation: tex`Extend the steering axis down to the ground. In side view, the distance from that point to the center of the contact patch is the mechanical trail. Lateral tire force acts at (roughly) the contact patch, so the trail is the lever arm that gives self-centering steering torque; pneumatic trail from the tire adds to it.
 
-At the front the app measures trail from the steering axis's ground intercept to the true contact patch (the lowest point of the tire), along the wheel's heading, so steer changes it. The formula below is the original's, which measures to the unsteered axle line.`,
+At the front the app measures trail from the steering axis's ground intercept to the true contact patch (the lowest point of the tire), along the wheel's heading, so steer changes it. The closed-form formula below measures to the unsteered axle line instead.`,
     formulas: [
       {
         label: 'Trail from the ground intercept of the steering axis',
@@ -162,7 +161,7 @@ At the front the app measures trail from the steering axis's ground intercept to
       { book: 'gillespie-fvd', chapter: 'The Steering System', topic: 'steering-axis geometry: trail' },
       { book: 'reimpell-chassis', topic: 'caster offset (trail)' },
     ],
-    implementationNotes: ['The contact patch is taken at Z = 0 below the hub, as the original does; tire pneumatic trail is not included.'],
+    implementationNotes: ['The contact patch is taken at Z = 0 below the hub; tire pneumatic trail is not included.'],
     related: ['caster'],
   },
   {
@@ -196,7 +195,7 @@ At the front the app measures trail from the steering axis's ground intercept to
       { book: 'milliken-rcvd', chapter: 'Steering Systems', topic: 'kingpin inclination and jacking when steering' },
     ],
     implementationNotes: [
-      'On a strut the app uses the static strut top for both static KPI and scrub; the original mixes static and moved strut-top values in one place, which is not reproduced.',
+      'On a strut the app uses the static strut top for both static KPI and scrub.',
       NOTE.degRad,
     ],
     related: ['scrub-radius', 'caster', 'ball-joint-calcs'],
@@ -208,7 +207,7 @@ At the front the app measures trail from the steering axis's ground intercept to
     summary: 'Ground-level lateral distance between the steering-axis intercept and the tire centerline.',
     explanation: tex`Extend the steering axis to the ground in front view. The lateral distance from that point to the center of the tire contact patch is the scrub radius (kingpin offset at the ground). Positive scrub (the axis meets the ground inboard of the tire center) means braking and drive forces at the patch produce steering torques; a small or slightly negative value reduces kickback and torque steer.
 
-At the front the app measures scrub to the true contact patch, across the wheel's heading. The formula below is the original's, which uses the Track input as the tire's ground point.`,
+At the front the app measures scrub to the true contact patch, across the wheel's heading. The closed-form formula below uses the Track input as the tire's ground point instead.`,
     formulas: [
       {
         label: 'Scrub radius',
@@ -226,7 +225,7 @@ At the front the app measures scrub to the true contact patch, across the wheel'
       { book: 'gillespie-fvd', chapter: 'The Steering System', topic: 'lateral offset at the ground' },
       { book: 'milliken-rcvd', chapter: 'Steering Systems', topic: 'scrub radius' },
     ],
-    implementationNotes: ['The tire centerline is the half track T, as in the original; the graph quantity "Scrub" is the change in track, not this value.'],
+    implementationNotes: ['The tire centerline is the half track T; the graph quantity "Scrub" is the change in track, not this value.'],
     related: ['kingpin-inclination', 'track-change'],
   },
   {
@@ -234,7 +233,7 @@ At the front the app measures scrub to the true contact patch, across the wheel'
     title: 'Track and track change (scrub)',
     category: 'alignment',
     summary: 'Lateral position of the tire contact patch and how far it moves sideways with travel.',
-    explanation: tex`Half track is the distance from the car centerline to the tire contact patch center on one side. When the arms swing, the contact patch moves laterally ("scrub" in the sense of the tire being dragged sideways over the road). Large track change in bump disturbs the tire's slip angle over bumps. At the front the app takes the half track from the contact patch: the lowest point of the tire, solved onto the ground. The original takes it from the moved hub, corrected for camber; the formulas below are its version.`,
+    explanation: tex`Half track is the distance from the car centerline to the tire contact patch center on one side. When the arms swing, the contact patch moves laterally ("scrub" in the sense of the tire being dragged sideways over the road). Large track change in bump disturbs the tire's slip angle over bumps. At the front the app takes the half track from the contact patch: the lowest point of the tire, solved onto the ground. The closed-form formulas below take it from the moved hub, corrected for camber.`,
     formulas: [
       {
         label: 'Current half track',
@@ -297,9 +296,8 @@ At the front the app measures scrub to the true contact patch, across the wheel'
       { book: 'reimpell-chassis', topic: 'Ackermann steering and toe-out on turns' },
     ],
     implementationNotes: [
-      'The turn radius comes from the difference of the two wheels\' toe angles, so on an asymmetric car a pure dive can show a finite radius at zero steer (original behaviour).',
+      'The turn radius comes from the difference of the two wheels\' toe angles, so on an asymmetric car a pure dive can show a finite radius at zero steer.',
       'Ideal Ackermann is computed even when the label says "None" (|R| > 9999 ft). With the Preferences "curb to curb" option, T1 + T2 is added to the radius.',
-      'The original\'s "Turn Toe In" label always reads .00 (a bug in the original); it is not reproduced.',
       NOTE.unverified,
     ],
     related: ['toe-bump-steer'],

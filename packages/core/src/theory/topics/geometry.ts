@@ -36,8 +36,8 @@ If the two arm planes are parallel there is no instant center (it is at infinity
       { book: 'staniforth-ccs', topic: 'front-view instant center' },
     ],
     implementationNotes: [
-      'Parallel arm planes give IC lateral = 999999.999 and height 0, the original\'s sentinel values.',
-      'For a MacPherson strut the upper "plane" is the plane through the strut top perpendicular to the strut axis, as in the original.',
+      'Parallel arm planes have no instant center: the app reports IC lateral = 999999.999 and height 0 as a marker.',
+      'For a MacPherson strut the upper "plane" is the plane through the strut top perpendicular to the strut axis.',
     ],
     related: ['swing-arm-length', 'roll-center-kinematic', 'camber'],
   },
@@ -69,7 +69,7 @@ If the two arm planes are parallel there is no instant center (it is at infinity
       { book: 'gillespie-fvd', chapter: 'Suspensions', topic: 'anti-dive and anti-squat geometry' },
       { book: 'dixon-sgc', topic: 'pitch geometry' },
     ],
-    implementationNotes: ['Parallel arm planes give a fore-aft distance of 999999.999 with height equal to the dive, the original\'s sentinel.'],
+    implementationNotes: ['Parallel arm planes give a fore-aft distance of 999999.999 with height equal to the dive as a marker (no instant center).'],
     related: ['anti-dive', 'anti-squat', 'swing-arm-length'],
   },
   {
@@ -106,7 +106,7 @@ If the two arm planes are parallel there is no instant center (it is at infinity
       { book: 'staniforth-ccs', topic: 'swing-arm length and camber change' },
     ],
     implementationNotes: [
-      'Both lengths are measured from the wheel center (height D/2), as in the original program and its help text; many texts measure from the contact patch instead.',
+      'Both lengths are measured from the wheel center (height D/2); many texts measure from the contact patch instead.',
       'Values are clamped to 1,000,000 when the arms are parallel.',
       NOTE.tireDia,
     ],
@@ -147,8 +147,8 @@ Each line is described by its slope $m_s$; the crossing point follows from the t
       { book: 'sae-j670', topic: 'roll center (definition)' },
     ],
     implementationNotes: [
-      'The front engine builds the lines on each side\'s own contact-patch half track and places the crossing from the ground centerline (engine/measures/axle.ts). The original divides by the opposite side\'s half track and measures from the track midpoint; neither matters when the left and right tracks are equal. The independent rears use the same construction; a solid axle has one roll center from its motion: the height where the body has no lateral velocity relative to the axle in roll (rear/solidAxle.ts), above the contact-patch mid-point.',
-      'The app\'s default roll-center method is force-based, matching the original\'s default; this kinematic version is selected in Preferences and labelled "K.".',
+      'The front engine builds the lines on each side\'s own contact-patch half track and places the crossing from the ground centerline (engine/measures/axle.ts). The independent rears use the same construction; a solid axle has one roll center from its motion: the height where the body has no lateral velocity relative to the axle in roll (rear/solidAxle.ts), above the contact-patch mid-point.',
+      'The app\'s default roll-center method is force-based; this kinematic version is selected in Preferences and labelled "K.".',
     ],
     related: ['roll-center-force-based', 'instant-center-front', 'lateral-load-transfer'],
   },
@@ -161,7 +161,7 @@ Each line is described by its slope $m_s$; the crossing point follows from the t
 
 When the car rolls and the two sides' geometry differs, the two force lines no longer cross under the center of gravity, and the crossing can move far sideways. A force-based roll center instead asks: at the CG's lateral position, how high are the two force lines? The roll-center height is the average of those two heights weighted by each tire's share of the lateral force, with the larger share on the outside (compressed) tire.
 
-The front engine computes $m$ from the solved linkage (the upright's velocity at the contact patch), so bump steer and a strut's inclined axis are included. For a planar linkage it equals the slope of the contact patch -> instant-center line. This is the method the original recommends and uses by default (labelled "F.B.").`,
+The front engine computes $m$ from the solved linkage (the upright's velocity at the contact patch), so bump steer and a strut's inclined axis are included. For a planar linkage it equals the slope of the contact patch -> instant-center line. It is the app's default roll-center method (labelled "F.B.").`,
     formulas: [
       {
         label: 'Force-line slope (virtual work)',
@@ -203,7 +203,7 @@ The front engine computes $m$ from the solved linkage (the upright's velocity at
     ],
     implementationNotes: [
       'The front engine uses the virtual-work lines, the outside tire, each side\'s own contact-patch track and the body pose.',
-      'The weighting w (w = 1.01 − 0.01·p, default 0.70) is the original program\'s preference, not a textbook value: the true split depends on the tires\' lateral forces.',
+      'The weighting w (w = 1.01 − 0.01·p, default 0.70) is a user preference, not a textbook value: the true split depends on the tires\' lateral forces.',
       'The optimizer scores the same roll center (score.ts rawEngineRollCenter on the raw force-line slopes; the GPU shader computes them in f32).',
       'The independent rears use the same construction; a solid axle has one roll center from its motion: the height where the body has no lateral velocity relative to the axle in roll (rear/solidAxle.ts), above the contact-patch mid-point.',
       NOTE.side1,
@@ -252,8 +252,8 @@ The Anti-dive row is this construction, on the front engine's side-view IC and c
       { book: 'staniforth-ccs', topic: 'anti-dive' },
     ],
     implementationNotes: [
-      'The CG height is reduced by the current dive, as in the original.',
-      'The inboard-brake form exists in the original behind an option that the app does not offer (outboard form always used).',
+      'The CG height is reduced by the current dive.',
+      'Brakes are taken as outboard; the inboard-brake form is not offered.',
       'Returns 0 when no CG height is entered.',
       NOTE.unverified,
     ],
@@ -273,7 +273,7 @@ The Anti-dive row is this construction, on the front engine's side-view IC and c
         note: 'The line from the contact patch to the side-view IC, taken from the patch\'s velocity relative to the body in heave, so it stays finite when the IC is at infinity. It equals $h_{IC}/l_{IC}$ when the axle does not yaw.',
       },
       {
-        label: 'Solid axle (original program)',
+        label: 'Solid axle',
         tex: tex`\mathrm{AS} = 100\cdot\frac{h_{IC}/l_{IC}}{(h - \Delta)/\ell}`,
         text: 'AS% = 100 * (h_IC / l_IC) / ((h - Squat) / WB)',
       },
@@ -284,7 +284,7 @@ The Anti-dive row is this construction, on the front engine's side-view IC and c
       },
     ],
     variables: [
-      v(tex`h_{IC}, l_{IC}`, 'h_IC, l_IC', 'side-view IC height and distance ahead of the axle (original: from the link lines)', U.in),
+      v(tex`h_{IC}, l_{IC}`, 'h_IC, l_IC', 'side-view IC height and distance ahead of the axle (from the link lines)', U.in),
       v(tex`v_x, v_z`, 'v_x, v_z', 'fore-aft and vertical velocity of the axle-fixed contact patch relative to the body, per unit squat (engine)'),
       v(tex`\theta`, 'theta', 'angle of the contact-patch -> side-view IC line (engine)', U.deg),
       v(tex`h_{SV}, l_{SV}`, 'h_SV, l_SV', 'side-view IC of an independent corner', U.in),
