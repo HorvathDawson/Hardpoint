@@ -2,7 +2,7 @@
   "name": "@sa/core",
   "private": true,
   "version": "0.0.0",
-  "description": "Framework-free engine, file formats and view models of the Suspension Analyzer.",
+  "description": "Framework-free engine, file formats and view models of Hardpoint.",
   "type": "module",
   "sideEffects": false,
   "exports": {
