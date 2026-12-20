@@ -105,10 +105,10 @@ describe('onshapeWheelVariables (Austin A40)', () => {
   });
 
   it('puts pose 0 at the wheel centre at ride, in the Onshape frame', () => {
-    // left front wheel centre from the CAD: x 632.9, y 4.6 (Hardpoint puts it on the axle line), z 111.1
-    expect(vars.get('fw0_x')).toBeCloseTo(633, 0);
-    expect(Math.abs(vars.get('fw0_y')!)).toBeLessThan(1);
-    expect(vars.get('fw0_z')).toBeCloseTo(111, 0);
+    // left front wheel centre from the CAD (hub face minus ET38): x 632.2, y -2.0 (Hardpoint puts it on the axle line), z 99.3
+    expect(vars.get('fw0_x')).toBeCloseTo(632.2, 0);
+    expect(Math.abs(vars.get('fw0_y')!)).toBeLessThan(2.5);
+    expect(vars.get('fw0_z')).toBeCloseTo(99.3, 0);
     // spin axis tipped by the -1.0 deg setup camber (top in): its outboard end rises (Onshape +z up)
     expect(vars.get('fw0_ax')).toBeCloseTo(Math.cos((1.0 * Math.PI) / 180), 3);
     expect(vars.get('fw0_az')).toBeCloseTo(Math.sin((1.0 * Math.PI) / 180), 2);

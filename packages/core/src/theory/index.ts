@@ -40,6 +40,7 @@ const TOPICS: readonly TheoryTopic[] = RAW;
 const BY_ID = new Map(TOPICS.map((t) => [t.id, t]));
 
 /** Every topic, in menu order (frame, alignment, geometry, springs, rear, calculators, optimiser). */
+export { theoryTopicFromUrl, theoryLink, urlWithoutTheory, THEORY_PARAM } from './link';
 export const allTopics = (): readonly TheoryTopic[] => TOPICS;
 
 /** One topic, or undefined. */

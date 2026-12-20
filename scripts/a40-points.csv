@@ -1,35 +1,35 @@
 # A40 hardpoints at ride height (lower arms flat), LEFT side, mm
 # Frame: origin front axle centreline, +x left, +y rearward, z up from rail underside (old Onshape z + 95)
-# Front: upper ball joint (fuo), lower ball joint (flo), tie rod outer (fto) and wheel centre (fwc) moved from the STEP pose (132 mm of bump, wheel steered 30.5 deg) to ride: upper arm -33 deg, lower arm -24 deg from the STEP pose.
+# Front (rebuilt Dec 20 2026 from the STEP's ball-joint spheres: LBJ 561.24,0,59.82 and UBJ 478.81,31.58,270.80 old frame, 228.7 mm apart): lower arm -24 deg from the STEP pose, upper arm then solved for the rigid knuckle (+33.1 deg), knuckle steered back 31.0 deg so the 362.5 mm tie rod meets the centred rack. fu1/fu2 = UCA bushing-tube centres, fti = rack inner ball centred. fwc = hub face (rotor hat) minus ET38. Previous version (estimated ball joints, 194 mm apart) is old/a40-points-v1-estimated-bj.csv.
 # Front shock: Bilstein 24-014885 at 400 mm ride length; fsu = proposed top hat stud plane, fsl = lower eye, fpu/fpl = spring seats (perch 285 mm above the eye). Not in your STEP; my proposal.
 # Rear: Miata NA/NB style double wishbone, no separate toe link (toe set at the lower arm inner bushings). Lower arm has two outer bushings: rloa, rlob; rlo is their midpoint. Left rear corner in the STEP is already at ride (lower arm 2.9 deg down).
 # Rear shock: proposed Bilstein 24-014892 (NA/NB rear, 368/246, 12.5 eye, stem top) at 305 mm ride length, lower eye in the lower arm's rear opening (bolt along y), leaning 10 deg inboard at the top. Rear tie rod: none.
 # Tyre: 205/65R15 from the STEP part name.
 name,value
 fu1_x,289.0
-fu1_y,-97.0
-fu1_z,216.5
+fu1_y,-95.7
+fu1_z,214.0
 fu2_x,289.0
-fu2_y,127.5
-fu2_z,189.0
-fuo_x,529.7
-fuo_y,12.7
-fuo_z,209.3
+fu2_y,126.1
+fu2_z,191.7
+fuo_x,537.4
+fuo_y,18.6
+fuo_z,236.4
 fl1_x,242.0
 fl1_y,30.0
 fl1_z,25.0
 fl2_x,242.0
 fl2_y,360.0
 fl2_z,25.0
-flo_x,572.6
-flo_y,4.0
-flo_z,20.2
-fti_x,228.9
-fti_y,-163.6
-fti_z,28.4
-fto_x,597.8
-fto_y,-96.9
-fto_z,27.0
+flo_x,586.4
+flo_y,0.0
+flo_z,13.7
+fti_x,239.4
+fti_y,-160.3
+fti_z,31.2
+fto_x,597.6
+fto_y,-104.9
+fto_z,32.7
 fsu_x,387.4
 fsu_y,36.3
 fsu_z,446.1
@@ -42,9 +42,9 @@ fpu_z,430.5
 fpl_x,418.3
 fpl_y,25.6
 fpl_z,310.0
-fwc_x,632.9
-fwc_y,4.6
-fwc_z,111.1
+fwc_x,632.2
+fwc_y,-2.0
+fwc_z,99.3
 ru1_x,334.5
 ru1_y,2250.7
 ru1_z,210.0
@@ -85,7 +85,7 @@ rpl_x,476.0
 rpl_y,2428.0
 rpl_z,155.7
 wb,2374
-ground_f,-212.7
+ground_f,-224.4
 ground_r,-221.0
 tire_d,647.5
 tire_w,205.0

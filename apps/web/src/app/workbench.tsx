@@ -8,7 +8,7 @@ import type { DockviewApi } from 'dockview-react';
 import {
   addRecent, decodeDesignPayload, designFromUrl, documentBaseName, exportSaDocument, findExample, hardpointsCsv, isDirty, isNativeName,
   linkErrorText, linkOpenPlan, readDocument, remoteErrorText, remoteOrigin, remoteTextProblem, removeRecent, resultsCsv, saveDocument, sessionSnapshot,
-  settingsFromSession, shareLinkFor, UI_SCALES, urlWithoutDesign, withUnitPreset, type AdjustToolId, type AppSettings, type CommandId,
+  settingsFromSession, shareLinkFor, theoryTopicFromUrl, UI_SCALES, urlWithoutDesign, urlWithoutTheory, withUnitPreset, type AdjustToolId, type AppSettings, type CommandId,
   type GlobalEditId, type LayoutPresetId, type RecentEntry, type UnitPresetId, type ViewId,
 } from '@sa/core';
 import { useStore } from './store';
@@ -315,6 +315,19 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
     window.addEventListener('hashchange', go);
     return () => window.removeEventListener('hashchange', go);
   }, []);
+
+  // a theory topic in the page URL (#theory=<id>, used by links from the build log): open the drawer on it
+  useEffect(() => {
+    const go = () => {
+      const id = theoryTopicFromUrl(pageUrl());
+      if (!id) return;
+      openTheory({ kind: 'topic', id });
+      replaceUrl(urlWithoutTheory(pageUrl()));
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, [openTheory]);
 
   /** File › Copy share link: the whole document in a URL fragment (core encodes; clipboard here). */
   const copyShareLink = async () => {
