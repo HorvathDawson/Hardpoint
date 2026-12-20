@@ -68,6 +68,8 @@ export * from './vehicle';
 export * from './adjust';
 export * from './series';
 export * from './report';
+// Green / yellow / red safe ranges for outputs (casual track use), with sources
+export * from './ranges';
 
 // Workbench panel view models (vehicle, graphs, optimizer, adjust dialogs, animation, report, labels)
 export * from './panels';

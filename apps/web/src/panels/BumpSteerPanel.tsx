@@ -12,6 +12,7 @@ import { useStore } from '../app/store';
 import { useOptimizerWorker } from '../optimizer/useOptimizerWorker';
 import { LineChart } from '../components/LineChart';
 import { Info } from '../components/Info';
+import { BandDot, bandClass, bandTitle } from '../components/RangeBand';
 
 const GHOST = 'Bump steer fix';
 
@@ -111,7 +112,11 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
           <span className="legend-item"><span className="swatch c1" /> Right</span>
           {live && <span className="legend-item muted"><span className="swatch-dash" /> dashed = now, solid = optimised</span>}
         </div>
-        <div className="verdict">{view.verdict}</div>
+        <div className="verdict">
+          <BandDot band={view.band} range="bumpSteer" />
+          {view.verdict}
+        </div>
+        <div className="muted small" title={view.targetTooltip}>{view.target}</div>
         <table className="res-table">
           <thead>
             <tr>
@@ -124,8 +129,8 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
             {view.stats.map((s) => (
               <tr key={s.label}>
                 <td>{s.label}</td>
-                <td>{s.before}</td>
-                <td className={s.better ? 'good' : ''}>{s.after ?? '—'}</td>
+                <td className={bandClass(s.beforeBand)} title={bandTitle(s.beforeBand ? 'bumpSteer' : null, s.beforeBand)}>{s.before}</td>
+                <td className={`${s.better ? 'good' : ''} ${bandClass(s.afterBand)}`} title={bandTitle(s.afterBand ? 'bumpSteer' : null, s.afterBand)}>{s.after ?? '—'}</td>
               </tr>
             ))}
           </tbody>

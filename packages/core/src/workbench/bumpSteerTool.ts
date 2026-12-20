@@ -12,6 +12,8 @@ import type { ChartSeries } from '../panels/chart';
 import { FrontRow, type Side, type SuspensionFile } from '../saFile';
 import { displayUnitLabel, formatInUnits, toDisplayUnits, type UnitContext } from '../units/quantities';
 import { formatFixed } from '../datum/units';
+import { bumpSteerBand } from '../ranges/bands';
+import { SAFE_RANGES, fileLengthToMm, rangeTooltip, type Band } from '../ranges/safeRanges';
 
 export function bumpSteerSupport(f: SuspensionFile | null): { ok: boolean; reason?: string } {
   if (!f) return { ok: false, reason: 'Open a file first' };
@@ -51,6 +53,9 @@ export interface BumpSteerStat {
   after: string | null;
   /** after is better (smaller) than before. */
   better: boolean | null;
+  /** Safe-range band of before / after (max rows only; RMS rows are not banded). */
+  beforeBand?: Band | null;
+  afterBand?: Band | null;
 }
 
 export interface BumpSteerView {
@@ -60,6 +65,12 @@ export interface BumpSteerView {
   stats: BumpSteerStat[];
   /** Plain-language verdict, e.g. "Max toe change 0.42° -> 0.03°". */
   verdict: string;
+  /** Band of the worst toe change (optimised when there is a candidate, else now). */
+  band: Band | null;
+  /** Safe-range text for the worst toe change, scaled to the chosen travel. */
+  target: string;
+  /** Hover text with the range's note and sources. */
+  targetTooltip: string;
 }
 
 const deg = (v: number) => `${formatFixed(v, 3)}°`;
@@ -80,20 +91,32 @@ export function bumpSteerView(before: SuspensionFile, after: SuspensionFile | nu
       });
     }
   }
-  const stat = (label: string, pick: (c: BumpSteerCurve) => number): BumpSteerStat => {
+  const metric = uc.metric;
+  const stat = (label: string, pick: (c: BumpSteerCurve) => number, banded = false): BumpSteerStat => {
     const bv = pick(b);
     const av = a ? pick(a) : null;
-    return { label, before: deg(bv), after: av === null ? null : deg(av), better: av === null ? null : av < bv - 1e-9 };
+    return {
+      label, before: deg(bv), after: av === null ? null : deg(av), better: av === null ? null : av < bv - 1e-9,
+      ...(banded ? { beforeBand: bumpSteerBand(bv, travel, metric), afterBand: av === null ? null : bumpSteerBand(av, travel, metric) } : {}),
+    };
   };
   const stats = [
-    stat('Max toe change, left', (c) => c.max.L), stat('Max toe change, right', (c) => c.max.R),
+    stat('Max toe change, left', (c) => c.max.L, true), stat('Max toe change, right', (c) => c.max.R, true),
     stat('RMS toe change, left', (c) => c.rms.L), stat('RMS toe change, right', (c) => c.rms.R),
   ];
   const worst = (c: BumpSteerCurve) => Math.max(c.max.L, c.max.R);
   const verdict = a
     ? `Worst toe change over ±${formatInUnits(travel, 'length', uc, { withUnit: true })} of travel: ${deg(worst(b))} now → ${deg(worst(a))} optimised.`
     : `Worst toe change over ±${formatInUnits(travel, 'length', uc, { withUnit: true })} of travel: ${deg(worst(b))}.`;
-  return { xLabel: `Wheel travel (${displayUnitLabel('length', uc)}, + bump)`, yLabel: 'Toe-in change (deg)', series, stats, verdict };
+  const range = SAFE_RANGES.bumpSteer;
+  const tmm = fileLengthToMm(travel, metric);
+  const scale = tmm > 0 ? tmm / 50 : 1;
+  const d2 = (v: number) => `${formatFixed(v * scale, 2)}°`;
+  const target = `Green up to ${d2(range.green[1])}, yellow up to ${d2(range.yellow[1])} per wheel over ±${formatInUnits(travel, 'length', uc, { withUnit: true })}`;
+  return {
+    xLabel: `Wheel travel (${displayUnitLabel('length', uc)}, + bump)`, yLabel: 'Toe-in change (deg)', series, stats, verdict,
+    band: bumpSteerBand(worst(a ?? b), travel, metric), target, targetTooltip: rangeTooltip(range),
+  };
 }
 
 export interface TieRodMove {

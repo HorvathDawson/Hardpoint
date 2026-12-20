@@ -6,6 +6,8 @@ import { formatFixed } from '../datum/units';
 import type { Analysis } from './analysis';
 import { rearValueLabel, rearValueQuantity } from '../units/catalog';
 import { displayUnitLabel, formatInUnits, type QuantityKind, type UnitContext } from '../units/quantities';
+import { FRONT_BANDS, REAR_BANDS, sidesMark, valueMark, type BandContext } from '../ranges/bands';
+import type { RangeMark } from '../ranges/safeRanges';
 
 /** Formats values of a kind, in the user's units when a unit context is given. */
 interface Fmt {
@@ -35,6 +37,8 @@ export interface ResultRow {
   staticL?: string;
   /** Not yet checked against reference values (no reference value, or a motion-applied value). */
   unverified?: boolean;
+  /** Safe-range band of the shown (current) value per side. */
+  band?: RangeMark;
 }
 
 export interface ResultValue {
@@ -42,6 +46,8 @@ export interface ResultValue {
   value: string;
   unit: string;
   unverified?: boolean;
+  /** Safe-range band of the value. */
+  band?: RangeMark;
 }
 
 /** Front outputs with reference values (static, __fixtures__/groundTruth.ts). */
@@ -68,6 +74,7 @@ export const steeringText = (s: NonNullable<FrontResult['steering']>): string =>
   `${STEERING_KIND[s.type] ?? 'Rack'}, ${s.placement} steer`;
 
 function frontSection(r: FrontResult, lu: string, F: Fmt): Omit<ResultSection, 'error' | 'notes' | 'id' | 'title'> {
+  const bc: BandContext = { metric: lu === 'cm', gainsDive: r.gainsDive };
   const cur = (k: keyof FrontResult['R']['outputs'], label: string, unit0: string, d = 2): ResultRow => {
     const kind = KIND_OF_UNIT(unit0, lu);
     const f = (x: number | null | undefined, dd: number) => F.v(x, kind, dd);
@@ -80,12 +87,19 @@ function frontSection(r: FrontResult, lu: string, F: Fmt): Omit<ResultSection, '
     if (sR !== row.R) row.staticR = sR;
     if (sL !== row.L) row.staticL = sL;
     if (!VERIFIED_FRONT.has(k) || row.staticR !== undefined || row.staticL !== undefined) row.unverified = true;
+    const rule = FRONT_BANDS[k];
+    if (rule) {
+      const src = (s: 'R' | 'L') => val(r[s].outputs[(rule.from ?? k) as keyof FrontResult['R']['outputs']] as Cell);
+      row.band = sidesMark(rule, src('L'), src('R'), bc);
+    }
     return row;
   };
-  const g = (label: string, unit0: string, pick: (s: 'R' | 'L') => number | null | undefined, d = 2, unverified = false): ResultRow => {
+  const g = (label: string, unit0: string, pick: (s: 'R' | 'L') => number | null | undefined, d = 2, unverified = false, bandKey?: string): ResultRow => {
     const kind = KIND_OF_UNIT(unit0, lu);
+    const rule = bandKey ? FRONT_BANDS[bandKey] : undefined;
     return {
       label, unit: F.u(kind, unit0), R: F.v(pick('R'), kind, d), L: F.v(pick('L'), kind, d), ...(unverified ? { unverified } : {}),
+      ...(rule ? { band: sidesMark(rule, pick('L'), pick('R'), bc) } : {}),
     };
   };
   const rc = r.rollCenter.current;
@@ -94,8 +108,14 @@ function frontSection(r: FrontResult, lu: string, F: Fmt): Omit<ResultSection, '
   const L = F.u('length', lu);
   return {
     summary: [
-      { label: `Roll center height (${rc.method === 'FB' ? 'F.B.' : 'K.'})`, value: F.v(rc.height, 'length', 2), unit: L, ...rcUnv },
-      { label: `Roll center ${rc.lateral < 0 ? 'left' : 'right'}`, value: F.v(Math.abs(rc.lateral), 'length', 2), unit: L, ...rcUnv },
+      {
+        label: `Roll center height (${rc.method === 'FB' ? 'F.B.' : 'K.'})`, value: F.v(rc.height, 'length', 2), unit: L, ...rcUnv,
+        band: valueMark(FRONT_BANDS.rollCenterHeight, rc.height, bc),
+      },
+      {
+        label: `Roll center ${rc.lateral < 0 ? 'left' : 'right'}`, value: F.v(Math.abs(rc.lateral), 'length', 2), unit: L, ...rcUnv,
+        band: valueMark(FRONT_BANDS.rollCenterLateral, rc.lateral, bc),
+      },
       { label: 'Turn radius', value: turn, unit: '' },
       ...(r.steering ? [{ label: 'Steering', value: steeringText(r.steering), unit: '' }] : []),
     ],
@@ -122,10 +142,11 @@ function frontSection(r: FrontResult, lu: string, F: Fmt): Omit<ResultSection, '
       {
         title: `Gains (per ${r.gainsDive} ${lu} of dive)`,
         rows: [
-          g('Camber gain', '°', (s) => r[s].outputs.gains.camberGain), g('Caster gain', '°', (s) => r[s].outputs.gains.casterGain),
+          g('Camber gain', '°', (s) => r[s].outputs.gains.camberGain, 2, false, 'camberGain'),
+          g('Caster gain', '°', (s) => r[s].outputs.gains.casterGain),
           g('Toe-in gain', lu, (s) => r[s].outputs.gains.toeInGain),
-          g('Motion ratio spring', '', (s) => r[s].outputs.motionRatio.spring, 3),
-          g('Motion ratio shock', '', (s) => r[s].outputs.motionRatio.shock, 3, true),
+          g('Motion ratio spring', '', (s) => r[s].outputs.motionRatio.spring, 3, false, 'motionRatioSpring'),
+          g('Motion ratio shock', '', (s) => r[s].outputs.motionRatio.shock, 3, true, 'motionRatioShock'),
           g('Wheel rate', 'lb/in', (s) => r[s].outputs.wheelRate, 1),
           g('Wheel rate k·MR² (installed)', 'lb/in', (s) => r[s].outputs.wheelRateInstalled ?? null, 1, true),
         ],
@@ -150,6 +171,7 @@ function decimalsFromText(t: string): number {
 }
 
 function rearSection(r: RearResult, lu: string, F: Fmt): Omit<ResultSection, 'error' | 'notes' | 'id' | 'title'> {
+  const bc: BandContext = { metric: lu === 'cm', gainsDive: 1 };
   const rows = new Map<string, ResultRow>();
   const summary: ResultValue[] = [];
   for (const [key, dv] of Object.entries(r.values)) {
@@ -163,11 +185,17 @@ function rearSection(r: RearResult, lu: string, F: Fmt): Omit<ResultSection, 'er
       const row = rows.get(m[1]) ?? { label: rearValueLabel(m[1]), unit, R: '—', L: '—' };
       row[m[2] as 'R' | 'L'] = val;
       if (dv.unverified) row.unverified = true;
+      const rule = REAR_BANDS[m[1]];
+      if (rule) {
+        const v = (s: 'R' | 'L') => r.values[`${m[1]}_${s}`]?.value;
+        row.band = sidesMark(rule, v('L'), v('R'), bc);
+      }
       rows.set(m[1], row);
     } else if (REAR_SUMMARY.has(key)) {
       summary.push({
         label: rearValueLabel(key), value: key === 'rollCenterLateral' ? `${F.v(Math.abs(dv.value), kind, 2)} ${dv.value < 0 ? 'L' : 'R'}` : val, unit,
         ...(dv.unverified ? { unverified: true } : {}),
+        ...(REAR_BANDS[key] ? { band: valueMark(REAR_BANDS[key], dv.value, bc) } : {}),
       });
     }
   }

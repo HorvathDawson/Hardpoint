@@ -3,6 +3,7 @@ import { ROLL_CENTER_METHOD_OPTIONS } from '@sa/core';
 import { useStore } from '../app/store';
 import { Unv, UnvLegend } from '../components/Unverified';
 import { Info } from '../components/Info';
+import { BandDot, BandLegend, bandClass, bandTitle } from '../components/RangeBand';
 
 export function ResultsPanel() {
   const { state, dispatch, derived } = useStore();
@@ -31,13 +32,14 @@ export function ResultsPanel() {
             {s.summary.length > 0 && (
               <div className="summary">
                 {s.summary.map((v) => (
-                  <div className="stat" key={v.label}>
+                  <div className={`stat ${bandClass(v.band?.value)}`} key={v.label} title={bandTitle(v.band?.range, v.band?.value)}>
                     <div className="k">
                       {v.label}
                       <Unv show={!!v.unverified} />
                       <Info refId={v.label} scope={s.id} label={v.label} />
                     </div>
                     <div className="v">
+                      <BandDot band={v.band?.value} range={v.band?.range} />
                       {v.value}
                       {v.unit && <span className="u">{v.unit}</span>}
                     </div>
@@ -63,11 +65,11 @@ export function ResultsPanel() {
                         <Unv show={!!r.unverified} />
                         <Info refId={r.label} scope={s.id} label={r.label} />
                       </td>
-                      <td>
+                      <td className={bandClass(r.band?.L)} title={bandTitle(r.band?.range, r.band?.L)}>
                         {r.staticL && <span className="was" title="static">{r.staticL} →</span>}
                         {r.L}
                       </td>
-                      <td>
+                      <td className={bandClass(r.band?.R)} title={bandTitle(r.band?.range, r.band?.R)}>
                         {r.staticR && <span className="was" title="static">{r.staticR} →</span>}
                         {r.R}
                       </td>
@@ -84,6 +86,7 @@ export function ResultsPanel() {
             ))}
           </section>
         ))}
+        <BandLegend />
         <UnvLegend />
       </div>
     </div>
