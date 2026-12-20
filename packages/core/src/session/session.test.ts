@@ -281,7 +281,7 @@ describe('shortcuts', () => {
 
 describe('all examples', () => {
   it('load, analyse and build a scene without throwing', () => {
-    for (const n of readdirSync(DIR)) {
+    for (const n of readdirSync(DIR).filter((f) => f.endsWith('.sa'))) {
       const s = run(initialSession(), { type: 'load', name: n, text: readFileSync(join(DIR, n), 'latin1') });
       expect(s.doc, n).not.toBeNull();
       const a = analyze(s.doc!.file, s.motion, s.prefs);

@@ -7,7 +7,7 @@ import { parseSuspensionFile } from './saFile';
 const DIR = join(__dirname, '__fixtures__', 'examples');
 /** Same shape as the app's bundler glob: `{ './path/Name.sa': text }`. */
 const raw = Object.fromEntries(
-  readdirSync(DIR).map((n) => [`./__fixtures__/examples/${n}`, readFileSync(join(DIR, n), 'latin1')]),
+  readdirSync(DIR).filter((n) => n.endsWith('.sa')).map((n) => [`./__fixtures__/examples/${n}`, readFileSync(join(DIR, n), 'latin1')]),
 );
 
 describe('exampleName', () => {

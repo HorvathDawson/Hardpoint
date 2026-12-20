@@ -1,17 +1,17 @@
-// Serves the Suspension Analyzer (apps/web/dist/suspension/) at /suspension/.
+// Serves Hardpoint (apps/web/dist/hardpoint/) at /hardpoint/.
 // dawsonhorvath.com reaches it through the portfolio site's Worker, which
-// forwards /suspension and /suspension/* here over a service binding.
+// forwards /hardpoint and /hardpoint/* here over a service binding.
 //
-// Built files are served as they are. Any other /suspension/ address without a
+// Built files are served as they are. Any other /hardpoint/ address without a
 // file extension gets the app's index.html. On this Worker's own workers.dev
-// address the bare root redirects to /suspension/.
-const APP = '/suspension/';
+// address the bare root redirects to /hardpoint/.
+const APP = '/hardpoint/';
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/') return Response.redirect(new URL(APP, url), 302);
-    if (url.pathname === '/suspension') url.pathname = APP;
+    if (url.pathname === '/hardpoint') url.pathname = APP;
 
     const asset = await env.ASSETS.fetch(new Request(url, request));
     if (asset.status !== 404 || !url.pathname.startsWith(APP)) return asset;

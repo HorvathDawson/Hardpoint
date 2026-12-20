@@ -149,7 +149,7 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
   // unsaved changes: window title and confirm on close
   const dirty = isDirty(state);
   useEffect(() => {
-    document.title = `${dirty ? '• ' : ''}${state.doc?.name ?? 'No file'} — Suspension Analyzer`;
+    document.title = `${dirty ? '• ' : ''}${state.doc?.name ?? 'No file'} — Hardpoint`;
     const onUnload = (e: BeforeUnloadEvent) => {
       if (!isDirty(stateRef.current)) return;
       e.preventDefault();

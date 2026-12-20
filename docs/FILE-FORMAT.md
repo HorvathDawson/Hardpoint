@@ -1,4 +1,4 @@
-# Suspension Analyzer document format (`.susp`, schema 2)
+# Hardpoint document format (`.susp`, schema 2)
 
 The native file format of the web rebuild. It replaces the original program's `.sa` as the format
 the app saves. `.sa` files still open, and the app can still write them (File › Export ›
@@ -22,7 +22,7 @@ has every named field.
 {
   "format": "suspension-analyzer",
   "schema": 2,
-  "generator": "Suspension Analyzer web",
+  "generator": "Hardpoint web",
   "units": {"length": "in", "angle": "deg", "force": "lb", "mass": "lb", "springRate": "lb/in"},
   "vehicle": {
     "cgHeight": 16,

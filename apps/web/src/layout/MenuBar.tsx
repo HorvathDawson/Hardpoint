@@ -112,8 +112,8 @@ export function MenuBar() {
 
   return (
     <div className="menubar" ref={ref}>
-      <div className="brand" title="Suspension Analyzer">
-        <div className="brand-mark">SA</div>
+      <div className="brand" title="Hardpoint">
+        <div className="brand-mark">HP</div>
       </div>
       <nav className="mb-bar" role="menubar" aria-label="Main menu">
         {menus.map((m, mi) => (

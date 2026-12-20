@@ -421,8 +421,9 @@ function HelpDialog({ topic, onClose }: { topic: HelpTopic; onClose: () => void 
       {topic === 'about' && (
         <>
           <p>
-            <b>Suspension Analyzer</b> workbench: a browser port of Performance Trends Suspension Analyzer v2.4 with a new measuring and
-            tuning workflow (selectable datum, symmetric editing, whole-car geometry edits, bump-steer optimisation, unit presets).
+            <b>Hardpoint</b> is a suspension workbench. Its calculations follow Performance Trends Suspension Analyzer v2.4, and it
+            opens that program's <code>.sa</code> files. It adds a new measuring and tuning workflow (selectable datum, symmetric
+            editing, whole-car geometry edits, bump-steer optimisation, unit presets). Hardpoint is not affiliated with Performance Trends.
           </p>
           <p className="muted small">All calculations run locally in your browser. Files never leave this computer.</p>
         </>

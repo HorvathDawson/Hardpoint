@@ -290,7 +290,7 @@ export function menuBar(ctx: MenuContext): MenuView[] {
       sep('s0'),
       it('theory', 'help.theory', 'Theory & references…'),
       sep('s1'),
-      it('about', 'help.about', 'About Suspension Analyzer'),
+      it('about', 'help.about', 'About Hardpoint'),
     ],
   };
   return [file, edit, view, geometry, analysis, tools, settings, help];

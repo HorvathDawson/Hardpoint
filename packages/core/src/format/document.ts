@@ -68,7 +68,7 @@ export function fromNative(text: string, opts: MigrateOptions = {}): NativeRead 
   }
   const obj = parsed as Record<string, unknown>;
   if (obj.format !== FORMAT_ID) {
-    throw new NativeFormatError([{ path: '/format', message: `not a Suspension Analyzer document (expected "${FORMAT_ID}", found ${JSON.stringify(obj.format)})` }]);
+    throw new NativeFormatError([{ path: '/format', message: `not a Hardpoint document (expected "${FORMAT_ID}", found ${JSON.stringify(obj.format)})` }]);
   }
   const m = migrate(obj, opts);
   const v = validateNative(m.doc);
@@ -96,7 +96,7 @@ export function readDocument(text: string, name = ''): LoadedDocument {
     const r = fromNative(text);
     return { format, file: r.file, doc: r.doc, workspace: r.workspace, warnings: r.warnings };
   }
-  if (format === null) throw new Error('Not a Suspension Analyzer file (.susp or .sa)');
+  if (format === null) throw new Error('Not a Hardpoint or Suspension Analyzer file (.susp or .sa)');
   return { format, file: parseSuspensionFile(text), doc: null, workspace: {}, warnings: [] };
 }
 

@@ -218,7 +218,7 @@ describe('validation', () => {
   it('readable messages for non-documents', () => {
     expect(problems('{ nope')[0].message).toMatch(/^not valid JSON/);
     expect(problems('[1]')[0].message).toBe('expected a JSON object');
-    expect(problems('{"format": "other"}')[0]).toEqual({ path: '/format', message: 'not a Suspension Analyzer document (expected "suspension-analyzer", found "other")' });
+    expect(problems('{"format": "other"}')[0]).toEqual({ path: '/format', message: 'not a Hardpoint document (expected "suspension-analyzer", found "other")' });
     const e = (() => { try { fromNative('{"format":"suspension-analyzer","schema":1}'); } catch (x) { return x as Error; } })()!;
     expect(e.message).toMatch(/\/units: missing/);
   });

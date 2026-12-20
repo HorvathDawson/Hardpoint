@@ -1,8 +1,9 @@
-# Suspension Analyzer
+# Hardpoint
 
 A browser app for designing and analyzing car suspensions: front and rear kinematics, roll centers, motion
 ratios, load cases, transient response, an optimizer and suspension calculators, on its own physics engine.
-It opens Suspension Analyzer `.sa` files and its own `.susp` format.
+It opens Performance Trends Suspension Analyzer `.sa` files and its own `.susp` format. Hardpoint is not affiliated with
+Performance Trends.
 
 ## Requirements
 

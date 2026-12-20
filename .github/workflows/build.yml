@@ -1,7 +1,7 @@
 # On every pull request and push: type-check, test and build the app.
 # On a pull request from this repo: upload a preview version of the Worker and
 #   comment its URL, so changes can be checked before they merge.
-# On main: deploy to Cloudflare (dawsonhorvath.com/suspension/).
+# On main: deploy to Cloudflare (dawsonhorvath.com/hardpoint/).
 # Cloudflare steps run once the CLOUDFLARE_API_TOKEN secret exists (the account
 # id is in wrangler.jsonc).
 name: Build and deploy
@@ -64,7 +64,7 @@ jobs:
         run: |
           url=$(printf '%s\n' "$OUTPUT" | grep -oE 'https://pr-[A-Za-z0-9-]+\.[A-Za-z0-9.-]+\.workers\.dev' | head -n1)
           if [ -z "$url" ]; then echo "No preview alias URL in the wrangler output"; exit 0; fi
-          body="Preview of ${SHA:0:7}: ${url}/suspension/"
+          body="Preview of ${SHA:0:7}: ${url}/hardpoint/"
           echo "$body" >> "$GITHUB_STEP_SUMMARY"
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body" --edit-last 2>/dev/null \
             || gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "$body"

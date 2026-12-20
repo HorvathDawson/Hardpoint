@@ -21,7 +21,7 @@ import {
   type NativeVehicle, type NativeWorkspace, type Num, type Xyz,
 } from './types';
 
-export const GENERATOR = 'Suspension Analyzer web';
+export const GENERATOR = 'Hardpoint web';
 
 const ENDS: readonly End[] = ['front', 'rear'];
 const END_INDEX: Record<End, 0 | 1> = { front: 0, rear: 1 };

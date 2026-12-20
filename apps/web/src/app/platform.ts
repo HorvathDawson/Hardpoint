@@ -29,9 +29,9 @@ const w = window as PickerWindow;
 export const canSaveInPlace = typeof w.showSaveFilePicker === 'function';
 
 /** Picker filters: open takes both formats; save offers the format of the suggested name. */
-const OPEN_TYPES = [{ description: 'Suspension Analyzer files (.susp, .sa)', accept: { 'application/octet-stream': ['.susp', '.sa'] } }];
-const SUSP_TYPES = [{ description: 'Suspension Analyzer document (.susp)', accept: { 'application/json': ['.susp'] } }];
-const SA_TYPES = [{ description: 'Original Suspension Analyzer file (.sa)', accept: { 'application/octet-stream': ['.sa'] } }];
+const OPEN_TYPES = [{ description: 'Hardpoint and Suspension Analyzer files (.susp, .sa)', accept: { 'application/octet-stream': ['.susp', '.sa'] } }];
+const SUSP_TYPES = [{ description: 'Hardpoint document (.susp)', accept: { 'application/json': ['.susp'] } }];
+const SA_TYPES = [{ description: 'Suspension Analyzer file (.sa)', accept: { 'application/octet-stream': ['.sa'] } }];
 const saveTypesFor = (name: string) => (isNativeName(name) ? SUSP_TYPES : SA_TYPES);
 
 export type FileHandle = FsHandle;
