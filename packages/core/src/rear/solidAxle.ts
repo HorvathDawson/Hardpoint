@@ -24,7 +24,7 @@ import { bodyToGround, type EnginePose } from '../engineBridge/frontEngine';
 import { toeLength } from '../geometry/wheel';
 import type { Side, SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
-import { engineFormat, REAR_SIDES, vbFormat } from './independent';
+import { engineFormat, REAR_SIDES, fixedSigned } from './independent';
 import type { SolidRearType } from './rearType';
 import { rearCell, SOLID_ROW, solidAxleModel, type LinkRole, type SolidAxleModel } from './solidAxleModel';
 import { SPRING_ROW, solidSpringFlags } from './solidSprings';
@@ -354,11 +354,11 @@ export function computeSolidAxle(file: SuspensionFile, type: SolidRearType, stat
   const rcLabel = (v: number) => (v < 0 ? 'Left' : 'Right');
   if (rc0) {
     values.rollCenterHeightStatic = dv(rc0[1], 2);
-    values.rollCenterLateralStatic = dv(Math.abs(rc0[0]), 2, `${rcLabel(rc0[0])} ${vbFormat(Math.abs(rc0[0]), 2)}`);
+    values.rollCenterLateralStatic = dv(Math.abs(rc0[0]), 2, `${rcLabel(rc0[0])} ${fixedSigned(Math.abs(rc0[0]), 2)}`);
   }
   if (rc1) {
     values.rollCenterHeight = dv(rc1[1], 2);
-    values.rollCenterLateral = dv(rc1[0], 2, `${rcLabel(rc1[0])} ${vbFormat(Math.abs(rc1[0]), 2)}`);
+    values.rollCenterLateral = dv(rc1[0], 2, `${rcLabel(rc1[0])} ${fixedSigned(Math.abs(rc1[0]), 2)}`);
     res.pointsCurrent.rollCenter = [rc1[0], rc1[1], 0];
   }
 

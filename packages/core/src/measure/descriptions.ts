@@ -41,7 +41,7 @@ export interface RowDescription {
   /** Title as the original shows it (Trim$'d, unit suffix kept). */
   title: string;
   family: MeasureFamily;
-  /** rowtitles table key, e.g. "X", "4X", "LEAFWX". */
+  /** rowtitles table key, e.g. "aArm", "fourLink", "leafWatts". */
   table: string;
   kind: RowKind;
   body: PointBody;
@@ -87,12 +87,9 @@ export const normalizeTitle = (t: string): string =>
 
 /** Family of a rowtitles table (code = suspension type code of that end). */
 export function familyOfTable(table: string, code: number): MeasureFamily {
-  if (table === 'X') return code === 1 ? 'strut' : 'aArm';
-  if (table === '5X') return 'fiveLink';
-  if (table === 'IRSX') return 'irs';
-  if (table === 'C3X') return 'c3';
-  if (table === 'C3SemiX') return 'semiTrailing';
-  if (table.startsWith('LEAF')) return 'leaf';
+  if (table === 'aArm') return code === 1 ? 'strut' : 'aArm';
+  if (table === 'fiveLink' || table === 'irs' || table === 'c3' || table === 'semiTrailing') return table;
+  if (table.startsWith('leaf')) return 'leaf';
   return 'axle';
 }
 

@@ -6,7 +6,7 @@
  * Grid addressing: `row` is the 0-based store row (= 1-based X-layout row - 1), `col` 0..2 = the file's first
  * side ('R') X/Y/Z, 3..5 = the second side ('L').
  */
-import { vbStr, type End, type GridRow, type Side, type SuspensionFile, type VehicleSpecs } from '../saFile';
+import { numberText, type End, type GridRow, type Side, type SuspensionFile, type VehicleSpecs } from '../saFile';
 import type { Vec3 } from '../vec3';
 
 export const endIndex = (end: End): 0 | 1 => (end === 'rear' ? 1 : 0);
@@ -28,7 +28,7 @@ const parseNum = readNum;
  *  "-1.25"). */
 export function cellText(v: number): string {
   const r = Math.round(v * 1e9) / 1e9;
-  return vbStr(r === 0 ? 0 : r).trim();
+  return numberText(r === 0 ? 0 : r).trim();
 }
 
 function toMap(g: string[][]): Map<number, GridRow> {

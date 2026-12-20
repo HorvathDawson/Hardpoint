@@ -114,14 +114,14 @@ export interface FrontResult {
 // display helpers
 
 /** Fixed decimals without a leading zero before the point (".50", "-.25"), as the main screen shows them. */
-export function vbFixed(v: number, decimals: number): string {
+export function fixedNoLeadingZero(v: number, decimals: number): string {
   const s = v.toFixed(decimals);
   return s.replace(/^(-?)0\./, '$1.');
 }
 
 /** Roll-center value format: fewer decimals as the magnitude grows (0 above 1000, 1 above 100, else 2). */
 export const rcFormat = (v: number) =>
-  Math.abs(v) > 1000 ? vbFixed(v, 0) : Math.abs(v) > 100 ? vbFixed(v, 1) : vbFixed(v, 2);
+  Math.abs(v) > 1000 ? fixedNoLeadingZero(v, 0) : Math.abs(v) > 100 ? fixedNoLeadingZero(v, 1) : fixedNoLeadingZero(v, 2);
 
 /** Displayed decimals per row. */
 export const ROW_DECIMALS: Partial<Record<keyof FrontSideOutputs, number>> = {

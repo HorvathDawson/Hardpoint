@@ -11,7 +11,7 @@
  * a guard (the text / hash the writer produced when they were captured) and are only applied
  * while the writer still produces that, so an edited value is never overwritten by stale text.
  */
-import { fileRowsPerEnd, GRID_ROWS, HEADER_COUNT, parseSuspensionFile, vbStr, vbVal, type SuspensionFile } from '../saFile';
+import { fileRowsPerEnd, GRID_ROWS, HEADER_COUNT, parseSuspensionFile, numberText, readNumber, type SuspensionFile } from '../saFile';
 import { fnv1a } from './json';
 
 export type SaLayout = '1.2' | '2.4' | '2.4B';
@@ -72,8 +72,8 @@ export const fixedEnd = (layout: SaLayout): number => GRID_START + layoutRows[la
 
 /** v1.2 loader rear type renumbering (63F134). */
 const renumberV12 = (raw: string): string => {
-  const v = vbVal(raw);
-  return v > 1 ? vbStr(v + 1) : raw;
+  const v = readNumber(raw);
+  return v > 1 ? numberText(v + 1) : raw;
 };
 
 /** In-memory row source of file row slot `r` for an end (undoes the 72..76 rear move). */
@@ -106,7 +106,7 @@ export function writeSaLines(m: SaModel, layout: SaLayout, restore?: SaRestore |
     if (layout === '1.2' && i === REAR_TYPE_INDEX) {
       if (r?.rearTypeRaw !== undefined && renumberV12(r.rearTypeRaw) === v) v = r.rearTypeRaw;
       else {
-        const n = vbVal(v);
+        const n = readNumber(v);
         if (n === 2) warnings.push('Rear type 2 (5 Link Independent) does not exist in v1.2 files');
         else if (n > 2) v = String(n - 1);
       }

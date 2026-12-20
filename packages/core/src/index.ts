@@ -8,7 +8,7 @@ export * from './vec3';
 
 // .sa file format
 export * from './saFile';
-export { FRONT_TYPE_LINE, REAR_TYPE_LINE, SuspensionType, vbCInt, suspensionType, frontSuspensionType } from './frontType';
+export { FRONT_TYPE_LINE, REAR_TYPE_LINE, SuspensionType, roundHalfEven, suspensionType, frontSuspensionType } from './frontType';
 
 // Native .susp document format (UTF-8 JSON; reads and writes the original .sa losslessly)
 export * from './format';

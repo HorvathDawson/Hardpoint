@@ -18,7 +18,7 @@ function allTables(): Record<string, string[]> {
   return out;
 }
 
-const TABLE_CODE: Record<string, number> = { X: 0, '5X': 2, IRSX: 10, C3X: 9, C3SemiX: 15 };
+const TABLE_CODE: Record<string, number> = { aArm: 0, fiveLink: 2, irs: 10, c3: 9, semiTrailing: 15 };
 const isNamed = (t: string) => t.trim() !== '';
 const ctx: DatumContext = { wheelbase: 100, fileUnit: 'in' };
 
@@ -39,7 +39,7 @@ describe('measurement descriptions', () => {
 
   it('parses every rowtitles table', () => {
     expect(Object.keys(tables).sort()).toEqual(
-      ['4BCX', '4FX', '4X', '5X', 'C3SemiX', 'C3X', 'IRSX', 'JX', 'LEAFFX', 'LEAFJX', 'LEAFWX', 'LEAFX', 'TAX', 'TTX', 'X', 'wBCX', 'wX'].sort(),
+      ['fourLinkBirdCage', 'fourLinkFront', 'fourLink', 'fiveLink', 'semiTrailing', 'c3', 'irs', 'jacobs', 'leafFront', 'leafJacobs', 'leafWatts', 'leaf', 'torqueArm', 'torqueTube', 'aArm', 'wattsBirdCage', 'watts'].sort(),
     );
   });
 
@@ -120,10 +120,10 @@ describe('measurement descriptions', () => {
     expect(describeRow('rear', 3, 2)!.what).toMatch(/FRONT upper link/);
     // rear toe link
     expect(describeRow('rear', 9, 0)!.what).toMatch(/toe link/);
-    expect(familyOfTable('X', 1)).toBe('strut');
-    expect(rowTitlesKey(16, 'rear', 2)).toBe('LEAFWX');
+    expect(familyOfTable('aArm', 1)).toBe('strut');
+    expect(rowTitlesKey(16, 'rear', 2)).toBe('leafWatts');
     // the plain leaf (code 11) has its locator forced to 0 before the row-titles file is chosen
-    expect(rowTitlesKey(11, 'rear', 2)).toBe('LEAFX');
+    expect(rowTitlesKey(11, 'rear', 2)).toBe('leaf');
   });
 
 });

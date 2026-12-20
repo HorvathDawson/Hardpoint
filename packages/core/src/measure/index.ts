@@ -2,7 +2,7 @@
  * Measurement guide: where every grid row's X / Y / Z is measured to, for every suspension type,
  * plus datum-aware per-axis wording. Pure data + functions (no UI).
  */
-import { lateralLocator, rowNames, rowTitlesFile, typeCode, type End, type SuspensionFile } from '../saFile';
+import { lateralLocator, rowNames, rowLayoutKey, typeCode, type End, type SuspensionFile } from '../saFile';
 import { describeTitledRow, familyOfTable, type RowDescription } from './descriptions';
 
 export {
@@ -11,9 +11,8 @@ export {
 } from './descriptions';
 export { measurementAxisText, CANONICAL_FRAME_TEXT, type MeasureAxisText } from './axisText';
 
-/** rowtitles table key for a type code / end / lateral locator ("X", "4X", "LEAFWX", ...). */
-export const rowTitlesKey = (code: number, end: End, locator = 0): string =>
-  rowTitlesFile(code, end, locator).slice('rowtitles'.length, -'.txt'.length);
+/** rowtitles table key for a type code / end / lateral locator ("aArm", "fourLink", "leafWatts", ...). */
+export const rowTitlesKey = (code: number, end: End, locator = 0): string => rowLayoutKey(code, end, locator);
 
 /**
  * Description of grid row `row` (1-based) of an end with suspension type `code` (the file's type

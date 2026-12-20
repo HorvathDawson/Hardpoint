@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { computeFront } from '../frontCompute';
 import { DEFAULT_PREFS } from '../frontAArm';
-import { parseSuspensionFile, vbVal } from '../saFile';
+import { parseSuspensionFile, readNumber } from '../saFile';
 import { frontQuantities } from '../series/quantities';
 import { runSweep } from '../series/sweep';
 import { gridCellText, vehicleSpec, VehicleSpec } from '../vehicle/weights';
@@ -34,7 +34,7 @@ describe.each(EXAMPLES)('engine sweep forces: %s', (name) => {
       for (const s of ['R', 'L'] as const) {
         const sl = r[s].outputs.springLength;
         if (sl.static === null || sl.current === null) continue;
-        const rate = vbVal(gridCellText(f, 0, 32, s === 'R' ? 0 : 3));
+        const rate = readNumber(gridCellText(f, 0, 32, s === 'R' ? 0 : 3));
         const pre = vm.nominal ? 0 : vm.model.preload[s === 'R' ? 0 : 1] / vm.force;
         // spring force = F0 + k c, so c = (F - F0) / k
         const c = (e.forces!.spring[s] - pre) / rate;
@@ -64,7 +64,7 @@ describe.each(EXAMPLES)('engine sweep forces: %s', (name) => {
   });
 
   it('ride height: the measuring point moved rigidly by the pose', () => {
-    const h0 = vbVal(gridCellText(f, 0, 34, 3));
+    const h0 = readNumber(gridCellText(f, 0, 34, 3));
     const a = frontSweepForcesEngine(f, { dive: 1.5, roll: 0, steer: 0 }).rideHeight;
     expect(a.L).toBeCloseTo(h0 - 1.5, 9);
     const r = 3 / (180 / Math.PI), y = vehicleSpec(f, 12);

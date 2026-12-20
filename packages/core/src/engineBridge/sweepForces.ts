@@ -25,7 +25,7 @@
 import { CORNER_OK, elasticState, elasticStiffness, O } from '../engine';
 import { gainsWorkspace } from '../engine/corner/travel';
 import { rearEngineModel, rearInputs, rearPose, type RearEngineModel } from '../rear/independent';
-import { applyProc943Tail, vbVal, type Side, type SuspensionFile } from '../saFile';
+import { applySteeringBoxRows, readNumber, type Side, type SuspensionFile } from '../saFile';
 import { gridCellText, vehicleSpec } from '../vehicle/weights';
 import { fileLengthScale } from './frontCorner';
 import { bodyToGround, cachedFrontEngineModel, solveFrontCorner, spinnerPose, type AxleEngineModel, type EnginePose } from './frontEngine';
@@ -102,7 +102,7 @@ const rearModels = new WeakMap<SuspensionFile, RearEngineModel | null>();
 function cachedRearEngineModel(f: SuspensionFile): RearEngineModel | null {
   if (rearModels.has(f)) return rearModels.get(f)!;
   let m: RearEngineModel | null = null;
-  const rf = applyProc943Tail(f, 'rear');
+  const rf = applySteeringBoxRows(f, 'rear');
   const R = rearInputs(rf, 'R').inp, L = rearInputs(rf, 'L').inp;
   if (R && L) {
     try { m = rearEngineModel(rf, { R, L }); } catch { m = null; }
@@ -162,7 +162,7 @@ function endForces(f: SuspensionFile, e: 0 | 1, q: number[], rack: [number, numb
 /** Ride height (row 23) of end `e`: the body point the file's ride height is measured at (grid row 34 at the lateral
  *  offsets of specs 12 / 14, +30 rear) carried by the end's pose. */
 function rideHeightAt(f: SuspensionFile, e: 0 | 1, pose: EnginePose, k: number): Sides {
-  const h0 = (s: Side) => vbVal(gridCellText(f, e, 34, COL[s]));
+  const h0 = (s: Side) => readNumber(gridCellText(f, e, 34, COL[s]));
   const y = { L: vehicleSpec(f, 12 + 30 * e), R: -vehicleSpec(f, 14 + 30 * e) };
   const rh = (s: Side) => bodyToGround(pose, [0, y[s] * k, h0(s) * k])[2] / k;
   return { R: rh('R'), L: rh('L') };

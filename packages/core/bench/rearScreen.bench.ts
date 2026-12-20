@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { computeBracketHoles, computeRear, computeSolidAxle } from '../src/rear';
 import { decodeRearType } from '../src/rear/rearType';
 import { solidAxleModel } from '../src/rear/solidAxleModel';
-import { applyProc943Tail, parseSuspensionFile } from '../src/saFile';
+import { applySteeringBoxRows, parseSuspensionFile } from '../src/saFile';
 
 const dir = join(process.cwd(), 'src/__fixtures__/examples');
 const files = [
@@ -34,7 +34,7 @@ const state = { squat: 1, roll: 2 };
 const prefs = {};
 for (const name of files) {
   const file = parseSuspensionFile(readFileSync(join(dir, name), 'latin1'));
-  const tailed = applyProc943Tail(file, 'rear');
+  const tailed = applySteeringBoxRows(file, 'rear');
   const type = decodeRearType(tailed);
   console.log(`-- ${name} (rear code ${type.code}${type.solidAxle ? ', solid axle' : ''})`);
   time('computeRear (main screen, squat 1 roll 2)', () => computeRear(file, state, prefs));

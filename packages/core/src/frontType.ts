@@ -24,7 +24,7 @@ export const SuspensionType = {
 } as const;
 
 /** `Val()`-style number read: leading numeric prefix (whitespace ignored, "D" exponent accepted), 0 if none. */
-export function vbVal(s: string | undefined): number {
+export function readNumber(s: string | undefined): number {
   if (s === undefined) return 0;
   const t = s.replace(/[ \t\r\n]/g, '');
   const m = /^[+-]?(\d+\.?\d*|\.\d+)([eEdD][+-]?\d+)?/.exec(t);
@@ -32,7 +32,7 @@ export function vbVal(s: string | undefined): number {
 }
 
 /** Integer conversion with banker's rounding: round half to even. */
-export function vbCInt(x: number): number {
+export function roundHalfEven(x: number): number {
   const f = Math.floor(x);
   const r = x - f;
   if (r > 0.5) return f + 1;
@@ -41,7 +41,7 @@ export function vbCInt(x: number): number {
 }
 
 export function suspensionType(file: SuspensionFile, end: 'front' | 'rear'): number {
-  return vbCInt(vbVal(file.lines[(end === 'front' ? FRONT_TYPE_LINE : REAR_TYPE_LINE) - 1]));
+  return roundHalfEven(readNumber(file.lines[(end === 'front' ? FRONT_TYPE_LINE : REAR_TYPE_LINE) - 1]));
 }
 
 export function frontSuspensionType(file: SuspensionFile): number {

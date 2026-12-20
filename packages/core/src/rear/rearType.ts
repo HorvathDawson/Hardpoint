@@ -11,7 +11,7 @@
  *  - The original's "5 Link Independent" (code 2 -> t = 0, five-link flag) is an independent multi-link
  *    (double ball joints, rowtitles5X), solved by the A-arm path - NOT a solid axle.
  */
-import { lateralLocator, proc946Locator, rearTypeInfo, type SuspensionFile } from '../saFile';
+import { lateralLocator, effectiveLateralLocator, rearTypeInfo, type SuspensionFile } from '../saFile';
 import type { RearKind } from './types';
 
 export interface SolidRearType {
@@ -44,10 +44,10 @@ export function decodeRearType(file: SuspensionFile): SolidRearType {
     leafLateral: d.leafLateral,
     fiveLink: d.fiveLink,
     semiTrailing: d.semiTrailing,
-    // saFile proc946Locator: for a t outside 2..7 / 11 / 12 (and not the leaf with lateral locator) the
+    // saFile effectiveLateralLocator: for a t outside 2..7 / 11 / 12 (and not the leaf with lateral locator) the
     // original writes "0" into the locator spec before reading it as an integer, and resets a value
     // outside 0..5 to 0.
-    lateral: proc946Locator(info.code, lateralLocator(file, 'rear')),
+    lateral: effectiveLateralLocator(info.code, lateralLocator(file, 'rear')),
     solidAxle: isSolidAxle604(d.t),
     kind: info.kind,
   };

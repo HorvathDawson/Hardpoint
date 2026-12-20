@@ -39,15 +39,15 @@ const DEG = 180 / Math.PI;
 
 /** `Format(v, "##.00")`-style number text: fixed decimals, no leading zero ("-.05", ".13", "12.30").
  *  Sign of values that round to zero is kept ("-.00") — not confirmed against the original. */
-export function vbFormat(v: number, decimals: number): string {
+export function fixedSigned(v: number, decimals: number): string {
   const s = Math.abs(v).toFixed(decimals).replace(/^0(?=\.)/, '');
   return (v < 0 ? '-' : '') + (decimals === 0 && s === '' ? '0' : s);
 }
 
-/** vbFormat for the engine's own values: one that rounds to zero shows no sign. The original prints a tiny negative as "-.00",
+/** fixedSigned for the engine's own values: one that rounds to zero shows no sign. The original prints a tiny negative as "-.00",
  *  which on a solved value would only show the sign of the round-off. */
 export function engineFormat(v: number, decimals: number): string {
-  return vbFormat(Math.abs(v) < 0.5 * 10 ** -decimals ? 0 : v, decimals);
+  return fixedSigned(Math.abs(v) < 0.5 * 10 ** -decimals ? 0 : v, decimals);
 }
 
 /** An engine value as displayed (not marked unverified: it is the app's own model, not a reproduction of the original). */
@@ -275,7 +275,7 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
   const rc = moved ? rcOf('current') : rcS;
   const prefix = rc.method === 'FB' ? 'F.B. ' : 'K. ';
   res.values.rollCenterHeight = dv(rc.height, 2, `${prefix}Roll Center Ht: ${engineFormat(rc.height, 2)}`);
-  res.values.rollCenterLateral = dv(rc.lateral, 2, `Roll Center ${rc.label}: ${vbFormat(Math.abs(rc.lateral), 2)}`);
+  res.values.rollCenterLateral = dv(rc.lateral, 2, `Roll Center ${rc.label}: ${fixedSigned(Math.abs(rc.lateral), 2)}`);
   res.values.rollCenterHeightStatic = dv(rcS.height, 2);
   res.values.rollCenterLateralStatic = dv(rcS.lateral, 2);
   // F.B. only: each side's force-line height at the CG's lateral position (the jacking component, graph sweep id 22)
