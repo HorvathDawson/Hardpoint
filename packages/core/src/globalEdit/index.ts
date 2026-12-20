@@ -200,7 +200,7 @@ const RIDE_HEIGHT_ROW = 35;
 
 /** Cross-car locators whose two "sides" are the two ends of one link (or a single centered
  *  member): moving them per side would change their length. */
-export const CROSS_CAR_ROW_PATTERNS: readonly RegExp[] = [/pan ?hard/i, /watts/i, /ladder/i, /torque (arm|beam)/i];
+export const CROSS_CAR_ROW_PATTERNS: readonly RegExp[] = [/pan ?hard/i, /watt.?s link/i, /ladder/i, /torque (arm|beam)/i];
 
 function isCrossCar(c: Ctx, end: End, row: number): boolean {
   const t = c.titles[end][row] ?? '';

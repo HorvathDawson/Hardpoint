@@ -75,7 +75,7 @@ export function rowLayout(f: SuspensionFile, end: End, opts: RowLayoutOpts = {})
       title = 'Ride Height' + (opts.metric ? ', cm' : ', in');
       output = false;
     }
-    const unused = row === 0 || title === '' || title === '##' || /^not used$/i.test(title);
+    const unused = row === 0 || title === '';
     const q = rowQuantity(title, row === 0 ? undefined : row);
     return { row, title, output, unused, input: !output && !unused, point: row >= 1 && row <= LAST_POINT_ROW, cells: q.cells };
   });

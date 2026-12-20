@@ -382,7 +382,7 @@ describe('exports', () => {
     const s = sessionReducer(loaded('Lefthander 2002'), { type: 'setUnits', prefs: MM });
     const csv = hardpointsCsv(s.doc!.file, ['front'], s.datum, datumContext(s), s.units);
     expect(csv.split('\n')[0]).toBe('End,Row,Point,Side,X lat (mm),Y ht (mm),Z f/a (mm)');
-    expect(csv).toMatch(/front,5,Lower Ball Joint,Left,/);
+    expect(csv).toMatch(/front,5,Lower ball joint,Left,/);
     const a = analyze(s.doc!.file, ZERO_MOTION, s.prefs);
     const r = resultsCsv(resultsModel(a, 'in', unitContextOf(s)));
     expect(r).toMatch(/^End,Group,Quantity,Left,Right,Unit/);

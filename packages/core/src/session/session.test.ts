@@ -56,11 +56,11 @@ describe('fileEdit', () => {
 
 describe('rows', () => {
   it('cleans titles and classifies grids', () => {
-    expect(cleanTitle('Lower Ball Joint, in')).toEqual({ title: 'Lower Ball Joint', quantity: 'length' });
+    expect(cleanTitle('Lower ball joint, in')).toEqual({ title: 'Lower ball joint', quantity: 'length' });
     expect(cleanTitle('Camber, deg')).toEqual({ title: 'Camber', quantity: 'deg' });
     const f = load('Lefthander 2002');
-    expect(rowTitle(f, 'front', 5)).toBe('Lower Ball Joint');
-    expect(rowTitle(f, 'rear', 7)).toBe('Lower Link Frame Mount');
+    expect(rowTitle(f, 'front', 5)).toBe('Lower ball joint');
+    expect(rowTitle(f, 'rear', 7)).toBe('Lower link, frame end');
     expect(gridFamily(f, 'rear')).toBe('solidAxle');
     expect(gridFamily(load('5 Link Rear'), 'rear')).toBe('independent');
   });
@@ -71,7 +71,7 @@ describe('grid model', () => {
   it('shows file numbers in the original datum and hides unused rows', () => {
     const v = gridView(f, 'front', canonicalDatum(ctx), ctx);
     const lbj = v.rows.find((r) => r.row === 5)!;
-    expect(lbj.title).toBe('Lower Ball Joint');
+    expect(lbj.title).toBe('Lower ball joint');
     expect(lbj.cells.R.map((c) => c.text)).toEqual(['25.500', '7.250', '0.000']);
     expect(v.rows.some((r) => r.row === 2)).toBe(false);
     expect(v.rows.find((r) => r.row === 36)).toMatchObject({ kind: 'scalar', unit: 'in' });
@@ -257,7 +257,7 @@ describe('session reducer', () => {
     const a = analyze(f, s.motion, s.prefs);
     const scene = buildScene({ file: f, front: a.front, rear: a.rear, motion: s.motion });
     const m = inspectPoint(scene, f, s.selection!, s.datum, datumContext(s))!;
-    expect(m.title).toBe('Lower Ball Joint');
+    expect(m.title).toBe('Lower ball joint');
     expect(m.coords.map((c) => c.text)).toEqual(['25.500', '7.250', '0.000']);
     expect(m.fileValues).toEqual(['25.5', '7.25', '0']);
     expect(m.moved).not.toBeNull();

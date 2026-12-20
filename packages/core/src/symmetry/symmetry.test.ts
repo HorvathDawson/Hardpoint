@@ -29,7 +29,7 @@ describe('eligibility', () => {
   });
 
   it('rear locators (Watts / Panhard) are excluded; the list is configurable', () => {
-    expect(symmetricEligibility(WATTS, 'rear', 9).title).toMatch(/Watts/);
+    expect(symmetricEligibility(WATTS, 'rear', 9).title).toMatch(/Watt's link/);
     expect(isSymmetricEligible(WATTS, 'rear', 9)).toBe(false);
     expect(isSymmetricEligible(WATTS, 'rear', 7)).toBe(true); // lower link frame mount
     expect(isSymmetricEligible(WATTS, 'rear', 9, { exclude: [] })).toBe(true);

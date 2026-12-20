@@ -43,7 +43,7 @@ describe('buildScene: front double A-arm + rear 4-link', () => {
 
   it('places hardpoints in the vehicle frame at their static positions when static', () => {
     const lbjL = findScenePoint(scene, 'front:5:L')!;
-    expect(lbjL.label).toBe('Lower Ball Joint');
+    expect(lbjL.label).toBe('Lower ball joint');
     expect(lbjL.role).toBe('wheel');
     expect(lbjL.staticPos).toEqual([-25.712, 6.625, 0]);
     expect(dist(lbjL.pos, lbjL.staticPos)).toBeLessThan(1e-3);

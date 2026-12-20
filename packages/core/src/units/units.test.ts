@@ -151,20 +151,20 @@ describe('catalog', () => {
   });
 
   it('specific rows', () => {
-    expect(rowQuantity('Spring Rate/Wheel Rate', 33).kind).toBe('springRate');
-    expect(rowQuantity('Mtn.Ratio Sprng/Shck/RBar', 34).kind).toBe('ratio');
+    expect(rowQuantity("Spring rate / wheel rate", 33).kind).toBe('springRate');
+    expect(rowQuantity("Motion ratio: spring / shock / bar", 34).kind).toBe('ratio');
     expect(rowQuantity('', 35).kind).toBe('length');
-    expect(rowQuantity('Tire Circumference, in', 37).kind).toBe('length');
-    expect(rowQuantity('Camber wo/w Stagger, deg', 39).kind).toBe('angle');
-    expect(rowQuantity('Upper Link Length/Angle', 58).cells).toEqual(['length', 'angle', 'none']);
-    expect(rowQuantity('Total Roll Stiffness', 64).kind).toBe('rollStiffness');
-    expect(rowQuantity('Front Roll Couple/FLLD, %', 65).kind).toBe('percent');
-    expect(rowQuantity('Roll Axis to CG Moment Arm', 67).kind).toBe('length');
-    expect(rowQuantity('Level Ground Roll Rate, deg/G', 68).kind).toBe('angle');
-    expect(rowQuantity('Front Natural Freq, cps', 69).kind).toBe('frequency');
-    expect(rowQuantity('Anti Squat, %', 56).kind).toBe('percent');
-    expect(rowQuantity('Toe In, in', 43).kind).toBe('length');
-    expect(rowQuantity('Toe In, deg', 42).kind).toBe('angle');
+    expect(rowQuantity("Tire circumference, in", 37).kind).toBe('length');
+    expect(rowQuantity("Camber without / with stagger, deg", 39).kind).toBe('angle');
+    expect(rowQuantity("Upper link length / angle", 58).cells).toEqual(['length', 'angle', 'none']);
+    expect(rowQuantity("Roll stiffness, both ends", 64).kind).toBe('rollStiffness');
+    expect(rowQuantity("Front lateral load transfer, %", 65).kind).toBe('percent');
+    expect(rowQuantity("Roll axis to CG height", 67).kind).toBe('length');
+    expect(rowQuantity("Roll gradient, deg/G", 68).kind).toBe('angle');
+    expect(rowQuantity("Ride frequency, front, cps", 69).kind).toBe('frequency');
+    expect(rowQuantity("Anti-squat, %", 56).kind).toBe('percent');
+    expect(rowQuantity("Toe-in, in", 43).kind).toBe('length');
+    expect(rowQuantity("Toe-in, deg", 42).kind).toBe('angle');
     const f = load('Shock Sensors Front and Rear');
     const rows = rowQuantities(f, 'front');
     expect(rows[1].point).toBe(true);

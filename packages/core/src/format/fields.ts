@@ -112,7 +112,6 @@ export function titleId(title: string): string {
   return words.map((w, i) => (i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1))).join('');
 }
 
-const unmappedTitle = (t: string) => t === '' || /not used/i.test(t) || /^#+$/.test(t);
 
 export interface HardpointRow {
   row: number;
@@ -122,25 +121,49 @@ export interface HardpointRow {
 }
 
 /**
- * Named hardpoint rows (1..28) of an end for a type code and lateral locator: id = camelCase of
- * the row title the original shows. Blank, "Not Used" and "##" rows have no id (legacy block).
- * McPherson strut rows 1 / 3 are named after what the original calls them ("McPherson Strut,
- * Top / Bottom", measure/descriptions.ts), not the A-arm titles the shared table shows.
+ * Stable `.susp` ids of the named hardpoint rows (1..28) per row layout. They are fixed here, not
+ * derived from the grid labels, so relabelling a row never changes saved documents or share links.
+ */
+const HARDPOINT_IDS: Readonly<Record<string, Readonly<Record<number, string>>>> = {
+  "4BCX": { 3: "upperLinkFrameMount", 4: "upperLinkAxleMount", 5: "torqueBeamMountOnFrame", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "panHardBarFrameRtSide", 10: "wattsLinkOnCenterLink", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "4FX": { 1: "kingPinTop", 2: "panHardBarFrameRtSide", 3: "upperLinkFrameMount", 4: "upperLinkAxleMount", 5: "kingPinBottom", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "tieRodOnRack", 10: "tieRodOnSpindle", 11: "steeringSwivelAxisUpper", 12: "steeringSwivelAxisLower", 13: "centerLinkPivots", 14: "steeringSensorRackFrame", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "4X": { 3: "upperLinkFrameMount", 4: "upperLinkAxleMount", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "panHardBarFrameRtSide", 10: "wattsLinkOnCenterLink", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "5X": { 1: "upperBallJointFront", 2: "upperBallJointRear", 3: "upperFramePivotFront", 4: "upperFramePivotRear", 5: "lowerBallJointFront", 6: "lowerBallJointRear", 7: "lowerFramePivotFront", 8: "lowerFramePivotRear", 9: "tieRodOnRack", 10: "tieRodOnSpindle", 11: "steeringSwivelAxisUpper", 12: "steeringSwivelAxisLower", 13: "centerLinkPivots", 14: "steeringSensorRackFrame", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "C3SemiX": { 1: "outerUJoint", 3: "outerAttachmentOfFrame", 4: "innerAttachmentOfFrame", 5: "camberStrutOnControlArm", 8: "camberStrutOnFrame", 11: "steeringSwivelAxisUpper", 12: "steeringSwivelAxisLower", 13: "centerLinkPivots", 14: "steeringSensor", 15: "steeringSensor", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "C3X": { 1: "outerUJoint", 3: "trailingArmFrontMount", 4: "innerUJoint", 5: "camberStrutOnControlArm", 8: "camberStrutOnFrame", 11: "steeringSwivelAxisUpper", 12: "steeringSwivelAxisLower", 13: "centerLinkPivots", 14: "steeringSensor", 15: "steeringSensor", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "IRSX": { 1: "upperArmPivotOnSpindle", 3: "upperArmPivotOnFrame", 4: "upperFramePivotRear", 5: "lowerHArmOnSpindleFront", 7: "lowerHArmOnFrameFront", 8: "lowerHArmOnFrameRear", 9: "tieRodOnRack", 10: "lowerHArmOnSpindleRear", 11: "steeringSwivelAxisUpper", 12: "steeringSwivelAxisLower", 13: "centerLinkPivots", 14: "steeringSensorRackFrame", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "JX": { 3: "upperLinkFrameMount", 4: "upperLinkAxleMount", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "jLadderLinkMountsOnFrame", 10: "jLadderLinkPivotBarOnAxle", 11: "jLadderPivotBarPivot", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "LEAFFX": { 1: "kingPinTop", 2: "panHardBarFrameRtSide", 3: "upperLinkFrameMount", 4: "upperLinkAxleMount", 5: "kingPinBottom", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "tieRodOnRack", 10: "tieRodOnSpindle", 11: "steeringSwivelAxisUpper", 12: "steeringSwivelAxisLower", 13: "centerLinkPivots", 14: "steeringSensorRackFrame", 16: "springMountOnAxle", 17: "frontSpringMount", 18: "rearSpringMount", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "LEAFJX": { 1: "upperArmPivotOnSpindle", 3: "upperArmPivotOnFrame", 4: "upperFramePivotRear", 5: "lowerHArmOnSpindleFront", 9: "jLadderLinksMountsOnFrame", 10: "jLadderLinksPivotBarOnAxle", 11: "jLadderPivotBarPivot", 16: "springMountOnAxle", 17: "frontSpringMount", 18: "rearSpringMount", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "LEAFWX": { 1: "upperArmPivotOnSpindle", 3: "upperArmPivotOnFrame", 4: "upperFramePivotRear", 5: "lowerHArmOnSpindleFront", 9: "wattsLinkMountsOnFrame", 10: "wattsLinkPivotBarOnAxle", 11: "wattsLinkPivotBarPivot", 16: "springMountOnAxle", 17: "frontSpringMount", 18: "rearSpringMount", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "LEAFX": { 1: "upperArmPivotOnSpindle", 3: "upperArmPivotOnFrame", 4: "upperFramePivotRear", 5: "lowerHArmOnSpindleFront", 7: "lowerHArmOnFrameFront", 8: "lowerHArmOnFrameRear", 9: "panHardBarFrameRtSide", 10: "wattsLinkOnCenterLink", 16: "springMountOnAxle", 17: "frontSpringMount", 18: "rearSpringMount", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "TAX": { 2: "torqueArmFrameMount", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "panHardBarFrameRtSide", 10: "wattsLinkOnCenterLink", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "TTX": { 3: "upperLinkFrameMount", 4: "upperLinkAxleMount", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "panHardBarFrameRtSide", 10: "wattsLinkOnCenterLink", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "X": { 1: "upperBallJoint", 3: "upperFramePivotFront", 4: "upperFramePivotRear", 5: "lowerBallJoint", 7: "lowerFramePivotFront", 8: "lowerFramePivotRear", 9: "tieRodOnRack", 10: "tieRodOnSpindle", 11: "steeringSwivelAxisUpper", 12: "steeringSwivelAxisLower", 13: "centerLinkPivots", 14: "steeringSensorRackFrame", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "wBCX": { 3: "upperLinkFrameMount", 4: "upperLinkAxleMount", 5: "torqueBeamMountOnFrame", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "wattsLinkMountsOnFrame", 10: "wattsLinkPivotBarOnAxle", 11: "wattsLinkPivotBarPivot", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+  "wX": { 3: "upperLinkFrameMount", 4: "upperLinkAxleMount", 7: "lowerLinkFrameMount", 8: "lowerLinkAxleMount", 9: "wattsLinkMountsOnFrame", 10: "wattsLinkPivotBarOnAxle", 11: "wattsLinkPivotBarPivot", 17: "upperSpringPad", 18: "lowerSpringPad", 19: "upperShockMount", 20: "lowerShockMount", 21: "upperSensorMount", 22: "lowerSensorMount", 23: "bellcrankAxisFront", 24: "bellcrankAxisRear", 25: "springMountOnBellcrank", 26: "pushrodMountOnBellcrank", 27: "rollBarOnArms", 28: "rollBarOnFrame" },
+};
+
+/**
+ * Named hardpoint rows (1..28) of an end for a type code and lateral locator. Unused rows have no
+ * id (legacy block). McPherson strut rows 1 / 3 are the strut top and bottom
+ * (measure/descriptions.ts), not the A-arm joints the shared layout labels them as.
  */
 export function hardpointRows(end: End, code: number, locator: number): HardpointRow[] {
   const titles = rowNames(code, { end, lateralLocator: locator });
-  const strut = familyOfTable(rowTitlesKey(code, end, locator), code) === 'strut';
+  const key = rowTitlesKey(code, end, locator);
+  const ids = HARDPOINT_IDS[key] ?? {};
+  const strut = familyOfTable(key, code) === 'strut';
   const out: HardpointRow[] = [];
   const seen = new Set<string>();
   for (let row = 1; row <= LAST_HARDPOINT_ROW; row++) {
-    const title = cleanTitle(titles[row]).title;
-    if (unmappedTitle(title)) continue;
-    let id = titleId(title);
+    let id = ids[row];
+    if (!id) continue;
     if (strut && row === 1) id = 'strutTop';
     if (strut && row === 3) id = 'strutBottom';
-    if (id === '' || seen.has(id)) continue; // duplicate titles stay in the legacy block
+    if (seen.has(id)) continue; // duplicate ids stay in the legacy block
     seen.add(id);
-    out.push({ row, id, title });
+    out.push({ row, id, title: cleanTitle(titles[row]).title });
   }
   return out;
 }

@@ -224,17 +224,17 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
           notes: ['For McPherson struts this row is the strut top (the original\'s "McPherson Strut, Top"), not a ball joint.'],
         }
       : ballJoint('Outer pivot of the upper A-arm (wishbone): the ball joint, rod end or spherical bearing connecting the arm to the spindle / upright.'),
-  'upper ball joint, front': () =>
+  'upper outer joint, front': () =>
     ballJoint('Outer (upright) end of the FRONT upper link of a 5-link (multi-link) corner: the ball joint / spherical bearing on the upright.'),
-  'upper ball joint, rear': () =>
+  'upper outer joint, rear': () =>
     ballJoint('Outer (upright) end of the REAR upper link of a 5-link (multi-link) corner: the ball joint / spherical bearing on the upright.'),
   'lower ball joint': () =>
     ballJoint('Outer pivot of the lower A-arm (wishbone): the ball joint, rod end or spherical bearing connecting the arm to the spindle / upright. The wheel load path and the ground reference of the calc start here.'),
-  'lower ball joint, front': () =>
+  'lower outer joint, front': () =>
     ballJoint('Outer (upright) end of the FRONT lower link of a 5-link (multi-link) corner.'),
-  'lower ball joint, rear': () =>
+  'lower outer joint, rear': () =>
     ballJoint('Outer (upright) end of the REAR lower link of a 5-link (multi-link) corner.'),
-  'upper frame pivot, front': (c) => {
+  'upper inner pivot, front': (c) => {
     if (c.family === 'strut') {
       return {
         kind: 'point', body: 'upright',
@@ -248,23 +248,23 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     if (c.family === 'fiveLink') return linkEnd('Inner (frame) end of the FRONT upper link of a 5-link corner.', 'chassis');
     return pivot('Front inner pivot of the upper A-arm (wishbone) on the frame. With the rear pivot it defines the arm\'s pivot axis.');
   },
-  'upper frame pivot, rear': (c) => {
+  'upper inner pivot, rear': (c) => {
     if (c.family === 'strut') return unused('Not used by the McPherson strut calculation.');
     if (c.family === 'fiveLink') return linkEnd('Inner (frame) end of the REAR upper link of a 5-link corner.', 'chassis');
     if (c.family === 'leaf') return { ...pivot('Rear inner pivot of the upper arm on the frame.'), notes: [LEFTOVER_IRS_NOTE] };
     return pivot('Rear inner pivot of the upper A-arm (wishbone) on the frame. With the front pivot it defines the arm\'s pivot axis.');
   },
-  'lower frame pivot, front': (c) =>
+  'lower inner pivot, front': (c) =>
     c.family === 'fiveLink'
       ? linkEnd('Inner (frame) end of the FRONT lower link of a 5-link corner.', 'chassis')
       : pivot('Front inner pivot of the lower A-arm (wishbone) on the frame. On some cars this is the forward "drag strut" that locates the main lower arm.'),
-  'lower frame pivot, rear': (c) =>
+  'lower inner pivot, rear': (c) =>
     c.family === 'fiveLink'
       ? linkEnd('Inner (frame) end of the REAR lower link of a 5-link corner.', 'chassis')
       : pivot('Rear inner pivot of the lower A-arm (wishbone) on the frame. On some cars this is the rear strut that locates the main lower arm.'),
 
   // --- steering ------------------------------------------------------------------------------
-  'tie rod on rack': (c) => ({
+  'tie rod, inner end': (c) => ({
     kind: 'point', body: 'steering',
     what:
       c.end === 'rear' || c.family === 'irs'
@@ -282,7 +282,7 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     ],
     tip: 'Bump steer is very sensitive to this point (1/16 in of height is measurable); use the optimizer\'s bump-steer preset to find the ideal height.',
   }),
-  'tie rod on spindle': (c) => ({
+  'tie rod, outer end': (c) => ({
     kind: 'point', body: 'upright',
     what: c.end === 'rear' ? 'Outer end of the toe link (rear tie rod) on the upright / knuckle.' : 'Outer tie-rod end: where the tie rod attaches to the steering arm on the spindle / knuckle.',
     measureTo: 'The center of the ball in the outer tie-rod end (on the stud axis), not the top of the steering-arm hole or the castle nut.',
@@ -291,17 +291,17 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     mistakes: ['Measuring the top of the steering arm or the nut instead of the ball center.', 'Measuring with the wheels not straight ahead.'],
     tip: 'Like the ball joints, find the ball center on the stud axis using the tie-rod end\'s catalog dimensions.',
   }),
-  'steering swivel axis upper': () =>
+  'idler / pitman axis, top': () =>
     axisPoint('Top of the axis about which the idler arm or the steering box\'s Pitman arm rotates (Pitman / center-link steering).', {
       body: 'steering',
       tip: 'Only needed for Pitman / idler-arm (center-link) steering; rack-and-pinion cars normally leave it blank. Take the idler bracket\'s bolt centerline or the Pitman shaft centerline.',
     }),
-  'steering swivel axis lower': () =>
+  'idler / pitman axis, bottom': () =>
     axisPoint('Bottom of the axis about which the idler arm or the steering box\'s Pitman arm rotates (Pitman / center-link steering).', {
       body: 'steering',
       tip: 'Only needed for Pitman / idler-arm (center-link) steering. Use a second point on the same idler-bolt / Pitman-shaft centerline, as far from the upper point as practical.',
     }),
-  'center link pivots': () => ({
+  'center link joints': () => ({
     kind: 'point', body: 'steering',
     what: 'Where the idler arm and the Pitman arm attach to the center link (drag link).',
     measureTo: 'The center of the ball / bushing joint between the idler (or Pitman) arm and the center link.',
@@ -309,10 +309,10 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     mistakes: ['Measuring the center link\'s tie-rod holes instead of the idler / Pitman arm joints.'],
     tip: 'Only needed for Pitman / idler-arm steering.',
   }),
-  'steering sensor rack/frame': () =>
+  'steering sensor, rack end': () =>
     mountCenter('Attachment point of a data-logger steering sensor on the rack or the center link.',
       'The center of the sensor\'s rod-end ball / pivot where it attaches to the rack or center link.', 'the center of the sensor pivot', 'steering'),
-  'steering sensor not used': () => ({
+  'steering sensor, frame end': () => ({
     ...mountCenter('Attachment point of a data-logger steering sensor on the frame.',
       'The center of the sensor body\'s pivot / rod-end ball on the frame.', 'the center of the sensor pivot', 'chassis'),
     notes: ['Despite its "not used" label, the .sa layout uses this row for the steering sensor\'s frame attachment.'],
@@ -325,7 +325,7 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
         'The center of the sensor body\'s pivot / rod-end ball on the frame.', 'the center of the sensor pivot', 'chassis'),
 
   // --- springs, shocks, sensors, bellcrank, roll bar -------------------------------------------
-  'upper spring pad': () => ({
+  'spring seat, top': () => ({
     kind: 'point', body: 'chassis',
     what: 'Top end of the spring: the upper spring seat on the frame (for a coil-over, the upper spring perch).',
     measureTo: 'On the spring\'s centerline, at the face where the spring sits on the upper seat (the center of the seat\'s contact circle). For a coil-over: the center of the upper perch, on the shock axis.',
@@ -336,7 +336,7 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     ],
     tip: 'Spring length, angles and the spring motion ratio come from this row and the lower pad: take both at static ride height.',
   }),
-  'lower spring pad': (c) => ({
+  'spring seat, bottom': (c) => ({
     kind: 'point', body: isAxleFamily(c) ? 'axle' : 'arm',
     what: `Bottom end of the spring: the lower spring seat on ${onArmOrAxle(c)} (for a coil-over, the lower spring perch).`,
     measureTo: 'On the spring\'s centerline, at the face where the spring sits on the lower seat (the center of the seat\'s contact circle). For a coil-over: the center of the lower perch, on the shock axis.',
@@ -347,49 +347,49 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     ],
     tip: 'The lateral position of this seat along the arm sets the spring motion ratio: measure it carefully.',
   }),
-  'upper shock mount': () =>
+  'shock mount, top': () =>
     mountCenter('Upper shock-absorber mount on the frame.',
       'The center of the shock\'s upper mounting eye: on the bolt centerline at the middle of the eye\'s bushing. For a stud-top shock: where the shaft centerline meets the middle of the rubber bushing stack.',
       'the center of the upper shock eye', 'chassis'),
-  'lower shock mount': (c) =>
+  'shock mount, bottom': (c) =>
     mountCenter(`Lower shock-absorber mount on ${onArmOrAxle(c)}.`,
       'The center of the shock\'s lower mounting eye: on the bolt centerline at the middle of the eye\'s bushing (or the center of the cross-bar / stud mount).',
       'the center of the lower shock eye', isAxleFamily(c) ? 'axle' : 'arm'),
-  'upper sensor mount': () =>
+  'travel sensor, top': () =>
     mountCenter('Upper end of a data-logger spring / shock travel sensor (linear potentiometer) on the frame.',
       'The center of the sensor\'s upper rod-end ball / mounting eye.', 'the center of the sensor\'s upper pivot', 'chassis'),
-  'lower sensor mount': (c) =>
+  'travel sensor, bottom': (c) =>
     mountCenter(`Lower end of a data-logger spring / shock travel sensor on ${onArmOrAxle(c)}.`,
       'The center of the sensor\'s lower rod-end ball / mounting eye.', 'the center of the sensor\'s lower pivot', isAxleFamily(c) ? 'axle' : 'arm'),
-  'bellcrank axis front': () =>
+  'rocker axis, front': () =>
     axisPoint('Front point on the axis about which the spring\'s bellcrank (rocker arm) rotates.', { body: 'chassis' }),
-  'bellcrank axis rear': () =>
+  'rocker axis, rear': () =>
     axisPoint('Rear point on the axis about which the spring\'s bellcrank (rocker arm) rotates.', { body: 'chassis' }),
-  'spring mount on bellcrank': () => ({
+  'rocker, spring end': () => ({
     ...mountCenter('Where the spring / coil-over attaches to the bellcrank (rocker arm).',
       'The center of the coil-over\'s eye pivot on the rocker: on the bolt centerline at the middle of the eye bushing / spherical bearing.',
       'the center of the spring-eye pivot on the rocker', 'linkage'),
     notes: ['This row is the pushrod-to-arm joint; for some spring types the bellcrank rows carry other labels.'],
   }),
-  'pushrod mount on bellcrank': () =>
+  'rocker, pushrod end': () =>
     mountCenter('Where the pushrod (or pullrod) attaches to the bellcrank (rocker arm).',
       'The center of the pushrod\'s rod-end ball at the rocker.', 'the center of the pushrod rod-end ball at the rocker', 'linkage'),
-  'roll bar on arms': (c) =>
+  'anti-roll bar, arm end': (c) =>
     mountCenter(`Where the anti-roll bar's drop link attaches to ${onArmOrAxle(c)}.`,
       'The center of the drop link\'s lower joint (ball / rod-end center, or the bushing center on the bolt centerline).',
       'the center of the drop link\'s lower joint', isAxleFamily(c) ? 'axle' : 'arm'),
-  'roll bar on frame': () =>
+  'anti-roll bar, frame end': () =>
     mountCenter('Where the anti-roll bar attaches to the frame (its pivot bushing on this side).',
       'The center of the anti-roll bar\'s frame bushing on this side, on the bar\'s centerline.', 'the center of the bar\'s frame bushing', 'chassis'),
 
   // --- solid axle links / locators ---------------------------------------------------------------
-  'upper link frame mount': () =>
+  'upper link, frame end': () =>
     linkEnd('Frame end of the upper (trailing) link of a solid axle. For 3-links, only the side that has the link is filled in.', 'chassis'),
-  'upper link axle mount': () =>
+  'upper link, axle end': () =>
     linkEnd('Axle-housing end of the upper (trailing) link of a solid axle. For 3-links, only the side that has the link is filled in.', 'axle'),
-  'lower link frame mount': () => linkEnd('Frame end of the lower (trailing) link of a solid axle.', 'chassis'),
-  'lower link axle mount': () => linkEnd('Axle-housing end of the lower (trailing) link of a solid axle.', 'axle'),
-  'pan hard bar (frame = rt side)': () => ({
+  'lower link, frame end': () => linkEnd('Frame end of the lower (trailing) link of a solid axle.', 'chassis'),
+  'lower link, axle end': () => linkEnd('Axle-housing end of the lower (trailing) link of a solid axle.', 'axle'),
+  'panhard bar (frame end on right)': () => ({
     kind: 'point', body: 'linkage',
     what: 'Panhard (track) bar: one row for both ends. The side named in the label ("Frame = Rt Side") holds the frame end; the other side\'s columns hold the axle end.',
     measureTo: 'The center of the bar\'s bushing / rod-end ball at each end (on the bolt centerline). Enter each end under the side of the car it is on, X = distance outboard of the centerline on that side.',
@@ -401,15 +401,15 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     ],
     tip: 'The roll-center height of a Panhard-located axle comes almost directly from this bar: its height at the car centerline matters most.',
   }),
-  'watts link on center link': () => ({
+  'watt\'s link, center pivot': () => ({
     ...linkEnd('Watts link: where a lateral link attaches to the Watts center link (propeller). Only used when the lateral locator is a Watts link.', 'linkage'),
     target: 'the center of the link\'s joint on the center link',
   }),
-  'watts link mounts on frame': () =>
+  'watt\'s link, frame ends': () =>
     linkEnd('Watts link: where each lateral link attaches to the frame (one per side).', 'chassis'),
-  'watts link pivot bar on axle': () =>
+  'watt\'s link, axle pivot bar': () =>
     linkEnd('Watts link: where the lateral links attach to the pivot bar (propeller) that pivots on the axle.', 'linkage'),
-  'watts link pivot bar pivot': () => ({
+  'watt\'s link, bar pivot': () => ({
     kind: 'point', body: 'axle',
     what: 'Watts link: the center pivot of the pivot bar (propeller) on the axle housing.',
     measureTo: 'The center of the propeller\'s pivot bearing / bolt (on the pivot bolt\'s centerline, mid-bearing).',
@@ -417,11 +417,9 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     mistakes: ['Measuring the propeller\'s face instead of its pivot bearing center.'],
     tip: 'The height of this pivot is the rear roll-center height for a Watts link with the propeller on the axle.',
   }),
-  'j ladder link mounts on frame': () => jacobs('Jacobs ladder: where the ladder links attach to the frame.', 'chassis'),
-  'j ladder links mounts on frame': () => jacobs('Jacobs ladder: where the ladder links attach to the frame.', 'chassis'),
-  'j ladder link pivot bar on axle': () => jacobs('Jacobs ladder: where the ladder links attach to the pivot bar on the axle.', 'linkage'),
-  'j ladder links pivot bar on axle': () => jacobs('Jacobs ladder: where the ladder links attach to the pivot bar on the axle.', 'linkage'),
-  'j ladder pivot bar pivot': () => ({
+  'jacob\'s ladder, frame ends': () => jacobs('Jacobs ladder: where the ladder links attach to the frame.', 'chassis'),
+  'jacob\'s ladder, axle pivot bar': () => jacobs('Jacobs ladder: where the ladder links attach to the pivot bar on the axle.', 'linkage'),
+  'jacob\'s ladder, bar pivot': () => ({
     kind: 'point', body: 'axle',
     what: 'Jacobs ladder: the center pivot of the ladder\'s pivot bar on the axle.',
     measureTo: 'The center of the pivot bar\'s pivot bearing / bolt.',
@@ -429,26 +427,26 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     mistakes: ['Measuring the bar face instead of the pivot bearing center.'],
     tip: 'Measure at static ride height with the axle centered.',
   }),
-  'torque arm frame mount': () =>
+  'torque arm, frame mount': () =>
     linkEnd('Front end of the torque arm: its mount at the transmission / frame.', 'chassis', {
       measureTo: 'The center of the torque arm\'s front mount (bushing center on the bolt centerline, or the center of the slider / ball).',
       target: 'the center of the torque arm\'s front mount',
     }),
-  'torque beam mount on frame': () =>
+  'torque beam, frame mount': () =>
     linkEnd('Bird cage: the frame end of the torque beam (torque link) that controls the bird cage\'s rotation.', 'chassis'),
-  'king pin top': () =>
+  'kingpin, top': () =>
     ballJoint('Solid front axle: the top of the king pin (steering axis) — upper king-pin bushing or upper ball joint.', {
       measureTo: 'The point where the steering (king-pin) axis passes the upper bushing / ball joint: the center of the upper king-pin bushing, or the ball center of a ball-joint axle.',
       target: 'the steering axis at the upper king-pin bushing',
     }),
-  'king pin bottom': () =>
+  'kingpin, bottom': () =>
     ballJoint('Solid front axle: the bottom of the king pin (steering axis) — lower king-pin bushing or lower ball joint.', {
       measureTo: 'The point where the steering (king-pin) axis passes the lower bushing / ball joint: the center of the lower king-pin bushing, or the ball center of a ball-joint axle.',
       target: 'the steering axis at the lower king-pin bushing',
     }),
 
   // --- leaf springs -------------------------------------------------------------------------------
-  'spring mount on axle': () => ({
+  'leaf spring, axle seat': () => ({
     kind: 'point', body: 'axle',
     what: 'Where the leaf spring is clamped to the axle (spring pad / U-bolt seat). Only its height is used, for drawing the spring; not used in calculations.',
     measureTo: 'The center of the spring pad on the axle, at the face where the leaf pack sits.',
@@ -456,42 +454,42 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     mistakes: [],
     tip: 'Only the height matters (drawing only).',
   }),
-  'front spring mount': () =>
+  'leaf spring, front eye': () =>
     mountCenter('Leaf spring: the front eye\'s mount on the frame.', 'The center of the front spring eye: on the eye bolt\'s centerline, at the middle of the eye bushing.', 'the center of the front spring eye', 'chassis'),
-  'rear spring mount': () =>
+  'leaf spring, rear shackle': () =>
     mountCenter('Leaf spring: the rear shackle\'s mount on the FRAME.', 'The center of the shackle\'s frame-side pivot: on the upper shackle bolt\'s centerline, mid-bushing (not the spring\'s rear eye).', 'the center of the shackle\'s frame pivot', 'chassis', {
       mistakes: ['Measuring the spring\'s rear eye (lower shackle bolt) instead of the shackle\'s frame pivot.'],
     }),
 
   // --- IRS (H-arm) ------------------------------------------------------------------------------------
-  'upper arm pivot on spindle': (c) => ({
+  'upper arm, upright end': (c) => ({
     ...ballJoint('Outer pivot of the upper arm (or upper link) at the spindle / upright.'),
     notes: c.family === 'leaf' ? [LEFTOVER_IRS_NOTE] : undefined,
   }),
-  'upper arm pivot on frame': (c) => ({
+  'upper arm, frame end': (c) => ({
     ...pivot('Inner pivot of the upper arm (or upper link) on the frame / subframe.'),
     notes: c.family === 'leaf' ? [LEFTOVER_IRS_NOTE] : undefined,
   }),
-  'lower h arm on spindle, front': (c) => ({
+  'lower h-arm, upright end, front': (c) => ({
     ...pivot('Front outer pivot of the lower H-arm at the spindle / upright (H-arms pivot on two bushings at each end).', {
       body: 'upright',
       what: 'Front outer pivot of the lower H-arm at the spindle / upright (an H-arm has two bushings at each end).',
     }),
     notes: c.family === 'leaf' ? [LEFTOVER_IRS_NOTE] : undefined,
   }),
-  'lower h arm on spindle, rear': () =>
+  'lower h-arm, upright end, rear': () =>
     pivot('Rear outer pivot of the lower H-arm at the spindle / upright.', { body: 'upright' }),
-  'lower h arm on frame, front': (c) => ({
+  'lower h-arm, frame end, front': (c) => ({
     ...pivot('Front inner pivot of the lower H-arm on the frame / subframe.'),
     notes: c.family === 'leaf' ? [LEFTOVER_IRS_NOTE] : undefined,
   }),
-  'lower h arm on frame, rear': (c) => ({
+  'lower h-arm, frame end, rear': (c) => ({
     ...pivot('Rear inner pivot of the lower H-arm on the frame / subframe.'),
     notes: c.family === 'leaf' ? [LEFTOVER_IRS_NOTE] : undefined,
   }),
 
   // --- Corvette C3 / semi-trailing -------------------------------------------------------------------
-  'outer u joint': () => ({
+  'outer u-joint': () => ({
     kind: 'point', body: 'upright',
     what: 'Outer universal joint of the halfshaft at the wheel (on a C3-type IRS the halfshaft is the upper link).',
     measureTo: 'The center of the U-joint cross: where the two trunnion axes intersect.',
@@ -499,7 +497,7 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     mistakes: ['Measuring the yoke ears or the flange face instead of the cross center.'],
     tip: 'The cross center is on the shaft axis, midway between opposite bearing caps.',
   }),
-  'inner u joint': () => ({
+  'inner u-joint': () => ({
     kind: 'point', body: 'chassis',
     what: 'Inner universal joint of the halfshaft at the differential (the halfshaft\'s inner pivot).',
     measureTo: 'The center of the U-joint cross: where the two trunnion axes intersect.',
@@ -507,23 +505,23 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
     mistakes: ['Measuring the differential output flange instead of the cross center.'],
     tip: 'The cross center is on the shaft axis, midway between opposite bearing caps.',
   }),
-  'trailing arm front mount': () =>
+  'trailing arm, front pivot': () =>
     pivot('Front pivot of the trailing arm on the frame.'),
-  'outer attachment of frame': () =>
+  'trailing arm pivot, outer': () =>
     pivot('Semi-trailing arm: the outer pivot (closer to the tire) of the arm\'s pivot axis on the frame.'),
-  'inner attachment of frame': () =>
+  'trailing arm pivot, inner': () =>
     pivot('Semi-trailing arm: the inner pivot (closer to the car\'s centerline) of the arm\'s pivot axis on the frame.'),
-  'camber strut on control arm': () =>
+  'camber link, arm end': () =>
     linkEnd('Outer end of the camber (strut) rod at the trailing arm / spindle support.', 'upright'),
-  'camber strut on frame': () =>
+  'camber link, frame end': () =>
     linkEnd('Inner end of the camber (strut) rod at the frame / differential bracket.', 'chassis'),
 
   // --- scalar inputs -------------------------------------------------------------------------------
   'ride height': () =>
     scalarInput('Clearance between the car and the ground at the place chosen in Vehicle Specs, car level and static.',
       'Measure from the ground (level floor) up to the reference spot on the chassis at static ride height.'),
-  'spring rate/wheel rate': (c) => springRate(c),
-  'spring rate/whrt/whrtroll': (c) => springRate(c),
+  'spring rate / wheel rate': (c) => springRate(c),
+  'spring rate / wheel rate / roll wheel rate': (c) => springRate(c),
   track: () =>
     scalarInput('Half track: lateral distance from the car centerline to the center of the tire contact patch, each side separately.',
       'Measure from the car centerline straight out to the middle of the tread where the tire touches the ground (half of the tread width in from either tread edge). Dynamic track and tire scrub are shown to its right.', {
@@ -543,20 +541,20 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
       'Use a camber gauge on the wheel face at static ride height on a level surface (subtract any floor slope).', {
         mistakes: ['Not zeroing the gauge on the floor first.', 'Reading the camber at a different ride height than the points.'],
       }),
-  'camber wo/w stagger, deg': () =>
+  'camber without / with stagger, deg': () =>
     scalarInput('Camber built into the axle (camber if the axle were level, typically 0), in degrees; the total camber including tire stagger is shown next to it.',
       'Enter the axle\'s built-in camber (0 for a straight axle). Negative = top of the wheel in toward the car.'),
-  'toe in, deg': () =>
+  'toe-in, deg': () =>
     scalarInput('Static toe-in in degrees (positive = front of the wheel pointed in toward the car\'s centerline).',
       'Measure with toe plates or a string box at ride height, steering straight ahead; enter per wheel (half the total toe for a symmetric setting).', {
         mistakes: ['Entering total toe (both wheels) in one side.', 'Using the toe-out sign convention (Preferences can switch the display to Toe Out).'],
       }),
-  'toe in': () => ({
+  'toe-in': () => ({
     ...scalarInput('Toe-in expressed in inches at the tire (front of the wheel in toward the car), based on the tire size chosen in Preferences.',
       'Normally computed from the toe angle; Preferences can make this the entry row instead.'),
     kind: 'output',
   }),
-  'lead toward front': () =>
+  'axle lead': () =>
     scalarInput('How far the right-side tire is ahead of the left-side tire (axle lead / offset).',
       'Measure the fore-aft distance between the two tire contact-patch centers. If the left is ahead, enter a negative number for the right side.'),
   'pinion angle, deg': () =>
@@ -568,44 +566,44 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
 
   // --- outputs -----------------------------------------------------------------------------------
   'spring length': () => output('Spring length from the spring pad points (static, dynamic and change).'),
-  'spring angle from front': () => output('Spring angle from vertical seen from the front (+ = top tipped toward the centerline). Preferences can show shock length here instead.'),
-  'spring angle from side': () => output('Spring angle from vertical seen from the side (+ = top tipped rearward). Preferences can show sensor length here instead.'),
-  'mtn.ratio sprng/shck/rbar': () => output('Motion ratios of spring, shock and roll bar relative to wheel motion.'),
+  'spring angle, front view': () => output('Spring angle from vertical seen from the front (+ = top tipped toward the centerline). Preferences can show shock length here instead.'),
+  'spring angle, side view': () => output('Spring angle from vertical seen from the side (+ = top tipped rearward). Preferences can show sensor length here instead.'),
+  'motion ratio: spring / shock / bar': () => output('Motion ratios of spring, shock and roll bar relative to wheel motion.'),
   'caster, deg': () => output('Caster angle: tilt of the steering axis from vertical seen from the side (negative = top ahead of the bottom).'),
-  'caster trail': () => output('Distance on the ground between the tire contact-patch center and where the steering axis meets the ground.'),
-  'ideal ackrmn toe in, deg': () => output('Toe angle per side that would give perfect Ackermann steering for the steer, track and wheelbase.'),
-  'ackrmn error, deg': () => output('Difference between the toe angle and the ideal Ackermann toe angle.'),
-  'king pin angle, deg': () => output('King-pin inclination: tilt of the steering axis from vertical seen from the front.'),
+  'mechanical trail': () => output('Distance on the ground between the tire contact-patch center and where the steering axis meets the ground.'),
+  'ideal ackermann toe-in, deg': () => output('Toe angle per side that would give perfect Ackermann steering for the steer, track and wheelbase.'),
+  'ackermann error, deg': () => output('Difference between the toe angle and the ideal Ackermann toe angle.'),
+  'kingpin inclination, deg': () => output('King-pin inclination: tilt of the steering axis from vertical seen from the front.'),
   'scrub radius': () => output('Distance on the ground between where the steering axis meets the ground and the contact-patch center.'),
   'spindle angle, deg': () => output('King-pin angle + camber: a property of the spindle that should not change when only measurements change.'),
   'instant center height': () => output('Height of the instant center (front-view IC for independent corners, side-view IC for axles).'),
-  'instant center left': () => output('Lateral distance of the front-view instant center from the car centerline.'),
-  'instant center forward': () => output('Fore-aft position of the side-view instant center.'),
+  'instant center, lateral': () => output('Lateral distance of the front-view instant center from the car centerline.'),
+  'instant center, ahead of axle': () => output('Fore-aft position of the side-view instant center.'),
   'roll center height': () => output('Height of the roll center above the ground.'),
-  'roll center left': () => output('Lateral offset of the roll center from the car centerline.'),
+  'roll center, lateral': () => output('Lateral offset of the roll center from the car centerline.'),
   'roll stiffness': () => output('Torque needed to roll the car 1 degree from this end\'s springs and roll bar (ft-lb/deg).'),
-  'anti dive, %': () => output('Resistance to brake dive produced by the geometry (100% = no dive).'),
-  'anti squat, %': () => output('Resistance to acceleration squat produced by the geometry (100% = no squat).'),
-  'binding error': () => output('How much the links would have to stretch to reach the moved position (solid axles).'),
-  'upper arm len true/frnt/rr': () => output('Upper arm length: ball joint to the pivot axis (perpendicular), to the front pivot and to the rear pivot.'),
-  'lower arm len true/frnt/rr': () => output('Lower arm length: ball joint to the pivot axis (perpendicular), to the front pivot and to the rear pivot.'),
-  'upper link length/angle': () => output('Upper link length and static angle from horizontal.'),
-  'lower link length/angle': () => output('Lower link length and static angle from horizontal.'),
-  'panhard bar length/angle': () => output('Panhard bar length and static angle from horizontal.'),
-  'spindle length': () => output('Distance between the upper and lower ball-joint centers.'),
-  'tie rod/steering arm length': () => output('Tie-rod length and steering-arm length.'),
+  'anti-dive, %': () => output('Resistance to brake dive produced by the geometry (100% = no dive).'),
+  'anti-squat, %': () => output('Resistance to acceleration squat produced by the geometry (100% = no squat).'),
+  'link bind': () => output('How much the links would have to stretch to reach the moved position (solid axles).'),
+  'upper arm length: true / front / rear': () => output('Upper arm length: ball joint to the pivot axis (perpendicular), to the front pivot and to the rear pivot.'),
+  'lower arm length: true / front / rear': () => output('Lower arm length: ball joint to the pivot axis (perpendicular), to the front pivot and to the rear pivot.'),
+  'upper link length / angle': () => output('Upper link length and static angle from horizontal.'),
+  'lower link length / angle': () => output('Lower link length and static angle from horizontal.'),
+  'panhard bar length / angle': () => output('Panhard bar length and static angle from horizontal.'),
+  'upright length': () => output('Distance between the upper and lower ball-joint centers.'),
+  'tie rod / steering arm length': () => output('Tie-rod length and steering-arm length.'),
   'tie rod length': () => output('Tie-rod (toe link) length.'),
-  'front view swing arm length': () => output('Distance from the wheel center to the front-view instant center.'),
-  'side view swing arm length': () => output('Distance from the wheel center to the side-view instant center.'),
-  'total roll stiffness': () => output('Front plus rear roll stiffness.'),
-  'front roll couple/flld, %': () => output('Share of the total roll stiffness carried by the front (FLLD).'),
-  'rear roll couple/rlld, %': () => output('Share of the total roll stiffness carried by the rear.'),
-  'roll axis to cg moment arm': () => output('Height of the CG above the roll axis (line through the front and rear roll centers).'),
-  'level ground roll rate, deg/g': () => output('Steady-state body roll per 1 g of cornering from the springs and roll bars.'),
-  'front natural freq, cps': () => output('Front ride natural frequency (cycles per second).'),
-  'rear natural freq, cps': () => output('Rear ride natural frequency (cycles per second).'),
-  'pinion u joint angle, deg': () => output('Angle between the pinion and the driveshaft.'),
-  'trans u joint angle, deg': () => output('Angle between the transmission output shaft and the driveshaft.'),
+  'swing arm length, front view': () => output('Distance from the wheel center to the front-view instant center.'),
+  'swing arm length, side view': () => output('Distance from the wheel center to the side-view instant center.'),
+  'roll stiffness, both ends': () => output('Front plus rear roll stiffness.'),
+  'front lateral load transfer, %': () => output('Share of the total roll stiffness carried by the front (FLLD).'),
+  'rear lateral load transfer, %': () => output('Share of the total roll stiffness carried by the rear.'),
+  'roll axis to cg height': () => output('Height of the CG above the roll axis (line through the front and rear roll centers).'),
+  'roll gradient, deg/g': () => output('Steady-state body roll per 1 g of cornering from the springs and roll bars.'),
+  'ride frequency, front, cps': () => output('Front ride natural frequency (cycles per second).'),
+  'ride frequency, rear, cps': () => output('Rear ride natural frequency (cycles per second).'),
+  'pinion u-joint angle, deg': () => output('Angle between the pinion and the driveshaft.'),
+  'gearbox u-joint angle, deg': () => output('Angle between the transmission output shaft and the driveshaft.'),
 
   // --- unused ------------------------------------------------------------------------------------
   'not used': () => unused(),
@@ -622,7 +620,7 @@ function jacobs(what: string, body: PointBody): Spec {
 function springRate(c: Ctx): Spec {
   return {
     ...scalarInput('Spring rate (force to compress the spring one unit of length); the computed wheel rate is shown next to it' +
-      (c.title.includes('WhRtRoll') ? ', then the wheel rate in roll.' : '.'),
+      (c.title.includes('roll wheel rate') ? ', then the wheel rate in roll.' : '.'),
     'Use the manufacturer\'s rate or test the spring on a rate checker over its working range (lb/in, or the file\'s metric unit).'),
   };
 }

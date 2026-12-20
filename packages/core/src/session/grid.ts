@@ -56,7 +56,7 @@ export interface GridView {
 const SIDES: readonly Side[] = ['R', 'L'];
 
 /** Hide rows the type marks unused ("Not Used", blank titles). */
-const hiddenTitle = (t: string) => t === '' || /^not used/i.test(t) || /not used/i.test(t);
+const hiddenTitle = (t: string) => t === '';
 
 /** Multi-line "where to measure" text of a grid row for the active datum ('' for rows without a description). */
 export function rowHelpText(f: SuspensionFile, end: End, row: number, datum: Datum, ctx: DatumContext): string {

@@ -17,13 +17,13 @@ import { gridOf, isPointRow, readCell, rowInfos, writeCell, type RowInfo } from 
 
 /** Default title patterns excluded from symmetric editing (case-insensitive). */
 export const DEFAULT_SYMMETRY_EXCLUDE: readonly RegExp[] = [
-  /tie rod on rack/i,
-  /steering swivel/i,
+  /tie rod, inner/i,
+  /idler \/ pitman/i,
   /center link/i,
   /steering sensor/i,
-  /sensor mount/i,
+  /travel sensor/i,
   /pan ?hard/i,
-  /watts/i,
+  /watt.?s link/i,
   /ladder/i,
   /torque (arm|beam)/i,
 ];

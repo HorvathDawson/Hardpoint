@@ -75,8 +75,8 @@ describe('measurement descriptions', () => {
   });
 
   it('marks unused rows and distinguishes kinds', () => {
-    expect(describeRow('front', 2, 0)!.kind).toBe('unused'); // "Not Used"
-    expect(describeRow('rear', 7, 9)!.kind).toBe('unused'); // C3 "##"
+    expect(describeRow('front', 2, 0)).toBeNull(); // blank label: unused in this layout
+    expect(describeRow('rear', 7, 9)).toBeNull();
     expect(describeRow('front', 36, 0)!.kind).toBe('scalar-input'); // Track
     expect(describeRow('front', 52, 0)!.kind).toBe('output'); // Roll Center Height
     expect(describeRow('front', 11, 0)!.kind).toBe('axis'); // steering swivel axis
@@ -163,7 +163,6 @@ describe('datum-aware axis text', () => {
   it('returns nothing for scalar, output and unused rows', () => {
     expect(measurementAxisText(describeRow('front', 36, 0)!)).toEqual([]);
     expect(measurementAxisText(describeRow('front', 52, 0)!)).toEqual([]);
-    expect(measurementAxisText(describeRow('front', 2, 0)!)).toEqual([]);
   });
 });
 
