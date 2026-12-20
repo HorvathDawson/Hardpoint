@@ -12,3 +12,4 @@ export * from './bumpSteerTool';
 export * from './ackermannTool';
 export * from './graphView';
 export * from './guides';
+export * from './rollCenterMigration';

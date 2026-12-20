@@ -19,6 +19,7 @@ import { ReportPanel } from '../panels/ReportPanel';
 import { GeometryPanel } from '../panels/GeometryPanel';
 import { BumpSteerPanel } from '../panels/BumpSteerPanel';
 import { AckermannPanel } from '../panels/AckermannPanel';
+import { RollCenterPanel } from '../panels/RollCenterPanel';
 
 /** Whether a dock panel's tab is the visible one (hidden tabs stay mounted). */
 function useTabVisible(api: IDockviewPanelProps['api']): boolean {
@@ -35,6 +36,9 @@ function GeometryTab(p: IDockviewPanelProps) {
   return <GeometryPanel active={useTabVisible(p.api)} />;
 }
 
+function RollCenterTab(p: IDockviewPanelProps) {
+  return <RollCenterPanel active={useTabVisible(p.api)} />;
+}
 function BumpSteerTab(p: IDockviewPanelProps) {
   return <BumpSteerPanel active={useTabVisible(p.api)} />;
 }
@@ -67,6 +71,7 @@ export const PANEL_COMPONENTS: Record<string, React.FunctionComponent<IDockviewP
   geometry: GeometryTab,
   bumpSteer: BumpSteerTab,
   ackermann: AckermannPanel,
+  rollCenter: RollCenterTab,
 };
 
 const LAYOUT_VERSION = 3;

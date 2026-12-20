@@ -95,6 +95,7 @@ describe('onshapeWheelVariables (Austin A40)', () => {
   const doc = fromNative(text).doc;
   const link = doc.onshape!;
   const vars = new Map(onshapeWheelVariables(doc, link).variables.map((v) => [v.name, v.value]));
+  const statics = new Map(onshapeVariables(doc, link).variables.map((v) => [v.name, v.value]));
 
   it('exports tire size and a grid of poses per end', () => {
     expect(vars.get('ftire_d')).toBeCloseTo(647.4, 0);
@@ -112,6 +113,20 @@ describe('onshapeWheelVariables (Austin A40)', () => {
     expect(vars.get('fw0_ax')).toBeCloseTo(Math.cos((1.0 * Math.PI) / 180), 3);
     expect(vars.get('fw0_az')).toBeCloseTo(Math.sin((1.0 * Math.PI) / 180), 2);
     expect(vars.get('rw0_y')).toBeCloseTo(2374, 0);
+  });
+
+  it('exports the moving points at every pose for the envelopes, not the frame pivots', () => {
+    expect(vars.get('fp_n')).toBe(45);
+    expect(vars.get('rp_n')).toBe(9);
+    // ride pose equals the static point; frame pivots are left out
+    expect(vars.get('fuo_0_x')).toBeCloseTo(statics.get('fuo_x')!, 0);
+    expect(vars.get('fuo_0_z')).toBeCloseTo(statics.get('fuo_z')!, 0);
+    expect(vars.has('fu1_0_x')).toBe(false);
+    // poses: heave [ride, droop, -3/4, -1/2, -1/4, 1/4, 1/2, 3/4, bump] x 5 steer steps
+    expect(vars.get('fuo_40_z')! - vars.get('fuo_0_z')!).toBeGreaterThan(30);
+    expect(vars.get('fuo_5_z')! - vars.get('fuo_0_z')!).toBeLessThan(-30);
+    // the outer tie rod end moves with the rack at ride height
+    expect(Math.abs(vars.get('fto_4_y')! - vars.get('fto_0_y')!)).toBeGreaterThan(10);
   });
 
   it('moves the wheel up in bump and turns it at lock', () => {

@@ -85,6 +85,6 @@ describe('bands on the Austin A40', () => {
     expect(bv.band).not.toBeNull();
     expect(bv.stats[0].beforeBand).toBe(bv.band);
     expect(bv.stats[2].beforeBand).toBeUndefined();
-    expect(bv.target).toMatch(/^Green up to 0\.10°, yellow up to 0\.30° per wheel over ±5/);
+    expect(bv.safeRange).toMatch(/^Green up to 0\.10°, yellow up to 0\.30° per wheel over ±5/);
   });
 });
