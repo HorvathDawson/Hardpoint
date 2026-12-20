@@ -42,7 +42,7 @@ axis, so a revolute mate swings the arm the right way; the others have z up. Eve
 1. In Hardpoint: File › Onshape link…, set the ground z values (and the wheelbase if the CAD's differs),
    Save link, then Download CSV.
 2. In Onshape: drag the CSV into the document (or + › Import). It becomes its own tab.
-3. Create a Feature Studio tab, paste `HardpointLayout.fs`, and commit it. The two features appear in the
+3. Create a Feature Studio tab, paste `HardpointLayout.fs`, and commit it. The four features (layout, export, tires, envelopes) appear in the
    toolbar's custom features.
 4. In the 00 MASTER Part Studio, add "Hardpoint layout" as the first feature and pick the CSV tab under
    "Hardpoint CSV".
