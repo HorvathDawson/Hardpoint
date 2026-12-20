@@ -91,7 +91,7 @@ export function SteerOptimiser({ f }: { f: SuspensionFile }) {
   const busy = !!run && !run.candidates && !run.error;
   const setUse = (use: SteerUse) => {
     const t = steerUseTarget(use);
-    setSetup((s) => ({ ...s, use, ackermann: t.ackermann, window: t.window }));
+    setSetup((s) => ({ ...s, use, ackermann: t.ackermann, lockWindow: t.lockWindow }));
   };
   const toggleVar = (v: TieRodVariable) =>
     setSetup((s) => ({ ...s, variables: s.variables.includes(v) ? s.variables.filter((x) => x !== v) : [...s.variables, v] }));
@@ -119,7 +119,7 @@ export function SteerOptimiser({ f }: { f: SuspensionFile }) {
           <span className="muted small">Ackermann target</span>
           <input id="steer-ack" name="steer-ack" className="input num" style={{ width: 56 }} value={setup.ackermann}
             onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setSetup((s) => ({ ...s, ackermann: v })); }} />
-          <span className="muted small">% over {setup.window[0]}–{setup.window[1]}° of lock</span>
+          <span className="muted small">% over {setup.lockWindow[0]}–{setup.lockWindow[1]}° of lock</span>
         </label>
         <label className="mini-field" htmlFor="steer-range">
           <span className="muted small">Each point may move up to</span>
@@ -157,7 +157,7 @@ export function SteerOptimiser({ f }: { f: SuspensionFile }) {
           <table className="table small steer-compare">
             <thead><tr><th /><th className="num">Now</th><th className="num">Picked</th></tr></thead>
             <tbody>
-              <tr><td>Ackermann ({result.setup.window[0]}–{result.setup.window[1]}°)</td><td className="num">{pct(result.before.ackermann)}</td><td className="num">{pct(chosen.score.ackermann)}</td></tr>
+              <tr><td>Ackermann ({result.setup.lockWindow[0]}–{result.setup.lockWindow[1]}°)</td><td className="num">{pct(result.before.ackermann)}</td><td className="num">{pct(chosen.score.ackermann)}</td></tr>
               <tr><td>Worst toe change over ±{formatInUnits(result.setup.travel, 'length', uc)} {unit}</td><td className="num">{deg(result.before.bumpMax)}</td><td className="num">{deg(chosen.score.bumpMax)}</td></tr>
               <tr><td>Steering lock reached</td><td className="num">{formatFixed(result.before.maxLock, 0)}°</td><td className="num">{formatFixed(chosen.score.maxLock, 0)}°</td></tr>
             </tbody>

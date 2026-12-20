@@ -27,13 +27,13 @@ export const STEER_USES: readonly { id: SteerUse; name: string }[] = [
 ];
 
 /** Ackermann target (%) and the outside-wheel steer window (deg) it is averaged over. */
-export function steerUseTarget(use: SteerUse): { ackermann: number; window: [number, number] } {
+export function steerUseTarget(use: SteerUse): { ackermann: number; lockWindow: [number, number] } {
   if (use === 'mixed') {
     // the street band's top end meets the autocross band's bottom end: ~70 % over 5-30°
-    return { ackermann: 70, window: [5, 30] };
+    return { ackermann: 70, lockWindow: [5, 30] };
   }
   const t = DRIVING_TARGETS[use];
-  return { ackermann: Math.round((t.green[0] + t.green[1]) / 2), window: [t.steerWindow[0], t.steerWindow[1]] };
+  return { ackermann: Math.round((t.green[0] + t.green[1]) / 2), lockWindow: [t.steerWindow[0], t.steerWindow[1]] };
 }
 
 export interface SteerGeometrySetup {
@@ -41,7 +41,7 @@ export interface SteerGeometrySetup {
   /** Ackermann % to aim for (from `use` unless edited). */
   ackermann: number;
   /** Outside-wheel steer angles (deg) the Ackermann is averaged over. */
-  window: [number, number];
+  lockWindow: [number, number];
   /** Wheel travel each way for bump steer (file units). */
   travel: number;
   /** Toe-in change wanted at full bump (deg; 0 = none). */
@@ -57,7 +57,7 @@ export interface SteerGeometrySetup {
 export function defaultSteerGeometrySetup(f: SuspensionFile, use: SteerUse = 'mixed'): SteerGeometrySetup {
   const t = steerUseTarget(use);
   return {
-    use, ackermann: t.ackermann, window: t.window, travel: f.metric ? 5 : 2, bumpTarget: 0,
+    use, ackermann: t.ackermann, lockWindow: t.lockWindow, travel: f.metric ? 5 : 2, bumpTarget: 0,
     variables: ['rackX', 'rackY', 'rackZ', 'spindleX', 'spindleY', 'spindleZ'], range: f.metric ? 2.5 : 1, balance: 0.5,
   };
 }
@@ -84,7 +84,7 @@ export function steerScore(f: SuspensionFile, s: SteerGeometrySetup, prefs?: Cal
     max = Math.max(max, Math.abs(b.toe[side][i]));
   });
   const c = ackermannCurve(f, { ...(prefs ?? { toeTireSize: 4, rollCenterMethod: 'FB', fbWeight: 0.7 }) }, ackSteps);
-  const inWin = c.points.filter((p) => p.ackPct !== null && p.outer >= s.window[0] && p.outer <= s.window[1]);
+  const inWin = c.points.filter((p) => p.ackPct !== null && p.outer >= s.lockWindow[0] && p.outer <= s.lockWindow[1]);
   const ackermann = inWin.length ? inWin.reduce((a, p) => a + p.ackPct!, 0) / inWin.length : null;
   return { bumpMax: max, bumpRms: Math.sqrt(sq / Math.max(1, n)), ackermann, maxLock: c.points.length ? c.points[c.points.length - 1].outer : 0 };
 }
