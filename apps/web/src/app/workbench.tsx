@@ -446,7 +446,7 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
           return;
         case 'file.openExample': {
           const ex = arg ? findExample(examples, arg) : undefined;
-          if (ex && confirmDiscard()) openText(`${ex.name}.sa`, ex.text, null);
+          if (ex && confirmDiscard()) openText(ex.file, ex.text, null);
           return;
         }
         case 'file.save':

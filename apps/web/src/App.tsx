@@ -38,7 +38,7 @@ function Overlays() {
   );
 }
 
-const DEFAULT_EXAMPLE = 'Lefthander 2002';
+const DEFAULT_EXAMPLE = 'Austin A40';
 
 function useShortcuts() {
   const { run, dialog } = useWorkbench();
@@ -84,7 +84,7 @@ export default function App() {
         const restore = settings.autosave ? restoreAction(loadAutosave()) : null;
         if (restore) return sessionReducer(s, restore);
         const ex = findExample(examples, DEFAULT_EXAMPLE) ?? examples[0];
-        return ex ? { ...sessionReducer(s, { type: 'load', name: `${ex.name}.sa`, text: ex.text }), notice: null } : s;
+        return ex ? { ...sessionReducer(s, { type: 'load', name: ex.file, text: ex.text }), notice: null } : s;
       }}
     >
       <WorkbenchProvider initialSettings={settings}>

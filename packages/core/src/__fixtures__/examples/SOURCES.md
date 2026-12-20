@@ -22,3 +22,5 @@ cars to open and to test the `.sa` reader against. Hardpoint is not affiliated w
 | `Torque Tube.sa` | 2.4 | File > Open example |
 
 Files named `(v2.4B resave)` were opened and saved again in Suspension Analyzer v2.4B to test round-tripping.
+
+`Austin A40.susp` is not from that set: it is our own A40 (SR20, double wishbones front and rear), built by `scripts/make-a40.ts` from `scripts/a40-points.csv` (its Onshape hardpoints at ride height). It is the document the app opens with.
