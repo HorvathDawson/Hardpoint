@@ -7,7 +7,8 @@ const root = join(__dirname, '../../..');
 const ex = join(__dirname, '__fixtures__/examples/');
 
 describe('headless build (garage build scripts)', () => {
-  for (const [csv, setup, name] of [['a40-points.csv', 'a40-setup.json', 'Austin A40.susp'], ['miata-points.csv', 'miata-setup.json', 'Mazda Miata NA.susp']]) {
+  // the A40's CSV and setup live in the garage repo (scripts/sync-a40.ts); the Miata's are here
+  for (const [csv, setup, name] of [['miata-points.csv', 'miata-setup.json', 'Mazda Miata NA.susp']]) {
     it(`rebuilds ${name} byte for byte from its CSV and setup`, () => {
       const built = buildFromOnshapeCsv(
         readFileSync(join(root, 'scripts', csv), 'utf8'),

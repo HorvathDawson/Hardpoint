@@ -1,7 +1,7 @@
 {
   "format": "suspension-analyzer",
   "schema": 2,
-  "generator": "scripts/make-a40.ts",
+  "generator": "scripts/make-example.ts",
   "units": {"length": "cm", "angle": "deg", "force": "kg", "mass": "kg", "springRate": "kg/cm"},
   "vehicle": {
     "cgHeight": 45,

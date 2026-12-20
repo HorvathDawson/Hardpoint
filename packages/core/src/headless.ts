@@ -45,7 +45,7 @@ export interface VehicleSetup {
 
 /**
  * Double wishbones front and rear from an Onshape `name,mm` hardpoint CSV (the stems in
- * scripts/a40-points.csv: fu1, fl1, fuo, flo, fti, fto, fsu/fsl, fwc, rl1/rl2/rloa/rlob, rwc, wb,
+ * garage content/a40/hardpoint/hardpoints.csv and scripts/miata-points.csv: fu1, fl1, fuo, flo, fti, fto, fsu/fsl, fwc, rl1/rl2/rloa/rlob, rwc, wb,
  * ground_f/r, tire_d/w). The rear H-arm is an A-arm to the midpoint of its two outer bushings plus a
  * toe link from the inner axis to rloa. Coil-over spring rows are the shock eyes. Returns the .susp text.
  */
