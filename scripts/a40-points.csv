@@ -1,6 +1,6 @@
 # A40 hardpoints at ride height (lower arms flat), LEFT side, mm
 # Frame: origin front axle centreline, +x left, +y rearward, z up from rail underside (old Onshape z + 95)
-# Front (rebuilt Dec 20 2026 from the STEP's ball-joint spheres: LBJ 561.24,0,59.82 and UBJ 478.81,31.58,270.80 old frame, 228.7 mm apart): lower arm -24 deg from the STEP pose, upper arm then solved for the rigid knuckle (+33.1 deg), knuckle steered back 31.0 deg so the 362.5 mm tie rod meets the centred rack. fu1/fu2 = UCA bushing-tube centres, fti = rack inner ball centred. fwc = hub face (rotor hat) minus ET38. Previous version (estimated ball joints, 194 mm apart) is old/a40-points-v1-estimated-bj.csv.
+# Front (rebuilt Dec 20 2026 from the STEP's ball-joint spheres: LBJ 561.24,0,59.82 and UBJ 478.81,31.58,270.80 old frame, 228.7 mm apart): lower arm -24 deg from the STEP pose, upper arm then solved for the rigid knuckle (+33.1 deg), knuckle steered back 31.0 deg so the 362.5 mm tie rod meets the centred rack. fu1/fu2 = UCA bushing-tube centres, fti = rack inner ball centred. Rack moved 95 mm rearward (Dec 20, Dawson: stock Miata rack spot relative to the knuckle, from his subframe scan), 7.4 mm up and inner balls 11 mm closer for zero bump steer: Ackermann -14 % -> 36 %, bump steer 0.61 -> 0.01 deg at +-50 mm. Was 239.4,-160.3,31.2 (his STEP rack). fwc = hub face (rotor hat) minus ET38. Previous version (estimated ball joints, 194 mm apart) is old/a40-points-v1-estimated-bj.csv.
 # Front shock: Bilstein 24-014885 at 400 mm ride length; fsu = proposed top hat stud plane, fsl = lower eye, fpu/fpl = spring seats (perch 285 mm above the eye). Not in your STEP; my proposal.
 # Rear: checked Dec 20 against the STEP: arm and knuckle points are the bushing centres (the rear has no ball joints), rigid and mirror-consistent both sides. rwc = rotor hat outer face (703.3 old x) minus ET38, like the front (was the rotor's mid-plane, 25 mm too far out). Miata NA/NB style double wishbone, no separate toe link (toe set at the lower arm inner bushings). Lower arm has two outer bushings: rloa, rlob; rlo is their midpoint. Left rear corner in the STEP is already at ride (lower arm 2.9 deg down).
 # Rear shock: proposed Bilstein 24-014892 (NA/NB rear, 368/246, 12.5 eye, stem top) at 305 mm ride length, lower eye in the lower arm's rear opening (bolt along y), leaning 10 deg inboard at the top. Rear tie rod: none.
@@ -24,9 +24,9 @@ fl2_z,25.0
 flo_x,586.4
 flo_y,0.0
 flo_z,13.7
-fti_x,239.4
-fti_y,-160.3
-fti_z,31.2
+fti_x,233.9
+fti_y,-65.3
+fti_z,38.6
 fto_x,597.6
 fto_y,-104.9
 fto_z,32.7

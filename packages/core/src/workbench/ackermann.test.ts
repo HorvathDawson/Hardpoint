@@ -29,21 +29,23 @@ describe('Ackermann maths', () => {
 describe('Ackermann on the Austin A40', () => {
   const f = readDocument(readFileSync(join(__dirname, '../__fixtures__/examples/Austin A40.susp'), 'utf8'), 'Austin A40.susp').file;
   const c = ackermannCurve(f, DEFAULT_PREFS);
-  it('sweeps the steering and finds near-parallel steer', () => {
+  it('sweeps the steering and finds moderate Ackermann', () => {
     expect(ackermannSupport(f).ok).toBe(true);
     expect(c.points.length).toBeGreaterThan(20);
     expect(c.points.at(-1)!.outer).toBeGreaterThan(30);
     const mid = ackermannAt(c, 20)!;
-    // the A40's tie-rod geometry (from the STEP) gives about -14 % at 20 deg
-    expect(Math.abs(mid.ackPct!)).toBeLessThan(20);
+    // rack moved 95 mm back to the stock Miata spot: about 35 % at 20 deg
+    expect(mid.ackPct!).toBeGreaterThan(25);
+    expect(mid.ackPct!).toBeLessThan(45);
     expect(mid.idealInner).toBeGreaterThan(mid.outer);
   });
   it('rates it per driving type with plain advice', () => {
-    const track = ackermannVerdict(c, 'track');
-    expect(track.band).toBe('caution');
-    expect(track.headline).toBe('Worth a look for track');
+    const street = ackermannVerdict(c, 'street');
+    expect(street.band).toBe('good');
+    expect(street.headline).toBe('Good for street');
     const ax = ackermannVerdict(c, 'autocross');
-    expect(ax.band).toBe('bad');
+    expect(ax.band).toBe('caution');
     expect(ax.tune).toMatch(/^For more Ackermann/);
+    expect(ackermannVerdict(c, 'drift').tune).toMatch(/^For less Ackermann/);
   });
 });
