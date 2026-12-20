@@ -3,6 +3,10 @@
  * Onshape hardpoint CSV, the same way File › Onshape link › From Onshape does.
  *
  *   cd packages/core && npx tsx ../../scripts/make-a40.ts ../../scripts/a40-points.csv
+ *   cd packages/core && npx tsx ../../scripts/make-a40.ts ../../scripts/miata-points.csv miata
+ *
+ * The second form builds the stock Mazda MX-5 / Miata NA example from scripts/miata-points.csv (the
+ * A40's Miata corners un-narrowed to the Miata subframe, see that file's header).
  *
  * Template: the Lefthander's double A-arm front, converted to metric, used for both ends (the A40
  * has double wishbones front and rear). The rear lower arm is an H-arm (two outer bushings, rloa
@@ -17,7 +21,9 @@ const { halfTrackForHub } = await import(join(process.cwd(), 'src/geometry/wheel
 const { parseSuspensionFile, convertUnits, toNative, writeNative, defaultOnshapeLink, parseOnshapeVariables, applyOnshapeVariables, readDocument, analyze, ZERO_MOTION, DEFAULT_PREFS } = core;
 
 const csvPath = process.argv[2];
-const out = join(process.cwd(), 'src/__fixtures__/examples/Austin A40.susp');
+const MIATA = process.argv[3] === 'miata';
+const NAME = MIATA ? 'Mazda Miata NA.susp' : 'Austin A40.susp';
+const out = join(process.cwd(), 'src/__fixtures__/examples/' + NAME);
 const values: Map<string, number> = parseOnshapeVariables(readFileSync(csvPath, 'utf8'));
 const need = (k: string) => {
   const v = values.get(k);
@@ -98,20 +104,23 @@ a40.onshape = { ...link, wheelbase: need('wb'), ground: { front: need('ground_f'
 a40.vehicle = {
   ...a40.vehicle,
   wheelbase: cm(need('wb')),
-  chassis: 'Austin A40',
+  chassis: MIATA ? 'Mazda MX-5 Miata NA' : 'Austin A40',
   customer: null,
-  // placeholders until the car is weighed (kg): SR20 front, light rear
-  cornerWeights: { LF: 290, RF: 290, LR: 235, RR: 235 },
-  cgHeight: 50,
+  // A40: placeholders until the car is weighed (kg): SR20 front, light rear.
+  // Miata: 955 kg kerb (1.6, auto-data.net) split about 50/50; CG height a placeholder.
+  cornerWeights: MIATA ? { LF: 240, RF: 240, LR: 238, RR: 238 } : { LF: 290, RF: 290, LR: 235, RR: 235 },
+  cgHeight: MIATA ? 45 : 50,
   frontBrakingPct: 65,
   analyzedEnds: 2,
 };
-a40.comments = 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Front points rebuilt from the STEP ball-joint spheres (228.7 mm apart). Shock points are a proposal; the spring rows are the coil-over eye mounts: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin\' Miata alignment -1.0/-1.5 camber. Corner weights and CG are placeholders.';
+a40.comments = MIATA
+  ? 'Stock Mazda MX-5 / Miata NA, built from the A40\'s Miata arms and knuckles placed on Dawson\'s Miata front subframe scan (lower-arm pivots 87.5 mm wider than the A40, rack 95 mm further back than the A40\'s original rack) and the A40 rear pickups un-narrowed to the Miata rear track. Wheelbase 2265, 185/60R14 ET45. Arms at the A40\'s ride pose (stock ride height unknown). Coil-overs, springs and alignment copied from the A40 setup; weights and CG are placeholders.'
+  : 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Front points rebuilt from the STEP ball-joint spheres (228.7 mm apart). Shock points are a proposal; the spring rows are the coil-over eye mounts: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin\' Miata alignment -1.0/-1.5 camber. Corner weights and CG are placeholders.';
 a40.generator = 'scripts/make-a40.ts';
 
 const text = writeNative(a40);
 writeFileSync(out, text);
-const loaded = readDocument(text, 'Austin A40.susp');
+const loaded = readDocument(text, NAME);
 const res = analyze(loaded.file, ZERO_MOTION, DEFAULT_PREFS);
 console.log(`wrote ${out}: ${applied.changed.length} points; warnings: ${applied.warnings.length}`);
 for (const w of applied.warnings) console.log('  ' + w);

@@ -24,3 +24,5 @@ cars to open and to test the `.sa` reader against. Hardpoint is not affiliated w
 Files named `(v2.4B resave)` were opened and saved again in Suspension Analyzer v2.4B to test round-tripping.
 
 `Austin A40.susp` is not from that set: it is our own A40 (SR20, double wishbones front and rear), built by `scripts/make-a40.ts` from `scripts/a40-points.csv` (its Onshape hardpoints at ride height). It is the document the app opens with.
+
+`Mazda Miata NA.susp` is also our own: a stock MX-5 / Miata NA built by the same script (`make-a40.ts … miata-points.csv miata`) from `scripts/miata-points.csv`. The A40 uses Miata arms, knuckles and coil-overs, so the Miata is the A40's corners un-narrowed: the front to the pivot spacing and rack spot measured on a scanned Miata front subframe, the rear to the Miata rear track, with the 2265 mm wheelbase and 185/60R14 tyres. Track and wheelbase specs from auto-data.net (MX-5 I NA 1.6). Weights, CG and ride height are placeholders.
