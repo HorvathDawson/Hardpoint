@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { canonicalDatum, makeDatum, type DatumContext } from '../datum';
 import { parseSuspensionFile, rowNames, type End } from '../saFile';
 import {
-  CANONICAL_FRAME_TEXT, DESCRIBED_TITLES, ORIGINAL_ROW_HELP, describeFileRow, describeFileRows, describeRow, describeTitledRow,
-  familyOfTable, measurementAxisText, normalizeTitle, rowTitlesKey, splitManualPage, type RowDescription,
+  CANONICAL_FRAME_TEXT, DESCRIBED_TITLES, describeFileRow, describeFileRows, describeRow, describeTitledRow,
+  familyOfTable, measurementAxisText, normalizeTitle, rowTitlesKey, type RowDescription,
 } from './index';
 
 /** Every rowtitles table, parsed from saFile.ts (ROW_TITLES is module-private; TAX / TTX / LEAFJX
@@ -32,7 +32,6 @@ function checkDescription(d: RowDescription | null, label: string) {
     expect(x.mistakes.length, `${label}: mistakes`).toBeGreaterThan(0);
     expect(x.tip.length, `${label}: tip`).toBeGreaterThan(5);
   }
-  if (x.originalHelp) expect(x.originalHelp).not.toMatch(/\sp\s+(\d+|xx)\s*$/);
 }
 
 describe('measurement descriptions', () => {
@@ -87,15 +86,12 @@ describe('measurement descriptions', () => {
     expect(rh.kind).toBe('scalar-input');
   });
 
-  it('ball joints and pivots say exactly where to measure, with the original wording', () => {
+  it('ball joints and pivots say exactly where to measure, ', () => {
     const ubj = describeRow('front', 1, 0)!;
     expect(ubj.measureTo).toMatch(/center of the ball/);
-    expect(ubj.originalHelp).toBe('The location of the Upper Ball Joint.  Measure to what you visualize to be the center of the ball inside the joint.');
-    expect(ubj.manualPage).toBe('20');
     expect(ubj.body).toBe('upright');
     const lfpf = describeRow('front', 7, 0)!;
     expect(lfpf.measureTo).toMatch(/bushing.*pivot axis/);
-    expect(lfpf.originalHelp).toMatch(/Drag Strut/);
     expect(lfpf.body).toBe('chassis');
     expect(describeRow('front', 17, 0)!.measureTo).toMatch(/spring's centerline/);
     expect(describeRow('front', 19, 0)!.measureTo).toMatch(/mounting eye/);
@@ -110,9 +106,7 @@ describe('measurement descriptions', () => {
     // lower spring pad: A-arm vs axle housing
     expect(describeRow('front', 18, 0)!.what).toMatch(/A-arm/);
     expect(describeRow('rear', 18, 3)!.what).toMatch(/axle housing/);
-    expect(describeRow('rear', 18, 3)!.originalHelp).toMatch(/Axle Housing/);
     // leaf springs rows 16-18
-    expect(describeRow('rear', 16, 11)!.originalHelp).toMatch(/height only/);
     expect(describeRow('rear', 18, 11)!.what).toMatch(/shackle/);
     // Watts (locator 2) and Jacobs ladder (locator 4) rows 9-11
     expect(describeRow('rear', 11, 3, 2)!.what).toMatch(/Watts/);
@@ -132,13 +126,6 @@ describe('measurement descriptions', () => {
     expect(rowTitlesKey(11, 'rear', 2)).toBe('LEAFX');
   });
 
-  it('splits manual page references and keeps the help verbatim', () => {
-    expect(splitManualPage('Foo bar.  p 21')).toEqual({ text: 'Foo bar.', page: '21' });
-    expect(splitManualPage('Foo.  p xx')).toEqual({ text: 'Foo.', page: 'xx' });
-    expect(splitManualPage('No page here.')).toEqual({ text: 'No page here.' });
-    expect(Object.keys(ORIGINAL_ROW_HELP).length).toBe(100);
-    for (const v of Object.values(ORIGINAL_ROW_HELP)) expect(v.length).toBeGreaterThan(20);
-  });
 });
 
 describe('datum-aware axis text', () => {

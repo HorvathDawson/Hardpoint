@@ -6,11 +6,10 @@ import { lateralLocator, rowNames, rowTitlesFile, typeCode, type End, type Suspe
 import { describeTitledRow, familyOfTable, type RowDescription } from './descriptions';
 
 export {
-  describeTitledRow, familyOfTable, normalizeTitle, splitManualPage, DESCRIBED_TITLES, GENERAL_POINT_MISTAKES,
+  describeTitledRow, familyOfTable, normalizeTitle, DESCRIBED_TITLES, GENERAL_POINT_MISTAKES,
   type RowDescription, type RowKind, type PointBody, type MeasureFamily, type AxisNotes,
 } from './descriptions';
 export { measurementAxisText, CANONICAL_FRAME_TEXT, type MeasureAxisText } from './axisText';
-export { ORIGINAL_ROW_HELP } from './originalHelp';
 
 /** rowtitles table key for a type code / end / lateral locator ("X", "4X", "LEAFWX", ...). */
 export const rowTitlesKey = (code: number, end: End, locator = 0): string =>
