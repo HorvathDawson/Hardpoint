@@ -1,46 +1,46 @@
 # Stock Mazda MX-5 / Miata NA, built from the A40 points (Miata arms, knuckles and coil-overs on both cars), LEFT side, mm
 # Frame as the A40: origin front axle centreline, +x left, +y rearward, z up (A40 rail-underside datum kept).
-# Front: Dawson's Miata front subframe scan puts the lower-arm pivots 87.5 mm further out than the A40 brackets (upper arm lands 3 mm from the tower bolt, so this is a pure lateral shift), and the rack 95 mm further back than the A40's original rack = the A40's new rack spot. Lower arm axis kept level (the scan shows a 37 mm rise to the rear, possibly the subframe's install pitch).
+# Front: Dawson: the A40 CAD pivots are Miata, only the left-right spacing narrowed. Widened 74.5 mm a side so the front track hits the 1410 spec (the subframe scan measured 87.5, ~13 mm wide; upper arm lands on the tower bolt either way), and the rack 95 mm further back than the A40's original rack = the A40's new rack spot. Lower arm axis kept level (the scan shows a 37 mm rise to the rear, possibly the subframe's install pitch).
 # Rear: A40 rear pickups are Miata, narrowed (Dawson); widened 56.7 mm to Miata rear track and moved 109 mm forward for the 2265 mm wheelbase.
 # Wheels: 185/60R14 (577.6 mm), ET45 (A40 ET38). Spec tracks 1410 F / 1430 R, wheelbase 2265 (auto-data.net). Ride pose = the A40's (arms level); stock ride height unknown.
 name,value
-fu1_x,376.5
+fu1_x,363.5
 fu1_y,-95.7
 fu1_z,214.0
-fu2_x,376.5
+fu2_x,363.5
 fu2_y,126.1
 fu2_z,191.7
-fuo_x,624.9
+fuo_x,611.9
 fuo_y,18.6
 fuo_z,236.4
-fl1_x,329.5
+fl1_x,316.5
 fl1_y,30.0
 fl1_z,25.0
-fl2_x,329.5
+fl2_x,316.5
 fl2_y,360.0
 fl2_z,25.0
-flo_x,673.9
+flo_x,660.9
 flo_y,0.0
 flo_z,13.7
-fti_x,321.4
+fti_x,308.4
 fti_y,-65.3
 fti_z,38.6
-fto_x,685.1
+fto_x,672.1
 fto_y,-104.9
 fto_z,32.7
-fsu_x,474.9
+fsu_x,461.9
 fsu_y,36.3
 fsu_z,446.1
-fsl_x,568.6
+fsl_x,555.6
 fsl_y,3.7
 fsl_z,32.8
-fpu_x,478.5
+fpu_x,465.5
 fpu_y,35.1
 fpu_z,430.5
-fpl_x,505.8
+fpl_x,492.8
 fpl_y,25.6
 fpl_z,310.0
-fwc_x,712.7
+fwc_x,699.7
 fwc_y,-2.0
 fwc_z,99.3
 ru1_x,391.2

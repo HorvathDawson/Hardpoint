@@ -114,7 +114,7 @@ a40.vehicle = {
   analyzedEnds: 2,
 };
 a40.comments = MIATA
-  ? 'Stock Mazda MX-5 / Miata NA, built from the A40\'s Miata arms and knuckles placed on Dawson\'s Miata front subframe scan (lower-arm pivots 87.5 mm wider than the A40, rack 95 mm further back than the A40\'s original rack) and the A40 rear pickups un-narrowed to the Miata rear track. Wheelbase 2265, 185/60R14 ET45. Arms at the A40\'s ride pose (stock ride height unknown). Coil-overs, springs and alignment copied from the A40 setup; weights and CG are placeholders.'
+  ? 'Stock Mazda MX-5 / Miata NA, built from the A40\'s Miata arms and knuckles placed on Dawson\'s Miata front subframe scan (pivots only widened, 74.5 mm a side to the 1410 front track; rack 95 mm further back than the A40\'s original rack, from Dawson\'s Miata subframe scan) and the A40 rear pickups un-narrowed to the Miata rear track. Wheelbase 2265, 185/60R14 ET45. Arms at the A40\'s ride pose (stock ride height unknown). Coil-overs, springs and alignment copied from the A40 setup; weights and CG are placeholders.'
   : 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Front points rebuilt from the STEP ball-joint spheres (228.7 mm apart). Shock points are a proposal; the spring rows are the coil-over eye mounts: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin\' Miata alignment -1.0/-1.5 camber. Corner weights and CG are placeholders.';
 a40.generator = 'scripts/make-a40.ts';
 
