@@ -81,8 +81,15 @@ export default function App() {
     <StoreProvider
       init={(s0) => {
         const s = applySettings(s0, settings, true);
-        const restore = settings.autosave ? restoreAction(loadAutosave()) : null;
+        const saved = settings.autosave ? loadAutosave() : null;
+        // an unedited bundled example is reloaded from the bundle, so a newer copy of the example
+        // replaces one autosaved by an older build; edited documents are restored as saved
+        const snap = saved as { name?: unknown; savedDoc?: unknown } | null;
+        const stale = !!snap && snap.savedDoc === null && examples.some((e) => e.file === snap.name);
+        const restore = saved && !stale ? restoreAction(saved) : null;
         if (restore) return sessionReducer(s, restore);
+        const bundled = stale ? examples.find((e) => e.file === snap!.name) : undefined;
+        if (bundled) return { ...sessionReducer(s, { type: 'load', name: bundled.file, text: bundled.text }), notice: null };
         const ex = findExample(examples, DEFAULT_EXAMPLE) ?? examples[0];
         return ex ? { ...sessionReducer(s, { type: 'load', name: ex.file, text: ex.text }), notice: null } : s;
       }}
