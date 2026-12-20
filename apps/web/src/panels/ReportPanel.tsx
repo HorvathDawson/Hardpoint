@@ -4,6 +4,7 @@ import { reportFromAnalysis, reportRowRef, reportView } from '@sa/core';
 import { useStore } from '../app/store';
 import { Unv, UnvLegend } from '../components/Unverified';
 import { Info } from '../components/Info';
+import { BandLegend, RangeTable, bandClass, bandTitle } from '../components/RangeBand';
 
 export function ReportPanel() {
   const { state, derived } = useStore();
@@ -60,6 +61,11 @@ export function ReportPanel() {
                       {g.label}
                     </th>
                   ))}
+                  {t.rows.some((r) => r.target) && (
+                    <th rowSpan={2} title="Green (good) range for casual track use">
+                      Green range
+                    </th>
+                  )}
                 </tr>
                 <tr>
                   {t.groups.flatMap((g) =>
@@ -86,11 +92,12 @@ export function ReportPanel() {
                       </td>
                     ) : (
                       r.cells.map((c, k) => (
-                        <td key={k} className="num">
+                        <td key={k} className={`num ${bandClass(r.cellBands[k])}`} title={bandTitle(r.range, r.cellBands[k])}>
                           {c}
                         </td>
                       ))
                     )}
+                    {t.rows.some((x) => x.target) && <td className="target">{r.target}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -107,6 +114,16 @@ export function ReportPanel() {
             ))}
           </section>
         )}
+        {view.ranges.length > 0 && (
+          <section className="report-section">
+            <h3>Safe ranges used</h3>
+            <div className="report-note">
+              General starting points for a road car used on track days (street or 200TW tyres, no aero), not limits for any one car.
+            </div>
+            <RangeTable ranges={view.ranges} />
+          </section>
+        )}
+        <BandLegend />
         <UnvLegend />
       </div>
     </div>

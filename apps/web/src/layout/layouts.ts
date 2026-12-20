@@ -26,6 +26,7 @@ export const PANELS: Record<string, PanelDef> = {
   graphs: { component: 'graphs', title: 'Graphs', home: 'right' },
   geometry: { component: 'geometry', title: 'Geometry', home: 'right' },
   bumpSteer: { component: 'bumpSteer', title: 'Bump steer', home: 'right' },
+  ackermann: { component: 'ackermann', title: 'Ackermann', home: 'right' },
   rollCenter: { component: 'rollCenter', title: 'RC migration', home: 'right' },
   vehicle: { component: 'vehicle', title: 'Vehicle', home: 'right' },
   optimizer: { component: 'optimizer', title: 'Optimizer', home: 'right' },
@@ -99,8 +100,8 @@ export function applyLayout(api: DockviewApi, preset: LayoutPresetId): void {
       api.addPanel(opts('view-iso', right('view-top')));
       api.addPanel(opts('motion', { direction: 'below' }));
       leftColumn(api);
-      if (preset === 'tune') rightColumn(api, 'geometry', ['bumpSteer', 'rollCenter', 'results', 'graphs', 'vehicle', 'optimizer', 'report']);
-      else rightColumn(api, 'results', ['graphs', 'geometry', 'bumpSteer', 'rollCenter', 'vehicle', 'optimizer', 'report']);
+      if (preset === 'tune') rightColumn(api, 'geometry', ['bumpSteer', 'rollCenter', 'ackermann', 'results', 'graphs', 'vehicle', 'optimizer', 'report']);
+      else rightColumn(api, 'results', ['graphs', 'geometry', 'bumpSteer', 'rollCenter', 'ackermann', 'vehicle', 'optimizer', 'report']);
       break;
     }
     case 'analyze': {
@@ -111,7 +112,7 @@ export function applyLayout(api: DockviewApi, preset: LayoutPresetId): void {
       api.addPanel(opts('graphs', { direction: 'below' }));
       api.addPanel(opts('motion', within('graphs'), true));
       leftColumn(api);
-      rightColumn(api, 'results', ['geometry', 'bumpSteer', 'rollCenter', 'vehicle', 'optimizer', 'report']);
+      rightColumn(api, 'results', ['geometry', 'bumpSteer', 'rollCenter', 'ackermann', 'vehicle', 'optimizer', 'report']);
       break;
     }
     case 'quad': {
@@ -121,7 +122,7 @@ export function applyLayout(api: DockviewApi, preset: LayoutPresetId): void {
       api.addPanel(opts('view-iso', below('view-side')));
       api.addPanel(opts('motion', { direction: 'below' }));
       leftColumn(api);
-      rightColumn(api, 'results', ['graphs', 'geometry', 'bumpSteer', 'rollCenter', 'vehicle', 'optimizer', 'report']);
+      rightColumn(api, 'results', ['graphs', 'geometry', 'bumpSteer', 'rollCenter', 'ackermann', 'vehicle', 'optimizer', 'report']);
       break;
     }
   }

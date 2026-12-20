@@ -85,6 +85,7 @@ const PANEL_OF: Partial<Record<CommandId, string>> = {
   'analysis.results': 'results',
   'analysis.graphs': 'graphs',
   'analysis.bumpSteer': 'bumpSteer',
+  'analysis.ackermann': 'ackermann',
   'analysis.rollCenter': 'rollCenter',
   'analysis.optimizer': 'optimizer',
   'analysis.vehicle': 'vehicle',

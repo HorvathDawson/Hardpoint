@@ -20,7 +20,7 @@ export const COMMAND_IDS = [
   'geometry.widenTrack', 'geometry.lowerBody', 'geometry.rideHeightKinematic', 'geometry.setWheelbase',
   'geometry.shiftForeAft', 'geometry.rake', 'geometry.scaleGeometry', 'geometry.datum', 'datum.fromSelection',
   // Analysis
-  'analysis.results', 'analysis.graphs', 'analysis.bumpSteer', 'analysis.rollCenter', 'analysis.optimizer', 'analysis.vehicle',
+  'analysis.results', 'analysis.graphs', 'analysis.bumpSteer', 'analysis.rollCenter', 'analysis.ackermann', 'analysis.optimizer', 'analysis.vehicle',
   'analysis.report', 'analysis.motion', 'motion.reset',
   // Tools
   'tools.adjust', 'tools.calculators',

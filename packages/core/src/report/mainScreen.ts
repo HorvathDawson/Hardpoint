@@ -14,6 +14,8 @@ import { SuspensionType } from '../frontType';
 import type { RearResult } from '../rear/types';
 import type { Side } from '../saFile';
 import type { EngineVehicle as VehicleResult } from '../engineBridge/vehicleModel';
+import { FRONT_BANDS, REAR_BANDS, directMark, sidesMark, valueMark, type BandContext } from '../ranges/bands';
+import { bandFor, type RangeMark } from '../ranges/safeRanges';
 
 export interface ReportCell {
   static: string;
@@ -31,6 +33,8 @@ export interface ReportRow {
   /** Single-value row (vehicle rows): the two grid cells as shown. */
   values?: { left: string; right: string; currentLeft?: string; currentRight?: string; change?: string };
   unverified?: boolean;
+  /** Safe-range band of the row's current (or static) value. */
+  band?: RangeMark;
 }
 
 export interface ReportSection {
@@ -92,6 +96,22 @@ const staticOnly = (s: string): ReportCell => ({ static: s, current: '', change:
 const join = (...xs: string[]) => xs.filter((x) => x !== '' && x !== NO_VALUE).join(' / ');
 
 type FrontRowDef = [row: number, (o: FrontResult[Side]['outputs']) => ReportCell];
+type FrontOutputs = FrontResult[Side]['outputs'];
+
+/** Banded value of a front row: output key (Cell outputs) or a custom pick. */
+const FRONT_ROW_BANDS: Partial<Record<number, [key: string, pick: (o: FrontOutputs) => number | null | undefined]>> = {
+  34: ['motionRatioSpring', (o) => o.motionRatio.spring],
+  39: ['camber', (o) => cur(o.camber)],
+  40: ['caster', (o) => cur(o.caster)],
+  41: ['casterTrail', (o) => cur(o.casterTrail)],
+  42: ['toeInDeg', (o) => cur(o.toeInDeg)],
+  43: ['toeInDeg', (o) => cur(o.toeInDeg)],
+  46: ['kingPinAngle', (o) => cur(o.kingPinAngle)],
+  47: ['scrubRadius', (o) => cur(o.scrubRadius)],
+  55: ['antiDive', (o) => cur(o.antiDive)],
+  61: ['fvSwingArm', (o) => cur(o.fvSwingArm)],
+};
+const cur = (c: Cell) => c.current ?? c.static;
 
 const FRONT_ROWS: FrontRowDef[] = [
   [30, (o) => cellOf(o.springLength, DISPLAY_DECIMALS.springLength)],
@@ -121,7 +141,8 @@ const FRONT_ROWS: FrontRowDef[] = [
   [62, (o) => cellOf(o.svSwingArm, 1)],
 ];
 
-function frontSection(fr: FrontResult, v: VehicleResult | null): ReportSection {
+function frontSection(fr: FrontResult, v: VehicleResult | null, metric: boolean): ReportSection {
+  const bc: BandContext = { metric, gainsDive: fr.gainsDive };
   // "Show Shock/Sensor Length": rows 31 / 32 show the shock (strut) and sensor lengths, retitled;
   // a length that does not apply (no separate shock / no sensor) shows .00
   const shockRows = !!(fr.R.outputs.shockLength || fr.R.outputs.sensorLength || fr.L.outputs.shockLength || fr.L.outputs.sensorLength);
@@ -134,7 +155,9 @@ function frontSection(fr: FrontResult, v: VehicleResult | null): ReportSection {
     : {};
   const rows: ReportRow[] = FRONT_ROWS.map(([row, get]) => {
     const [title, pick] = swapped[row] ?? [MAIN_ROW_TITLES[row], get];
-    return { row, title, L: pick(fr.L.outputs), R: pick(fr.R.outputs) };
+    const b = swapped[row] ? undefined : FRONT_ROW_BANDS[row];
+    const band = b ? sidesMark(FRONT_BANDS[b[0]], b[1](fr.L.outputs), b[1](fr.R.outputs), bc) : undefined;
+    return { row, title, L: pick(fr.L.outputs), R: pick(fr.R.outputs), ...(band ? { band } : {}) };
   });
   // Rows 52/53 are one value for the axle (shown in the first column group).
   const rc = (h: number) => fmt(h, DISPLAY_DECIMALS.rollCenter);
@@ -143,23 +166,30 @@ function frontSection(fr: FrontResult, v: VehicleResult | null): ReportSection {
   rows.push({
     row: 52, title: MAIN_ROW_TITLES[52],
     values: { left: rc(st.height), right: '', currentLeft: rc(cu.height), change: rc(cu.height - st.height) },
+    band: valueMark(FRONT_BANDS.rollCenterHeight, cu.height, bc),
   });
   rows.push({
     row: 53, title: MAIN_ROW_TITLES[53],
     values: { left: `${rc(Math.abs(st.lateral))} ${st.label}`, right: '', currentLeft: `${rc(Math.abs(cu.lateral))} ${cu.label}` },
+    band: valueMark(FRONT_BANDS.rollCenterLateral, cu.lateral, bc),
   });
   if (v?.static) rows.push(row54(v, 'front'));
   rows.sort((a, b) => (a.row ?? 0) - (b.row ?? 0));
   return { id: 'front', title: 'Front Suspension', rows };
 }
 
-function rearSection(rr: RearResult, v: VehicleResult | null): ReportSection {
-  const rows: ReportRow[] = Object.entries(rr.values).filter(([, dv]) => !dv.sweepOnly).map(([key, dv]) => ({
-    row: null,
-    title: key,
-    values: { left: dv.text, right: '' },
-    unverified: dv.unverified,
-  }));
+function rearSection(rr: RearResult, v: VehicleResult | null, metric: boolean): ReportSection {
+  const bc: BandContext = { metric, gainsDive: 1 };
+  const rows: ReportRow[] = Object.entries(rr.values).filter(([, dv]) => !dv.sweepOnly).map(([key, dv]) => {
+    const rule = REAR_BANDS[key.replace(/_(R|L)$/, '')];
+    return {
+      row: null,
+      title: key,
+      values: { left: dv.text, right: '' },
+      unverified: dv.unverified,
+      ...(rule ? { band: valueMark(rule, dv.value, bc) } : {}),
+    };
+  });
   if (v?.static && Number.isFinite(v.static.rear.rollStiffness)) rows.push(row54(v, 'rear'));
   return { id: 'rear', title: `Rear Suspension (${rr.kind})`, rows };
 }
@@ -190,10 +220,20 @@ function vehicleSection(v: VehicleResult): ReportSection | null {
     69: (x) => [vfmt(x.front.natFreq.L, 2), vfmt(x.front.natFreq.R, 2)],
     70: (x) => [vfmt(x.rear.natFreq.L, 2), vfmt(x.rear.natFreq.R, 2)],
   };
+  const x = c ?? s;
+  // rows 69 / 70 show the L and R corners in the two column groups
+  const freq = (n: { L: number; R: number }): RangeMark => ({ range: 'rideFreq', L: bandFor('rideFreq', n.L), R: bandFor('rideFreq', n.R) });
+  const bands: Partial<Record<number, RangeMark>> = {
+    65: directMark('flld', v.lltd && Number.isFinite(v.frontWeightPct) ? v.lltd.front - (v.frontWeightPct + 5) : NaN),
+    68: directMark('rollGradient', v.gradients?.rollGradient),
+    69: freq(x.front.natFreq),
+    70: freq(x.rear.natFreq),
+  };
   const rows: ReportRow[] = ([64, 65, 66, 67, 68, 69, 70] as const).map((row) => {
     const [l, r] = cells[row](s, false);
     const [cl, cr] = c ? cells[row](c, true) : ['', ''];
-    return { row, title: MAIN_ROW_TITLES[row], values: { left: l, right: r, currentLeft: cl, currentRight: cr }, unverified: true };
+    const band = bands[row];
+    return { row, title: MAIN_ROW_TITLES[row], values: { left: l, right: r, currentLeft: cl, currentRight: cr }, unverified: true, ...(band ? { band } : {}) };
   });
   if (v.balance) {
     rows.push({ row: null, title: 'FLLD comment', values: { left: v.balance.comment, right: '' }, unverified: true });
@@ -225,6 +265,8 @@ export interface MainScreenInputs {
   vehicle?: VehicleResult | null;
   /** The "Report Comment" asked for before printing. */
   comment?: string;
+  /** File is metric (cm): needed to band length outputs. Default false (inches). */
+  metric?: boolean;
 }
 
 /** Build the "Print Main Screen" report from already-computed results. */
@@ -232,9 +274,10 @@ export function mainScreenReport(src: MainScreenInputs): MainScreenReport {
   const v = src.vehicle ?? null;
   const sections: ReportSection[] = [];
   const warnings: string[] = [];
-  if (src.front) sections.push(frontSection(src.front, v));
+  const metric = !!src.metric;
+  if (src.front) sections.push(frontSection(src.front, v, metric));
   if (src.rear) {
-    sections.push(rearSection(src.rear, v));
+    sections.push(rearSection(src.rear, v, metric));
     warnings.push(...src.rear.warnings);
   }
   if (v) {

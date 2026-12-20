@@ -18,6 +18,7 @@ import { OptimizerPanel } from '../panels/OptimizerPanel';
 import { ReportPanel } from '../panels/ReportPanel';
 import { GeometryPanel } from '../panels/GeometryPanel';
 import { BumpSteerPanel } from '../panels/BumpSteerPanel';
+import { AckermannPanel } from '../panels/AckermannPanel';
 import { RollCenterPanel } from '../panels/RollCenterPanel';
 
 /** Whether a dock panel's tab is the visible one (hidden tabs stay mounted). */
@@ -69,6 +70,7 @@ export const PANEL_COMPONENTS: Record<string, React.FunctionComponent<IDockviewP
   report: () => <ReportPanel />,
   geometry: GeometryTab,
   bumpSteer: BumpSteerTab,
+  ackermann: AckermannPanel,
   rollCenter: RollCenterTab,
 };
 

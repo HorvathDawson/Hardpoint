@@ -8,11 +8,12 @@ import type { Analysis } from '../session/analysis';
 import { formatFixed } from '../datum/units';
 import { isZeroMotion, type Motion } from '../session/motion';
 import { vehicleFromAnalysis } from './vehicle';
+import { SAFE_RANGES, spanText, type Band, type SafeRange, type SafeRangeId } from '../ranges/safeRanges';
 
 /** Build the report for the current file / motion. */
 export function reportFromAnalysis(f: SuspensionFile, a: Analysis, motion: Motion, comment = ''): MainScreenReport {
   const vehicle = a.front || a.rear ? vehicleFromAnalysis(f, a, motion) : null;
-  return mainScreenReport({ front: a.front, rear: a.rear, vehicle, comment });
+  return mainScreenReport({ front: a.front, rear: a.rear, vehicle, comment, metric: f.metric });
 }
 
 type CellKey = 'Ls' | 'Lc' | 'Ld' | 'Rs' | 'Rc' | 'Rd';
@@ -25,6 +26,12 @@ export interface ReportTableRow {
   /** Long text (comment / suggestion): render as a paragraph across the value columns. */
   note: boolean;
   unverified: boolean;
+  /** Safe-range band per cell (same order as `cells`); null = not banded. */
+  cellBands: (Band | null)[];
+  /** Safe range of the row, if banded. */
+  range: SafeRangeId | null;
+  /** Green range text, e.g. "4 to 8°" (empty when not banded). */
+  target: string;
 }
 
 export interface ReportTable {
@@ -45,6 +52,8 @@ export interface ReportView {
   current: boolean;
   /** One-line description of the motion the "current" columns use. */
   motionText: string;
+  /** Safe ranges used by the rows, in first-use order (reference table with sources). */
+  ranges: SafeRange[];
 }
 
 export function motionSummary(m: Motion): string {
@@ -68,9 +77,18 @@ function cellsOf(r: ReportRow): Record<CellKey, string> {
 
 const SUB: Record<'s' | 'c' | 'd', string> = { s: 'Static', c: 'Current', d: 'Change' };
 
+/** Band of one cell: the band is of the current value, so only the column showing it is coloured. */
+function cellBand(r: ReportRow, k: CellKey, current: boolean): Band | null {
+  const b = r.band;
+  if (!b || k[1] !== (current ? 'c' : 's')) return null;
+  if (k[0] === 'L') return b.L ?? b.value ?? null;
+  return b.R ?? null;
+}
+
 /** Lay out the report. With `current` false only the static columns are shown. */
 export function reportView(r: MainScreenReport, motion: Motion): ReportView {
   const current = !isZeroMotion(motion);
+  const usedRanges: SafeRange[] = [];
   const tables = r.sections.map((s): ReportTable => {
     const raw = s.rows.map((row) => ({ row, cells: cellsOf(row) }));
     const isNote = (x: (typeof raw)[number]) => x.cells.Ls.trim().length > 40 && !x.cells.Rs.trim();
@@ -88,15 +106,22 @@ export function reportView(r: MainScreenReport, motion: Motion): ReportView {
       id: s.id,
       title: s.title,
       groups,
-      rows: raw.map((x) => ({
-        row: x.row.row === null ? '' : String(x.row.row),
-        title: x.row.title,
-        cells: isNote(x) ? [x.cells.Ls.trim()] : cols.map((k) => x.cells[k].trim()),
-        note: isNote(x),
-        unverified: !!x.row.unverified,
-      })),
+      rows: raw.map((x) => {
+        const range = x.row.band?.range ?? null;
+        if (range && !usedRanges.includes(SAFE_RANGES[range])) usedRanges.push(SAFE_RANGES[range]);
+        return {
+          row: x.row.row === null ? '' : String(x.row.row),
+          title: x.row.title,
+          cells: isNote(x) ? [x.cells.Ls.trim()] : cols.map((k) => x.cells[k].trim()),
+          note: isNote(x),
+          unverified: !!x.row.unverified,
+          cellBands: isNote(x) ? [null] : cols.map((k) => (x.cells[k].trim() ? cellBand(x.row, k, current) : null)),
+          range,
+          target: range ? spanText(SAFE_RANGES[range], SAFE_RANGES[range].green) : '',
+        };
+      }),
       unverified: s.id !== 'front' || s.rows.some((x) => x.unverified),
     };
   });
-  return { title: r.title, comment: r.comment, tables, warnings: [...new Set(r.warnings)], current, motionText: motionSummary(motion) };
+  return { title: r.title, comment: r.comment, tables, warnings: [...new Set(r.warnings)], current, motionText: motionSummary(motion), ranges: usedRanges };
 }
