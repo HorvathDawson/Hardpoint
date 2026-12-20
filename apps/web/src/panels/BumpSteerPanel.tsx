@@ -79,7 +79,9 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
       const job = bumpSteerJob(f, setup, state.prefs);
       setCompiled(job.compiled);
       setBase(f);
-      w.start({ type: 'smart', compiled: job.compiled, options: job.options, prefer: 'auto' });
+      // a bump-steer job is a few thousand tiny solves: the CPU finishes in well under a second, and
+      // skipping WebGPU avoids its start-up cost and the GPU drivers that stall on it
+      w.start({ type: 'smart', compiled: job.compiled, options: job.options, prefer: 'cpu' });
     } catch (e) {
       dispatch({ type: 'notice', kind: 'error', text: e instanceof Error ? e.message : String(e) });
     }

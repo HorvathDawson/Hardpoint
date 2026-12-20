@@ -47,12 +47,22 @@ export function useOptimizerWorker() {
     clearTimers();
     running.current = false;
   }, [clearTimers]);
+  /** The running request, so a stalled GPU run can be retried on the CPU. */
+  const lastReq = useRef<Exclude<OptimizerRequest, { type: 'cancel' }> | null>(null);
+  const restartOnCpu = useRef<((req: Exclude<OptimizerRequest, { type: 'cancel' }>) => void) | null>(null);
   const armWatchdog = useCallback(() => {
     clearTimeout(timers.current.watchdog);
-    timers.current.watchdog = setTimeout(
-      () => kill({ progress: null, error: 'The optimizer stopped responding and was stopped. Try again, or choose CPU if it keeps happening.' }),
-      SILENCE_LIMIT_MS,
-    );
+    timers.current.watchdog = setTimeout(() => {
+      const req = lastReq.current;
+      // a GPU run that goes silent (driver stall) is retried once on the CPU instead of failing
+      if (req && req.type === 'smart' && req.prefer !== 'cpu' && restartOnCpu.current) {
+        kill({});
+        restartOnCpu.current({ ...req, prefer: 'cpu' });
+        setSt((s) => ({ ...s, progress: { fraction: 0, text: 'WebGPU stopped responding; running on the CPU…' } }));
+        return;
+      }
+      kill({ progress: null, error: 'The optimizer stopped responding and was stopped. Try again.' });
+    }, SILENCE_LIMIT_MS);
   }, [kill]);
 
   const worker = useCallback(() => {
@@ -92,6 +102,7 @@ export function useOptimizerWorker() {
   const start = useCallback(
     (req: Exclude<OptimizerRequest, { type: 'cancel' }>) => {
       clearTimers();
+      lastReq.current = req;
       setSt((s) => ({ ...s, running: true, backend: null, progress: { fraction: 0, text: 'Starting…' }, error: null, ...(req.type === 'smart' ? { smart: null } : { classic: null }) }));
       try {
         worker().postMessage(req);
@@ -104,6 +115,7 @@ export function useOptimizerWorker() {
     },
     [armWatchdog, clearTimers, kill, worker],
   );
+  restartOnCpu.current = start;
   const cancel = useCallback(() => {
     if (!running.current || !ref.current) return;
     ref.current.postMessage({ type: 'cancel' } satisfies OptimizerRequest);
