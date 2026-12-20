@@ -1,13 +1,15 @@
 # Hardpoint ↔ Onshape
 
-One loop, with the hardpoints owned by Hardpoint and everything else owned by Onshape:
+One loop. Hardpoint holds the suspension points; Onshape holds everything else and can move a
+point too, as an override that goes back to Hardpoint:
 
 ```
-Hardpoint (.susp)  --File › Onshape link › Download CSV-->  Onshape Variable Studio (imported CSV)
+Hardpoint (.susp)  --File › Onshape link › Download CSV-->  CSV tab in the Onshape document
         ^                                                          |
         |                                                          v
    paste values  <--Hardpoint export (console)--  Part Studio "00 MASTER": Hardpoint layout feature
-                                                   (planes, HP- mate connectors, layout lines)
+                                                   (reads the CSV tab + your overrides; builds planes,
+                                                    HP- mate connectors, layout lines)
 ```
 
 ## Frame
@@ -36,14 +38,22 @@ so `fu1` is the front upper arm's front pivot and `rlo` the rear lower ball join
 
 1. In Hardpoint: File › Onshape link…, set the ground z values (and the wheelbase if the CAD's differs),
    Save link, then Download CSV.
-2. In Onshape: import the CSV into the document. In the Variable Studio, add the variables
-   "From import" by label (one per row; the second column is mm).
-3. New Feature Studio: paste `HardpointLayout.fs`, then add the "Hardpoint layout" feature at the top
-   of the 00 MASTER Part Studio.
+2. In Onshape: drag the CSV into the document (or + › Import). It becomes its own tab.
+3. Create a Feature Studio tab, paste `HardpointLayout.fs`, and commit it. The two features appear in the
+   toolbar's custom features.
+4. In the 00 MASTER Part Studio, add "Hardpoint layout" as the first feature and pick the CSV tab under
+   "Hardpoint CSV".
 
-To update: download a new CSV and update the imported tab; the Variable Studio and layout follow.
-To bring CAD changes back: add "Hardpoint export" to the Part Studio, open the FeatureScript console,
-copy the lines and paste them into File › Onshape link › From Onshape.
+## Day to day
 
-The FeatureScript has not been run in Onshape yet; the Variable Studio "From import" step is from
-Onshape's help and needs checking on a real document.
+- **Moving a point in Hardpoint:** Download CSV again, then right-click the CSV tab in Onshape and choose
+  Update to load the new file. Everything built on the HP- connectors follows.
+- **Moving a point in Onshape:** edit "Hardpoint layout" and add the point under "Overrides" (left
+  side, absolute; the right side mirrors). To send it back, add "Hardpoint export", open the
+  FeatureScript console, copy the lines and paste them into File › Onshape link › From Onshape. Once
+  Hardpoint's next CSV has the point, delete the override.
+- Without a CSV the feature reads `#fu1_x`-style variables instead (a Variable Studio, or the Part
+  Studio's variable table), for a car with no Hardpoint file yet.
+
+The FeatureScript has not been run in Onshape yet. Picking a CSV in a feature (`TableData`
+parameter) and importing CSV tabs come from Onshape's FeatureScript docs and forum examples.

@@ -4,24 +4,61 @@ import(path : "onshape/std/geometry.fs", version : "2384.0");
 // Hardpoint master layout for Onshape.
 //
 // Frame (the one Hardpoint's Onshape link uses): origin on the front axle line at the car
-// centreline, +x to the car's LEFT, +y rearward, +z up. Each hardpoint is three variables
+// centreline, +x to the car's LEFT, +y rearward, +z up. Each hardpoint is three values
 // <stem>_x, <stem>_y, <stem>_z for the left side (right side = mirror, or <stem>_R_x ... when
 // "Mirror right side" is off). wb, ground_f and ground_r place the axle and ground planes.
 //
-// Fill the variables from Hardpoint's CSV (File > Onshape link > Download CSV) imported into a
-// Variable Studio, or from #variables in the Part Studio. Values without units are read as mm.
+// Where the values come from, first match wins:
+//   1. "Overrides" in the feature: points you move in Onshape (absolute, left side).
+//   2. "Hardpoint CSV": the CSV from Hardpoint (File > Onshape link > Download CSV), dragged into
+//      the document as a tab and picked in the feature. Right-click the tab > Update to load a new one.
+//   3. #variables of the same names (Variable Studio or the Part Studio's variable table).
+// Values without units are mm (a CSV header "name,in" means inches).
 //
 // "Hardpoint layout" builds planes, a point + mate connector per hardpoint (HP-FU1-L ...) and
 // layout lines (arms, tie rod, shock, spring). "Hardpoint export" reads every HP- mate connector
 // in the Part Studio and prints name,value lines (mm) to the FeatureScript console, ready to paste
-// into Hardpoint (File > Onshape link > From Onshape).
+// into Hardpoint (File > Onshape link > From Onshape). Overrides show up there, so a point moved
+// in Onshape goes back to Hardpoint; once Hardpoint's next CSV has it, delete the override.
 
 // Pairs drawn as layout lines, without the end letter (f / r).
 const LINE_PAIRS = [["u1", "uo"], ["u2", "uo"], ["l1", "lo"], ["l2", "lo"], ["ti", "to"], ["su", "sl"], ["pu", "pl"], ["st", "sb"]];
 
-/** A variable as a length, or undefined when it does not exist. Plain numbers are mm. */
-function lengthVar(context is Context, name is string)
+/** Values from the picked CSV, as lengths by name ({} when no file is picked). */
+function csvValues(table) returns map
 {
+    var out = {};
+    if (table == undefined || !(table is map) || table.csvData == undefined)
+        return out;
+    var unit = millimeter;
+    for (var row in table.csvData)
+    {
+        if (!(row is array) || size(row) < 2 || !(row[0] is string))
+            continue;
+        var v = row[1];
+        if (row[0] == "name")
+        {
+            if (v == "in")
+                unit = inch;
+            else if (v == "cm")
+                unit = centimeter;
+            else if (v == "m")
+                unit = meter;
+            continue;
+        }
+        if (v is string)
+            v = try silent(stringToNumber(v));
+        if (v is number)
+            out[row[0]] = v * unit;
+    }
+    return out;
+}
+
+/** A value from the CSV, else a variable, as a length; undefined when neither exists. Plain numbers are mm. */
+function lengthVar(context is Context, csv is map, name is string)
+{
+    if (csv[name] != undefined)
+        return csv[name];
     const v = try silent(getVariable(context, name));
     if (v == undefined)
         return undefined;
@@ -33,12 +70,12 @@ function lengthVar(context is Context, name is string)
 }
 
 /** Left (or right) point of a stem, or undefined when any coordinate is missing. */
-function stemPoint(context is Context, stem is string, right is boolean, mirror is boolean)
+function stemPoint(context is Context, csv is map, stem is string, right is boolean, mirror is boolean)
 {
     const base = (right && !mirror) ? stem ~ "_R" : stem;
-    const x = lengthVar(context, base ~ "_x");
-    const y = lengthVar(context, base ~ "_y");
-    const z = lengthVar(context, base ~ "_z");
+    const x = lengthVar(context, csv, base ~ "_x");
+    const y = lengthVar(context, csv, base ~ "_y");
+    const z = lengthVar(context, csv, base ~ "_z");
     if (x == undefined || y == undefined || z == undefined)
         return undefined;
     return vector((right && mirror) ? -x : x, y, z);
@@ -91,6 +128,23 @@ export const hardpointLayout = defineFeature(function(context is Context, id is 
         annotation { "Name" : "Points (variable stems)", "Default" : "fu1, fu2, fuo, fl1, fl2, flo, fti, fto, fsu, fsl, fpu, fpl, fst, fsb, ru1, ru2, ruo, rl1, rl2, rlo, rti, rto, rsu, rsl, rpu, rpl" }
         definition.stems is string;
 
+        annotation { "Name" : "Hardpoint CSV (optional)" }
+        definition.csv is TableData;
+
+        annotation { "Name" : "Overrides (points moved in Onshape)", "Item name" : "point", "Item label template" : "#stem" }
+        definition.overrides is array;
+        for (var o in definition.overrides)
+        {
+            annotation { "Name" : "Point (e.g. fu1)", "Default" : "fu1" }
+            o.stem is string;
+            annotation { "Name" : "x (left side)" }
+            isLength(o.x, LENGTH_BOUNDS);
+            annotation { "Name" : "y" }
+            isLength(o.y, LENGTH_BOUNDS);
+            annotation { "Name" : "z" }
+            isLength(o.z, LENGTH_BOUNDS);
+        }
+
         annotation { "Name" : "Mirror right side", "Default" : true }
         definition.mirror is boolean;
 
@@ -101,9 +155,15 @@ export const hardpointLayout = defineFeature(function(context is Context, id is 
         definition.lines is boolean;
     }
     {
-        const wb = lengthVar(context, "wb");
-        const gf = lengthVar(context, "ground_f");
-        const gr = lengthVar(context, "ground_r");
+        const csv = csvValues(definition.csv);
+        const wb = lengthVar(context, csv, "wb");
+        const gf = lengthVar(context, csv, "ground_f");
+        const gr = lengthVar(context, csv, "ground_r");
+        // overrides by stem (left side; the right side is mirrored, or "<stem>_R" when not mirroring)
+        var moved = {};
+        for (var o in definition.overrides)
+            if (o.stem != "")
+                moved[o.stem] = vector(o.x, o.y, o.z);
         const groundF = gf == undefined ? 0 * millimeter : gf;
         const groundR = gr == undefined ? groundF : gr;
 
@@ -134,7 +194,10 @@ export const hardpointLayout = defineFeature(function(context is Context, id is 
         {
             for (var right in [false, true])
             {
-                const p = stemPoint(context, stem, right, definition.mirror);
+                const own = right && !definition.mirror ? moved[stem ~ "_R"] : moved[stem];
+                var p = stemPoint(context, csv, stem, right, definition.mirror);
+                if (own != undefined)
+                    p = (right && definition.mirror) ? vector(-own[0], own[1], own[2]) : own;
                 if (p == undefined)
                 {
                     if (!right)
@@ -176,24 +239,37 @@ export const hardpointLayout = defineFeature(function(context is Context, id is 
         }
 
         if (made == 0)
-            throw regenError("No hardpoint variables found (expected e.g. #fu1_x, #fu1_y, #fu1_z)");
+            throw regenError("No hardpoints found: pick Hardpoint's CSV, or add variables like #fu1_x, #fu1_y, #fu1_z");
+        var notes = [];
         if (missing != "")
-            reportFeatureInfo(context, id, "Built " ~ made ~ " points. No variables for: " ~ missing);
+            notes = append(notes, "No values for: " ~ missing);
+        if (size(definition.overrides) > 0)
+            notes = append(notes, size(definition.overrides) ~ " point(s) overridden here: run Hardpoint export and paste into Hardpoint, then delete the overrides once its CSV has them");
+        if (size(notes) > 0)
+        {
+            var text = "Built " ~ made ~ " points.";
+            for (var n in notes)
+                text = text ~ " " ~ n ~ ".";
+            reportFeatureInfo(context, id, text);
+        }
     });
 
 annotation { "Feature Type Name" : "Hardpoint export", "Feature Type Description" : "Print every HP- mate connector as name,value lines (mm) for Hardpoint" }
 export const hardpointExport = defineFeature(function(context is Context, id is Id, definition is map)
     precondition
     {
-        annotation { "Name" : "Include ground and wheelbase variables", "Default" : true }
+        annotation { "Name" : "Include ground and wheelbase", "Default" : true }
         definition.globals is boolean;
+
+        annotation { "Name" : "Hardpoint CSV (for ground and wheelbase, optional)" }
+        definition.csv is TableData;
     }
     {
         var lines = ["name,mm"];
         if (definition.globals)
             for (var g in ["wb", "ground_f", "ground_r"])
             {
-                const v = lengthVar(context, g);
+                const v = lengthVar(context, csvValues(definition.csv), g);
                 if (v != undefined)
                     lines = append(lines, g ~ "," ~ roundToPrecision(v / millimeter, 2));
             }
