@@ -12,6 +12,7 @@ import {
 import { useStore } from '../app/store';
 import { useSize } from '../components/useSize';
 import { Info } from '../components/Info';
+import { SteerOptimiser } from './SteerOptimiser';
 
 const DEG = 180 / Math.PI;
 const KEY = 'hardpoint.ackermann.type';
@@ -106,6 +107,7 @@ export function AckermannPanel() {
             <span key={s.url}>{i > 0 && '; '}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
           ))}
         </div>
+        <SteerOptimiser f={f} />
       </div>
     </div>
   );
