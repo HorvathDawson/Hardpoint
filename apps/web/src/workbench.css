@@ -774,12 +774,12 @@ body {
 
 .multiples {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: 10px;
 }
 
 .multiples.big {
-  grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr));
 }
 
 .multiple {
@@ -1269,3 +1269,11 @@ body {
   padding-left: 4px;
   padding-right: 4px;
 }
+
+/* narrow hardpoint grid: one side shown, names wrap instead of pushing the numbers off-screen */
+.hp-panel.narrow .hp-table td.name { white-space: normal; }
+.hp-panel.narrow .hp-table td.name .name-text { display: inline; max-width: none; white-space: normal; }
+.hp-panel.narrow .hp-table th.name-h,
+.hp-panel.narrow .hp-table td.name { min-width: 110px; max-width: 46%; }
+.hp-panel.narrow .hp-table { width: 100%; }
+.hp-panel.narrow .datum-pick { flex-wrap: wrap; }
