@@ -66,6 +66,8 @@ export type DesignVariable = HardpointVariable | ScalarVariable;
  *  - rcLateralMigration  RMS roll-center lateral change over the roll steps
  *  - antiDive        static anti-dive (units: brake% * SVIC.y / SVIC.z * WB / cgH), per side
  *  - motionRatio     spring motion ratio = -d(spring length)/d(dive) (LS), per side
+ *  - ackermann       mean Ackermann % over the steer steps (outside wheel past 1°), whole axle
+ *                    (0 = parallel steer, 100 = true Ackermann; workbench/ackermannTool's definition)
  * Every metric has a McPherson strut counterpart, computed as computeFront does for a strut: the
  * front-view IC is pt51 (plane normal to the strut axis through the strut top x lower-arm plane),
  * antiDive uses the strut's side-view IC pt52, caster uses the strut top in place of the UBJ, and
@@ -82,7 +84,7 @@ export type DesignVariable = HardpointVariable | ScalarVariable;
 export const METRICS = [
   'camberGain', 'camberRollGain', 'camberCurve', 'casterGain', 'bumpSteer', 'toeGain',
   'rcHeight', 'rcHeightMigration', 'rcLateralMigration', 'antiDive', 'motionRatio',
-  'rollGradient', 'lltdFront', 'pitchBraking', 'pitchDrive',
+  'rollGradient', 'lltdFront', 'pitchBraking', 'pitchDrive', 'ackermann',
 ] as const;
 export type MetricKind = (typeof METRICS)[number];
 const PER_SIDE: ReadonlySet<MetricKind> = new Set([
@@ -97,7 +99,7 @@ export const isVehicleMetric = (m: MetricKind) => VEHICLE_METRICS.includes(m);
 export const DEFAULT_SCALE: Record<MetricKind, number> = {
   camberGain: 0.1, camberRollGain: 0.05, camberCurve: 0.05, casterGain: 0.1, bumpSteer: 0.01, toeGain: 0.01,
   rcHeight: 0.25, rcHeightMigration: 0.25, rcLateralMigration: 0.25, antiDive: 5, motionRatio: 0.02,
-  rollGradient: 0.1, lltdFront: 1, pitchBraking: 0.05, pitchDrive: 0.05,
+  rollGradient: 0.1, lltdFront: 1, pitchBraking: 0.05, pitchDrive: 0.05, ackermann: 10,
 };
 
 export interface Objective {
@@ -127,6 +129,8 @@ export interface SweepSpec {
   dive: number[];
   /** Roll positions, deg. */
   roll: number[];
+  /** Rack positions (file units, one direction is enough) for steering metrics (ackermann). */
+  steer?: number[];
 }
 
 export const DEFAULT_SWEEP: SweepSpec = { dive: [-2, -1, 1, 2], roll: [-2, 2] };
@@ -143,6 +147,7 @@ export interface OptimizationProblem {
 export const STEP_STATIC = 0;
 export const STEP_HEAVE = 1;
 export const STEP_ROLL = 2;
+export const STEP_STEER = 3;
 
 export interface CompiledTerm {
   metric: number; // index into compiled.metrics
@@ -403,6 +408,7 @@ export function compileProblem(f: SuspensionFile, problem: OptimizationProblem):
   const st: [number, number, number, number][] = [[0, 0, 0, STEP_STATIC]];
   for (const d of sw.dive) if (d !== 0) st.push([d, 0, 0, STEP_HEAVE]);
   for (const r of sw.roll) if (r !== 0) st.push([0, r, 0, STEP_ROLL]);
+  for (const k of sw.steer ?? []) if (k !== 0) st.push([0, 0, k, STEP_STEER]);
   const steps = new Float64Array(st.length * 3);
   const stepKind = new Uint8Array(st.length);
   st.forEach((s, i) => {
@@ -411,6 +417,7 @@ export function compileProblem(f: SuspensionFile, problem: OptimizationProblem):
   });
   const nHeave = st.filter((s) => s[3] === STEP_HEAVE).length;
   const nRoll = st.filter((s) => s[3] === STEP_ROLL).length;
+  const nSteer = st.filter((s) => s[3] === STEP_STEER).length;
 
   // metrics
   const metrics: MetricSlot[] = [];
@@ -418,7 +425,8 @@ export function compileProblem(f: SuspensionFile, problem: OptimizationProblem):
     const name = side ? `${kind}.${side}` : kind;
     let i = metrics.findIndex((m) => m.name === name);
     if (i < 0) {
-      const needsHeave = kind !== 'rcHeight' && kind !== 'antiDive' && kind !== 'camberRollGain' && kind !== 'rcLateralMigration' && !isVehicleMetric(kind);
+      const needsHeave = kind !== 'rcHeight' && kind !== 'antiDive' && kind !== 'camberRollGain' && kind !== 'rcLateralMigration' && kind !== 'ackermann' && !isVehicleMetric(kind);
+      if (kind === 'ackermann' && nSteer === 0) throw new Error(`Metric ${name} needs steer (rack) steps in the sweep`);
       if (needsHeave && nHeave === 0) throw new Error(`Metric ${name} needs heave (dive) steps in the sweep`);
       if ((kind === 'camberRollGain' || kind === 'rcLateralMigration') && nRoll === 0) {
         throw new Error(`Metric ${name} needs roll steps in the sweep`);

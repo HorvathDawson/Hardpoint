@@ -134,6 +134,7 @@ export const METRIC_INFO: Record<MetricKind, MetricInfo> = {
   lltdFront: { label: 'LLTD, front (load case)', fixed: '%' },
   pitchBraking: { label: 'Pitch, braking (load case)', fixed: 'deg/g' },
   pitchDrive: { label: 'Pitch, power (load case)', fixed: 'deg/g' },
+  ackermann: { label: 'Ackermann (steering)', fixed: '%' },
 };
 
 const NATIVE_IMPERIAL: UnitContext = { prefs: { preset: 'native' }, metric: false };
@@ -179,6 +180,49 @@ export function defaultSmartSetup(): SmartSetup {
   };
 }
 
+/** Rack positions for steering metrics: 0.4 to 2 in each way (outside wheel ~5-30° on a typical car). */
+export const defaultSteerSweep = (metric: boolean): number[] => [0.4, 0.8, 1.2, 1.6, 2].map((v) => Math.round(v * (metric ? 2.54 : 1) * 1000) / 1000);
+
+/** Recommended things to optimise together: targets, and the hard points that move them most. */
+export interface SmartRecipe {
+  id: string;
+  label: string;
+  /** What it does and why these go together, in plain words. */
+  description: string;
+  objectives: { metric: MetricKind; target?: number; weight?: number }[];
+  points: { point: HardpointId; axes?: Coord[] }[];
+  /** Travel for each free axis, × the default. */
+  travel?: number;
+}
+
+export const SMART_RECIPES: readonly SmartRecipe[] = [
+  {
+    id: 'steering', label: 'Steering: Ackermann + bump steer',
+    description: 'Moves the tie-rod ends (on the rack and on the steering arm). The steering-arm end sets Ackermann, and both ends set the toe change over bump, so the two trade against each other. Ackermann 70 % suits mostly street with some autocross; change the target for track (~15 %) or autocross (~110 %).',
+    objectives: [{ metric: 'bumpSteer' }, { metric: 'ackermann', target: 70 }],
+    points: [{ point: 'trRack' }, { point: 'trSpindle' }],
+    travel: 2,
+  },
+  {
+    id: 'rc', label: 'Steady roll centre',
+    description: 'Moves the inner arm pivots up and down to keep the roll centre from wandering in bump and in roll, which keeps the handling the same through a corner.',
+    objectives: [{ metric: 'rcHeightMigration' }, { metric: 'rcLateralMigration' }],
+    points: [{ point: 'ufpf', axes: ['y'] }, { point: 'ufpr', axes: ['y'] }, { point: 'lfpf', axes: ['y'] }, { point: 'lfpr', axes: ['y'] }],
+  },
+  {
+    id: 'bump', label: 'Bump steer only',
+    description: 'Moves the tie-rod ends to flatten toe change over bump and droop, leaving everything else.',
+    objectives: [{ metric: 'bumpSteer' }],
+    points: [{ point: 'trRack', axes: ['y', 'z'] }, { point: 'trSpindle', axes: ['y', 'z'] }],
+  },
+  {
+    id: 'antiDive', label: 'Anti-dive',
+    description: 'Tilts the upper arm in side view (front and rear pivot heights) for less nose dive under braking. 10-30 % is usual on the street; more makes the steering feel heavy under braking.',
+    objectives: [{ metric: 'antiDive', target: 20 }, { metric: 'bumpSteer', weight: 0.5 }],
+    points: [{ point: 'ufpf', axes: ['y'] }, { point: 'ufpr', axes: ['y'] }],
+  },
+];
+
 export type SmartSetupAction =
   | { type: 'addPoint'; point: HardpointId; side?: SideSel; metric: boolean }
   | { type: 'removeVariable'; id: string }
@@ -190,6 +234,7 @@ export type SmartSetupAction =
   | { type: 'setBudget'; budget: Budget }
   | { type: 'setPrefer'; prefer: 'auto' | 'cpu' }
   | { type: 'setSweep'; sweep: SweepSpec }
+  | { type: 'recipe'; id: string; metric: boolean }
   | { type: 'reset' };
 
 export function smartSetupReducer(s: SmartSetup, a: SmartSetupAction): SmartSetup {
@@ -232,6 +277,21 @@ export function smartSetupReducer(s: SmartSetup, a: SmartSetupAction): SmartSetu
       return { ...s, prefer: a.prefer };
     case 'setSweep':
       return { ...s, sweep: a.sweep };
+    case 'recipe': {
+      const r = SMART_RECIPES.find((x) => x.id === a.id);
+      if (!r) return s;
+      let id = s.nextId;
+      const t = defaultTravel(a.metric) * (r.travel ?? 1);
+      const variables: SetupVariable[] = r.points.map((p) => {
+        const ax = (c: Coord): AxisSetup => ({ free: !p.axes || p.axes.includes(c), min: -t, max: t });
+        return { id: `v${id++}`, point: p.point, side: 'both', axes: { x: ax('x'), y: ax('y'), z: ax('z') } };
+      });
+      const objectives: SetupObjective[] = r.objectives.map((o) => ({
+        id: `o${id++}`, metric: o.metric, side: 'both', target: o.target ?? 0, weight: o.weight ?? 1, enabled: true,
+      }));
+      const steer = r.objectives.some((o) => o.metric === 'ackermann') ? defaultSteerSweep(a.metric) : s.sweep.steer;
+      return { ...s, variables, objectives, sweep: { ...s.sweep, ...(steer ? { steer } : {}) }, nextId: id };
+    }
     case 'reset':
       return defaultSmartSetup();
   }
@@ -274,7 +334,9 @@ export function buildProblem(s: SmartSetup, prefs?: CalcPrefs, uc?: UnitContext)
       weight: o.weight,
       label: `${METRIC_INFO[o.metric].label}${isPerSide(o.metric) ? ` (${o.side === 'both' ? 'L+R' : o.side})` : ''}${o.target !== 0 ? ` → ${targetText(o.metric, o.target, uc)}` : ''}`,
     }));
-  return { variables, objectives, sweep: s.sweep, prefs };
+  // steering metrics need rack steps: the default ones when the saved sweep has none
+  const steer = s.sweep.steer?.length ? s.sweep.steer : objectives.some((o) => o.metric === 'ackermann') ? defaultSteerSweep(uc?.metric ?? false) : undefined;
+  return { variables, objectives, sweep: { dive: s.sweep.dive, roll: s.sweep.roll, ...(steer ? { steer } : {}) }, prefs };
 }
 
 /** A target in display units with its unit, e.g. "0.5 deg/in". */
@@ -561,7 +623,9 @@ export function readOptimizerSetups(raw: unknown, metric: boolean): { setups: Op
       if (s.sweep !== undefined) {
         const sw = s.sweep;
         const list = (v: unknown) => Array.isArray(v) && v.every(isNum) && v.length <= 64;
-        if (isObj(sw) && list(sw.dive) && list(sw.roll)) sweep = { dive: [...(sw.dive as number[])], roll: [...(sw.roll as number[])] };
+        if (isObj(sw) && list(sw.dive) && list(sw.roll)) {
+          sweep = { dive: [...(sw.dive as number[])], roll: [...(sw.roll as number[])], ...(list(sw.steer) ? { steer: [...(sw.steer as number[])] } : {}) };
+        }
         else warn(at('smart', 'sweep'), 'expected {dive: [numbers], roll: [numbers]} (default sweep used)');
       }
       const pick = <T,>(k: string, ok: (v: unknown) => boolean, d: T, what: string): T => {

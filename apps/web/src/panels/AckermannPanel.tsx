@@ -12,7 +12,7 @@ import {
 import { useStore } from '../app/store';
 import { useSize } from '../components/useSize';
 import { Info } from '../components/Info';
-import { SteerOptimiser } from './SteerOptimiser';
+import { useWorkbench } from '../app/workbench';
 
 const DEG = 180 / Math.PI;
 const KEY = 'hardpoint.ackermann.type';
@@ -28,9 +28,15 @@ function savedType(): DrivingType {
 }
 
 export function AckermannPanel() {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
+  const { run } = useWorkbench();
   const f = state.doc?.file ?? null;
   const support = ackermannSupport(f);
+  const tuneSteering = () => {
+    if (!f) return;
+    dispatch({ type: 'optimizerSmart', action: { type: 'recipe', id: 'steering', metric: f.metric } });
+    run('analysis.optimizer');
+  };
   const [type, setType] = useState<DrivingType>(savedType);
   const [hover, setHover] = useState<number | null>(null);
   const curve = useMemo(() => {
@@ -107,7 +113,12 @@ export function AckermannPanel() {
             <span key={s.url}>{i > 0 && '; '}<a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></span>
           ))}
         </div>
-        <SteerOptimiser f={f} />
+        <div className="section-title">Improve it</div>
+        <div className="explain" style={{ marginTop: 0 }}>
+          The rack and the tie-rod ends set both Ackermann and bump steer, so they are tuned together.{' '}
+          <button className="btn small" onClick={tuneSteering}>Tune in the Optimizer</button>{' '}
+          loads the <b>Steering</b> group (Ackermann aim 70 %, bump steer 0, tie-rod points free) and opens the Optimizer.
+        </div>
       </div>
     </div>
   );

@@ -15,7 +15,8 @@ import {
   PARAM_STRIDE, P_TRACK, RAW_STRIDE, R_CAMBER, R_CASTER, R_FL_M, R_HALF_TRACK, R_IC_OK, R_IC_X, R_IC_Y, R_OK, R_SPRING_LEN,
   R_SV_OK, R_SV_Y, R_SV_Z, R_TOE_INT,
 } from './layout';
-import { STEP_HEAVE, STEP_ROLL, compiledCgLateral, type CompiledProblem, type MetricKind } from './problem';
+import { ackermannPercent } from '../workbench/ackermannTool';
+import { STEP_HEAVE, STEP_ROLL, STEP_STEER, compiledCgLateral, type CompiledProblem, type MetricKind } from './problem';
 
 /** Penalty weight for constraint violations (in scale units, squared). */
 export const CONSTRAINT_PENALTY = 100;
@@ -54,13 +55,14 @@ const CONTACT0 = { y: 0, z: 0 } as const;
 const METRIC_KINDS: readonly MetricKind[] = [
   'camberGain', 'camberRollGain', 'camberCurve', 'casterGain', 'bumpSteer', 'toeGain', 'rcHeight',
   'rcHeightMigration', 'rcLateralMigration', 'antiDive', 'motionRatio',
-  'rollGradient', 'lltdFront', 'pitchBraking', 'pitchDrive',
+  'rollGradient', 'lltdFront', 'pitchBraking', 'pitchDrive', 'ackermann',
 ];
 const MK_CAMBER_GAIN = 0, MK_CAMBER_ROLL = 1, MK_CAMBER_CURVE = 2, MK_CASTER_GAIN = 3, MK_BUMP_STEER = 4,
   MK_TOE_GAIN = 5, MK_RC_HEIGHT = 6, MK_RC_HEIGHT_MIG = 7, MK_RC_LATERAL_MIG = 8, MK_ANTI_DIVE = 9, MK_MOTION_RATIO = 10;
 /** The load-case metrics: kinds 11..14, read from the vehicle values [roll gradient, LLTD, pitch braking, pitch drive]
  *  (VEHICLE_METRICS order). */
 const MK_VEHICLE0 = 11;
+const MK_ACKERMANN = 15;
 /** Length of the vehicle values a candidate's load-case metrics are read from. */
 export const VEHICLE_VALUE_COUNT = 4;
 
@@ -69,6 +71,8 @@ interface ScorePlan {
   /** Step indices: static (0) then the heave steps; static then the roll steps. */
   heave: Int32Array;
   roll: Int32Array;
+  /** Steer step indices (no static). */
+  steer: Int32Array;
   /** Dive of each heave entry / Roll of each roll entry (file units / deg); means and Σ(x - mean)² for the slopes. */
   dives: Float64Array;
   rolls: Float64Array;
@@ -107,10 +111,11 @@ function planOf(c: CompiledProblem): ScorePlan {
   let p = plans.get(c);
   if (p) return p;
   const S = c.nSteps;
-  const heave = [0], roll = [0];
+  const heave = [0], roll = [0], steer: number[] = [];
   for (let s = 1; s < S; s++) {
     if (c.stepKind[s] === STEP_HEAVE) heave.push(s);
     else if (c.stepKind[s] === STEP_ROLL) roll.push(s);
+    else if (c.stepKind[s] === STEP_STEER) steer.push(s);
   }
   const dives = Float64Array.from(heave, (s) => c.steps[s * 3]);
   const rolls = Float64Array.from(roll, (s) => c.steps[s * 3 + 1]);
@@ -120,7 +125,7 @@ function planOf(c: CompiledProblem): ScorePlan {
   const terms = c.objectives.flatMap((o) => o.terms);
   const has = (k: number) => kind.includes(k);
   p = {
-    heave: Int32Array.from(heave), roll: Int32Array.from(roll), dives, rolls, diveMean, diveSxx, rollMean, rollSxx,
+    heave: Int32Array.from(heave), roll: Int32Array.from(roll), steer: Int32Array.from(steer), dives, rolls, diveMean, diveSxx, rollMean, rollSxx,
     kind,
     side: Uint8Array.from(c.metrics, (m) => (m.side === 'L' ? 1 : 0)),
     termMetric: Int32Array.from(terms, (t) => t.metric),
@@ -278,6 +283,20 @@ export function scoreInto(
         break;
       }
       case MK_MOTION_RATIO: value = -slopeOf(false, k, R_SPRING_LEN, 1); break;
+      case MK_ACKERMANN: {
+        // toe-in change from static at each steer step: the outside wheel toes in, the inside one out
+        const track = (h00 > 0 ? h00 : T1) + (h01 > 0 ? h01 : T2);
+        const r0 = -v(0, 0, R_TOE_INT), l0 = -v(0, 1, R_TOE_INT);
+        let sum = 0, n = 0;
+        for (let j = 0; j < p.steer.length; j++) {
+          const dR = -v(p.steer[j], 0, R_TOE_INT) - r0, dL = -v(p.steer[j], 1, R_TOE_INT) - l0;
+          const pct = ackermannPercent(Math.max(dR, dL), -Math.min(dR, dL), c.vehicle.WB, track);
+          if (pct !== null && Number.isFinite(pct)) { sum += pct; n++; }
+        }
+        value = n ? sum / n : NaN;
+        if (!n) geometryOk = false;
+        break;
+      }
       default: {
         // a load-case metric: no equilibrium (or none computed) makes the design infeasible
         value = vehicle ? vehicle[p.kind[i] - MK_VEHICLE0] : NaN;

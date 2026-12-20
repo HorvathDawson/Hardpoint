@@ -18,4 +18,3 @@ export * from './optimizer';
 export * from './apply';
 export * from './classic';
 export * from './bumpSteer';
-export * from './steerGeometry';

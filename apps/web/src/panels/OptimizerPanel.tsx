@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import {
   COORDS, HARDPOINT_LABELS, METRIC_OPTIONS, lengthUnit, metricUnit, applyClassic, buildProblem, candidateFile, classicSupport, hardpointOptions,
-  classicNeedsTargets, classicOptionLists, classicResultView, compileProblem, defaultClassicSettings, hardpointForRef,
+  SMART_RECIPES, classicNeedsTargets, classicOptionLists, classicResultView, compileProblem, defaultClassicSettings, hardpointForRef,
   BUDGET_HINTS, isPerSide, isVehicleMetric, paretoScatter, sensitivityRows, setupIssues, smartOptions, smartResultView, smartSupport,
   type Budget, type ClassicSettings, type CompiledProblem, type HardpointId, type SideSel, type SmartSetupAction,
 } from '@sa/core';
@@ -60,6 +60,7 @@ function SmartMode() {
   const setup = state.optimizer.smart;
   const act = (action: SmartSetupAction) => dispatch({ type: 'optimizerSmart', action });
   const [pick, setPick] = useState<HardpointId>('trRack');
+  const [recipe, setRecipe] = useState<string | null>(null);
   const [compiled, setCompiled] = useState<CompiledProblem | null>(null);
   const [compileError, setCompileError] = useState<string | null>(null);
   const [axes, setAxes] = useState<[number, number]>([0, 1]);
@@ -104,6 +105,18 @@ function SmartMode() {
   return (
     <>
       {support.note && <div className="muted small">{support.note}</div>}
+      <div className="section-title">Recommended groups</div>
+      <div className="recipes" role="group" aria-label="Recommended groups">
+        {SMART_RECIPES.map((r) => (
+          <button key={r.id} className={`chip-lite${recipe === r.id ? ' on' : ''}`} title={r.description}
+            onClick={() => { act({ type: 'recipe', id: r.id, metric }); setRecipe(r.id); }}>
+            {r.label}
+          </button>
+        ))}
+      </div>
+      <div className="muted small recipe-note">
+        {recipe ? SMART_RECIPES.find((r) => r.id === recipe)?.description : 'Pick one to fill in the targets and the points that move them, or set your own below. Any targets can be combined; the Pareto set shows the trade-off.'}
+      </div>
       <div className="section-title">
         Free hard points
         <Info refId="optimizer-cma-es" label="Optimizer search" />
