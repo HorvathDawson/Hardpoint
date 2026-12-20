@@ -23,7 +23,7 @@ export interface AppSettings {
   rollCenterMethod: 'FB' | 'K';
   labelDensity: LabelDensity;
   uiScale: UiScale;
-  /** Show the dashed marker on values not yet checked against the original program. */
+  /** Show the dashed marker on values not yet independently verified. */
   showUnverified: boolean;
   /** Keep the open file in browser storage and restore it after a reload. */
   autosave: boolean;

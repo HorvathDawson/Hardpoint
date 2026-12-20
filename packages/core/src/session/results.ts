@@ -186,6 +186,6 @@ export function resultsModel(a: Analysis, lengthUnit: string, units?: UnitContex
     id: 'rear', title: 'Rear', error: a.rearError, notes: a.rear ? [...a.rear.warnings] : [],
     ...(a.rear ? rearSection(a.rear, lengthUnit, F) : { summary: [], groups: [] }),
   };
-  if (a.rear && Object.values(a.rear.values).some((v) => v.unverified)) rear.notes.unshift('Rear values are not yet verified against the original program.');
+  if (a.rear && Object.values(a.rear.values).some((v) => v.unverified)) rear.notes.unshift('Rear values are not yet independently verified.');
   return [front, rear];
 }

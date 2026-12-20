@@ -165,7 +165,7 @@ export function menuBar(ctx: MenuContext): MenuView[] {
       {
         kind: 'submenu', id: 'export', label: 'Export', disabled: noDoc,
         items: [
-          it('sa', 'file.exportSa', 'Original .sa (v2.4B)', { hint: 'The original program\'s file format (always the 2.4B layout, like its Save); app state and notes are not included' }),
+          it('sa', 'file.exportSa', 'Suspension Analyzer .sa', { hint: 'The .sa file format (always the 2.4B layout); app state and notes are not included' }),
           sep('export-s1'),
           it('csv-hp', 'file.exportHardpointsCsv', 'Hardpoints as CSV (current datum and units)'),
           it('csv-res', 'file.exportResultsCsv', 'Results as CSV'),
@@ -260,7 +260,7 @@ export function menuBar(ctx: MenuContext): MenuView[] {
   const tools: MenuView = {
     id: 'tools', label: 'Tools', mnemonic: 't',
     items: [
-      { kind: 'header', id: 'h1', label: 'Adjust (original program tools)' },
+      { kind: 'header', id: 'h1', label: 'Adjust' },
       ...ctx.adjustTools.map((t) => it(`adj-${t.id}`, 'tools.adjust', t.label, { arg: t.id, hint: t.hint, shortcut: '' })),
       sep('s1'),
       it('calc', 'tools.calculators', 'Calculators'),
