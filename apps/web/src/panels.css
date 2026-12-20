@@ -634,7 +634,8 @@
   padding-bottom: 8px;
 }
 
-.motion-presets .chip {
+.motion-presets .chip,
+.rc-panel .chip {
   height: 26px;
   padding: 0 10px;
   border-radius: 13px;
@@ -646,11 +647,13 @@
   white-space: nowrap;
 }
 
-.motion-presets .chip:hover:not(:disabled) {
+.motion-presets .chip:hover:not(:disabled),
+.rc-panel .chip:hover:not(:disabled) {
   border-color: var(--accent);
 }
 
-.motion-presets .chip.on {
+.motion-presets .chip.on,
+.rc-panel .chip.on {
   color: #0b0d11;
   background: var(--accent);
   border-color: var(--accent);
@@ -915,3 +918,24 @@
 .seg.wrap button.on {
   background: var(--bg-4);
 }
+
+/* roll-center migration */
+.rc-panel { display: flex; flex-direction: column; gap: 8px; }
+.rc-controls, .rc-paths { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rc-controls .seg { display: flex; gap: 4px; }
+.rc-paths .chip { display: inline-flex; align-items: center; gap: 6px; }
+.rc-paths .chip.on { color: var(--text); background: var(--bg-3); border-color: var(--line-2); }
+.rc-paths .chip:not(.on) { color: var(--muted); background: transparent; }
+.rc-paths .chip:not(.on) .swatch { opacity: 0.3; }
+.rc-panel .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.rc-paths .swatch { margin-right: 0; }
+.rc-panel .swatch.range { background: var(--muted); border-radius: 50%; width: 7px; height: 7px; }
+.rc-chart { position: relative; width: 100%; }
+.rc-chart svg { display: block; }
+.rc-range circle { fill: var(--muted); opacity: 0.45; }
+.rc-ground { stroke: var(--text-2); stroke-width: 1.5; }
+.rc-readout { min-height: 2.6em; padding: 4px 2px; }
+.rc-table td, .rc-table th { padding: 2px 8px 2px 0; text-align: left; }
+.rc-table .num { text-align: right; white-space: nowrap; }
+.rc-help summary { cursor: pointer; color: var(--text-2); }
+.rc-help p { margin: 4px 0 0; color: var(--text-2); }
