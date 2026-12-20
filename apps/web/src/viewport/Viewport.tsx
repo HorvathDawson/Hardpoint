@@ -109,7 +109,6 @@ export function Viewport({ viewId, visible = true }: { viewId: ViewId; visible?:
   const orbit = {
     onStart: () => {
       movingRef.current = true;
-      if (layerRef.current) layerRef.current.style.visibility = 'hidden';
     },
     onEnd: () => {
       movingRef.current = false;

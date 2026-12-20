@@ -5,7 +5,8 @@
  */
 import { datumAxes, type Datum, type DatumContext } from '../datum/datum';
 import { describeFileRows, measurementAxisText, CANONICAL_FRAME_TEXT, type PointBody } from '../measure';
-import { parseSuspensionFile, SUSPENSION_TYPE_NAMES, typeCode, type End, type Side, type SuspensionFile } from '../saFile';
+import { readDocument } from '../format/document';
+import { SUSPENSION_TYPE_NAMES, typeCode, type End, type Side, type SuspensionFile } from '../saFile';
 import { fileEnds } from '../session/analysis';
 import { gridView } from '../session/grid';
 import { cleanTitle } from '../session/rows';
@@ -168,11 +169,11 @@ export interface TemplateChoice {
 }
 
 /** Example files described by their suspension types, for File > New. */
-export function templateChoices(examples: readonly { name: string; text: string }[]): TemplateChoice[] {
+export function templateChoices(examples: readonly { name: string; file?: string; text: string }[]): TemplateChoice[] {
   const out: TemplateChoice[] = [];
   for (const e of examples) {
     try {
-      const f = parseSuspensionFile(e.text);
+      const f = readDocument(e.text, e.file ?? `${e.name}.sa`).file;
       const ends = fileEnds(f);
       const name = (end: End) => (ends.includes(end) ? SUSPENSION_TYPE_NAMES[typeCode(f, end)] ?? `Type ${typeCode(f, end)}` : '—');
       out.push({ name: e.name, front: name('front'), rear: name('rear'), metric: f.metric });

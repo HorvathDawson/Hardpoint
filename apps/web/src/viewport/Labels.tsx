@@ -2,7 +2,7 @@
  * DOM label layer for a viewport. React renders the label elements (texts from core
  * `viewLabelSpecs`); a projector inside the canvas projects their anchors and the scene's points
  * and links every frame, measures the boxes and applies core `layoutLabels` (no overlaps with
- * other labels or points, fewest link crossings, leaders, hiding). Labels hide while orbiting.
+ * other labels or points, fewest link crossings, leaders, hiding). While orbiting or panning, labels follow their anchors and are re-laid out when the camera stops.
  */
 import { useEffect, useMemo, type MutableRefObject } from 'react';
 import { useThree } from '@react-three/fiber';
@@ -65,10 +65,29 @@ export function LabelProjector({ labels, refs, scene }: { labels: LabelSpec[]; r
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => invalidate(), [labels, scene, invalidate]);
   const v = useMemo(() => new THREE.Vector3(), []);
+  // offsets from each label's anchor to its box / leader end at the last full layout; while the
+  // camera moves labels ride along with their anchors at these offsets, and the full layout
+  // (overlap avoidance) runs again once the camera settles
+  const last = useMemo(() => new Map<string, { dx: number; dy: number; lx: number; ly: number }>(), []);
   useViewFrame(({ camera, size }) => {
     const layer = refs.layer.current;
-    if (refs.moving.current) {
-      if (layer) layer.style.visibility = 'hidden';
+    if (refs.moving.current && last.size) {
+      for (const l of labels) {
+        const o = last.get(l.id);
+        if (!o) continue;
+        v.set(l.pos[0], l.pos[1], l.pos[2]).project(camera);
+        const x = (v.x * 0.5 + 0.5) * size.width;
+        const y = (-v.y * 0.5 + 0.5) * size.height;
+        const el = refs.labels.current.get(l.id);
+        if (el) el.style.transform = `translate(${(x + o.dx).toFixed(1)}px, ${(y + o.dy).toFixed(1)}px)`;
+        const ln = refs.leaders.current.get(l.id);
+        if (ln && ln.style.visibility === 'visible') {
+          ln.setAttribute('x1', x.toFixed(1));
+          ln.setAttribute('y1', y.toFixed(1));
+          ln.setAttribute('x2', (x + o.lx).toFixed(1));
+          ln.setAttribute('y2', (y + o.ly).toFixed(1));
+        }
+      }
       return;
     }
     if (layer) {
@@ -103,7 +122,10 @@ export function LabelProjector({ labels, refs, scene }: { labels: LabelSpec[]; r
       boxes.push({ id: l.id, x, y, w: el?.offsetWidth ?? 0, h: el?.offsetHeight ?? 0, priority: l.priority, centered: l.centered, clampX: l.clampX, offscreen });
     }
     const placed = layoutLabels(boxes, size.width, size.height, obstacles);
+    last.clear();
     placed.forEach((p, i) => {
+      const b0 = boxes[i];
+      last.set(p.id, { dx: p.left - b0.x, dy: p.top - b0.y, lx: p.leaderTo[0] - b0.x, ly: p.leaderTo[1] - b0.y });
       const el = refs.labels.current.get(p.id);
       const ln = refs.leaders.current.get(p.id);
       if (el) {

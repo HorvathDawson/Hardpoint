@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import {
   applyOnshapeVariables, checkOnshapeLink, defaultOnshapeLink, documentBaseName, hardpointRows, nativeDocOf, nativeToFile,
-  onshapeCsv, onshapeLinkOf, onshapeVariables, parseOnshapeVariables, type End, type OnshapeLink, type OnshapeUnit,
+  onshapeCsv, onshapeLinkOf, onshapeVariables, onshapeWheelVariables, DEFAULT_TRAVEL_MM, parseOnshapeVariables, type End, type OnshapeLink, type OnshapeUnit,
 } from '@sa/core';
 import { useStore } from '../app/store';
 import { copyText, downloadText } from '../app/platform';
@@ -29,7 +29,13 @@ export function OnshapeDialog({ onClose }: { onClose: () => void }) {
   }, [doc]);
   const problems = checkOnshapeLink(doc, link);
   const exp = useMemo(() => onshapeVariables(doc, link), [doc, link]);
-  const csv = onshapeCsv(exp.variables, link.units);
+  // tire size and wheel poses (ride, bump, droop, lock) for the tire solids and keep-out envelopes
+  const wheels = useMemo(() => onshapeWheelVariables(doc, link), [doc, link]);
+  const csv = onshapeCsv([...exp.variables, ...wheels.variables], link.units);
+  const perMm = link.units === 'mm' ? 1 : link.units === 'cm' ? 10 : 25.4;
+  const travel = link.travel ?? {
+    bump: DEFAULT_TRAVEL_MM.bump / perMm, droop: DEFAULT_TRAVEL_MM.droop / perMm, rack: DEFAULT_TRAVEL_MM.rack / perMm,
+  };
   const changed = JSON.stringify(link) !== JSON.stringify(stored);
 
   const num = (v: string, fallback: number) => (Number.isFinite(Number.parseFloat(v)) ? Number.parseFloat(v) : fallback);
@@ -97,6 +103,15 @@ export function OnshapeDialog({ onClose }: { onClose: () => void }) {
               <tr>
                 <td>Ground z at rear axle ({link.units})</td>
                 <td><input className="input" defaultValue={link.ground.rear} onBlur={(e) => setLink({ ...link, ground: { ...link.ground, rear: num(e.target.value, link.ground.rear) } })} /></td>
+              </tr>
+              <tr>
+                <td>Tire envelope: bump / droop / rack each way ({link.units})</td>
+                <td>
+                  {(['bump', 'droop', 'rack'] as const).map((k) => (
+                    <input key={k} className="input" style={{ width: '5em', marginRight: 4 }} aria-label={k} defaultValue={travel[k]}
+                      onBlur={(e) => setLink({ ...link, travel: { ...travel, [k]: Math.max(0, num(e.target.value, travel[k])) } })} />
+                  ))}
+                </td>
               </tr>
               <tr>
                 <td>Left side only (right = mirror)</td>
