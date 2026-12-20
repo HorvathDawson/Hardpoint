@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  // The portfolio site's service binding refers to this Worker by name.
+  "name": "suspension",
+  // Dawson's Cloudflare account (an id, not a secret; deploys still need CLOUDFLARE_API_TOKEN).
+  "account_id": "3e2ebcb3517b897ca56df9d7731133ba",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-27",
+  // workers.dev and preview URLs are on so pull requests get a preview
+  // (see .github/workflows/build.yml); the real site is reached through the
+  // portfolio's service binding at dawsonhorvath.com/suspension/.
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  }
+}
