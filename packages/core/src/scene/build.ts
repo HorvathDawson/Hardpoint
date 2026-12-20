@@ -437,3 +437,28 @@ export function ghostMoves(scene: Scene, ghost: Scene, tol = 1e-6): GhostMove[] 
 /** Scene point by id. */
 export const findScenePoint = (scene: Scene, id: string): ScenePoint | undefined => scene.points.find((p) => p.id === id);
 
+
+/** Points of a coil spring drawn between its seats `a` and `b`: a helix around the a→b axis, radius about a quarter of
+ *  its length (a typical coil-over's proportions), so a spring reads as a spring and not as a second strut line. */
+export function springCoil(a: Vec3, b: Vec3, turns = 6, perTurn = 14, radius?: number): Vec3[] {
+  const ax: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const L = Math.hypot(ax[0], ax[1], ax[2]);
+  if (!(L > 0)) return [a, b];
+  const u: Vec3 = [ax[0] / L, ax[1] / L, ax[2] / L];
+  // any unit vector square to the axis, then the third by cross product
+  const ref: Vec3 = Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const d = ref[0] * u[0] + ref[1] * u[1] + ref[2] * u[2];
+  let p: Vec3 = [ref[0] - d * u[0], ref[1] - d * u[1], ref[2] - d * u[2]];
+  const pl = Math.hypot(p[0], p[1], p[2]);
+  p = [p[0] / pl, p[1] / pl, p[2] / pl];
+  const q: Vec3 = [u[1] * p[2] - u[2] * p[1], u[2] * p[0] - u[0] * p[2], u[0] * p[1] - u[1] * p[0]];
+  const r = radius ?? L * 0.25;
+  const n = turns * perTurn;
+  const out: Vec3[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, th = 2 * Math.PI * turns * t;
+    const c = Math.cos(th) * r, s = Math.sin(th) * r;
+    out.push([a[0] + ax[0] * t + p[0] * c + q[0] * s, a[1] + ax[1] * t + p[1] * c + q[1] * s, a[2] + ax[2] * t + p[2] * c + q[2] * s]);
+  }
+  return out;
+}

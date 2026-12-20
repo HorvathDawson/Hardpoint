@@ -8,7 +8,7 @@ import { FatLine } from './FatLine';
 import { type ThreeEvent } from '@react-three/fiber';
 import { useViewFrame } from './SharedGl';
 import * as THREE from 'three';
-import { ghostMoves, planeFacing, type DatumOverlay, type PointRef, type Scene, type SceneWheel, type Vec3, type ViewDef } from '@sa/core';
+import { ghostMoves, planeFacing, springCoil, type DatumOverlay, type PointRef, type Scene, type SceneWheel, type Vec3, type ViewDef } from '@sa/core';
 import { AXIS_COLORS, GHOST, LINK_COLORS, LINK_WIDTH, MARKER_COLORS, POINT_COLORS, SELECT } from './palette';
 
 export interface Overlays {
@@ -123,9 +123,9 @@ export function SceneContent({ scene, overlay, view, selectedId, hoverId, onHove
         return (
           <FatLine
             key={l.id}
-            points={[l.a as [number, number, number], l.b as [number, number, number]]}
+            points={l.kind === 'spring' ? (springCoil(l.a, l.b) as [number, number, number][]) : [l.a as [number, number, number], l.b as [number, number, number]]}
             color={hi ? SELECT : LINK_COLORS[l.kind]}
-            lineWidth={(LINK_WIDTH[l.kind] ?? 2) + (hi ? 1 : 0)}
+            lineWidth={(l.kind === 'spring' ? 2 : LINK_WIDTH[l.kind] ?? 2) + (hi ? 1 : 0)}
             transparent
             opacity={l.kind === 'sensor' ? 0.5 : 1}
           />
