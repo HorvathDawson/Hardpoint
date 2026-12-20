@@ -44,22 +44,22 @@
       "toeIn": {"L": 0.075, "R": 0.075}
     },
     "hardpoints": {
-      "upperBallJoint": {"L": [53.74, 46.077, 1.86], "R": [53.74, 46.077, 1.86]},
-      "upperFramePivotFront": {"L": [28.9, 43.854, -9.57], "R": [28.9, 43.854, -9.57]},
-      "upperFramePivotRear": {"L": [28.9, 41.592, 12.61], "R": [28.9, 41.592, 12.61]},
+      "upperBallJoint": {"L": [53.74, 46.078, 1.86], "R": [53.74, 46.078, 1.86]},
+      "upperFramePivotFront": {"L": [28.9, 43.851, -9.57], "R": [28.9, 43.851, -9.57]},
+      "upperFramePivotRear": {"L": [28.9, 41.596, 12.61], "R": [28.9, 41.596, 12.61]},
       "lowerBallJoint": {"L": [58.64, 23.81, 0], "R": [58.64, 23.81, 0]},
-      "lowerFramePivotFront": {"L": [24.2, 24.936, 3], "R": [24.2, 24.936, 3]},
-      "lowerFramePivotRear": {"L": [24.2, 24.888, 36], "R": [24.2, 24.888, 36]},
-      "tieRodOnRack": {"L": [23.94, 25.583, -16.03], "R": [23.94, 25.583, -16.03]},
-      "tieRodOnSpindle": {"L": [59.76, 25.725, -10.49], "R": [59.76, 25.725, -10.49]},
-      "upperSpringPad": {"L": [38.74, 67.045, 3.63], "R": [38.74, 67.045, 3.63]},
-      "lowerSpringPad": {"L": [48.11, 25.719, 0.37], "R": [48.11, 25.719, 0.37]},
+      "lowerFramePivotFront": {"L": [24.2, 24.937, 3], "R": [24.2, 24.937, 3]},
+      "lowerFramePivotRear": {"L": [24.2, 24.899, 36], "R": [24.2, 24.899, 36]},
+      "tieRodOnRack": {"L": [23.94, 25.578, -16.03], "R": [23.94, 25.578, -16.03]},
+      "tieRodOnSpindle": {"L": [59.76, 25.722, -10.49], "R": [59.76, 25.722, -10.49]},
+      "upperSpringPad": {"L": [38.74, 67.046, 3.63], "R": [38.74, 67.046, 3.63]},
+      "lowerSpringPad": {"L": [48.11, 25.72, 0.37], "R": [48.11, 25.72, 0.37]},
       "upperSensorMount": {"L": [null, null, null], "R": [null, null, null]},
       "lowerSensorMount": {"L": [null, null, null], "R": [null, null, null]},
       "rollBarOnArms": {"L": [null, null, null], "R": [null, null, null]},
       "rollBarOnFrame": {"L": [null, null, null], "R": [null, null, null]},
-      "upperShockMount": {"L": [38.74, 67.045, 3.63], "R": [38.74, 67.045, 3.63]},
-      "lowerShockMount": {"L": [48.11, 25.719, 0.37], "R": [48.11, 25.719, 0.37]}
+      "upperShockMount": {"L": [38.74, 67.046, 3.63], "R": [38.74, 67.046, 3.63]},
+      "lowerShockMount": {"L": [48.11, 25.72, 0.37], "R": [48.11, 25.72, 0.37]}
     }
   },
   "rear": {
@@ -85,29 +85,29 @@
     },
     "setup": {
       "springRate": {"L": 70, "R": 70},
-      "track": {"L": 69.9, "R": 69.9},
+      "track": {"L": 67.4, "R": 67.4},
       "tireCircumference": {"L": 203.4, "R": 203.4},
       "treadWidth": {"L": 20.5, "R": 20.5},
       "camber": {"L": -1.5, "R": -1.5},
       "toeIn": {"L": 0.075, "R": 0.075}
     },
     "hardpoints": {
-      "upperBallJoint": {"L": [54.68, 44.495, 3.71], "R": [54.68, 44.495, 3.71]},
-      "upperFramePivotFront": {"L": [33.45, 43.118, 12.33], "R": [33.45, 43.118, 12.33]},
-      "upperFramePivotRear": {"L": [33.45, 43.093, -4.91], "R": [33.45, 43.093, -4.91]},
-      "lowerBallJoint": {"L": [59.12, 22.57, -0.16], "R": [59.12, 22.57, -0.16]},
-      "lowerFramePivotFront": {"L": [19.8, 24.623, 15.88], "R": [19.8, 24.623, 15.88]},
-      "lowerFramePivotRear": {"L": [19.8, 24.577, -16.19], "R": [19.8, 24.577, -16.19]},
-      "tieRodOnRack": {"L": [19.8, 24.61, 6.91], "R": [19.8, 24.61, 6.91]},
-      "tieRodOnSpindle": {"L": [59.12, 22.58, 6.91], "R": [59.12, 22.58, 6.91]},
-      "upperSpringPad": {"L": [44.47, 55.392, -5.4], "R": [44.47, 55.392, -5.4]},
-      "lowerSpringPad": {"L": [50.2, 22.892, -5.4], "R": [50.2, 22.892, -5.4]},
+      "upperBallJoint": {"L": [54.68, 44.564, 3.71], "R": [54.68, 44.564, 3.71]},
+      "upperFramePivotFront": {"L": [33.45, 43.184, 12.33], "R": [33.45, 43.184, 12.33]},
+      "upperFramePivotRear": {"L": [33.45, 43.164, -4.91], "R": [33.45, 43.164, -4.91]},
+      "lowerBallJoint": {"L": [59.12, 22.64, -0.16], "R": [59.12, 22.64, -0.16]},
+      "lowerFramePivotFront": {"L": [19.8, 24.688, 15.88], "R": [19.8, 24.688, 15.88]},
+      "lowerFramePivotRear": {"L": [19.8, 24.652, -16.19], "R": [19.8, 24.652, -16.19]},
+      "tieRodOnRack": {"L": [19.8, 24.678, 6.91], "R": [19.8, 24.678, 6.91]},
+      "tieRodOnSpindle": {"L": [59.12, 22.648, 6.91], "R": [59.12, 22.648, 6.91]},
+      "upperSpringPad": {"L": [44.47, 55.464, -5.4], "R": [44.47, 55.464, -5.4]},
+      "lowerSpringPad": {"L": [50.2, 22.964, -5.4], "R": [50.2, 22.964, -5.4]},
       "upperSensorMount": {"L": [null, null, null], "R": [null, null, null]},
       "lowerSensorMount": {"L": [null, null, null], "R": [null, null, null]},
       "rollBarOnArms": {"L": [null, null, null], "R": [null, null, null]},
       "rollBarOnFrame": {"L": [null, null, null], "R": [null, null, null]},
-      "upperShockMount": {"L": [44.47, 55.392, -5.4], "R": [44.47, 55.392, -5.4]},
-      "lowerShockMount": {"L": [50.2, 22.892, -5.4], "R": [50.2, 22.892, -5.4]}
+      "upperShockMount": {"L": [44.47, 55.464, -5.4], "R": [44.47, 55.464, -5.4]},
+      "lowerShockMount": {"L": [50.2, 22.964, -5.4], "R": [50.2, 22.964, -5.4]}
     }
   },
   "calculatorMemory": null,
@@ -115,7 +115,7 @@
   "onshape": {
     "units": "mm",
     "wheelbase": 2374,
-    "ground": {"front": -224.4, "rear": -221},
+    "ground": {"front": -224.4, "rear": -221.7},
     "mirror": true,
     "names": {
       "front": {

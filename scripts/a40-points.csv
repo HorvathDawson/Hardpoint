@@ -2,7 +2,7 @@
 # Frame: origin front axle centreline, +x left, +y rearward, z up from rail underside (old Onshape z + 95)
 # Front (rebuilt Dec 20 2026 from the STEP's ball-joint spheres: LBJ 561.24,0,59.82 and UBJ 478.81,31.58,270.80 old frame, 228.7 mm apart): lower arm -24 deg from the STEP pose, upper arm then solved for the rigid knuckle (+33.1 deg), knuckle steered back 31.0 deg so the 362.5 mm tie rod meets the centred rack. fu1/fu2 = UCA bushing-tube centres, fti = rack inner ball centred. fwc = hub face (rotor hat) minus ET38. Previous version (estimated ball joints, 194 mm apart) is old/a40-points-v1-estimated-bj.csv.
 # Front shock: Bilstein 24-014885 at 400 mm ride length; fsu = proposed top hat stud plane, fsl = lower eye, fpu/fpl = spring seats (perch 285 mm above the eye). Not in your STEP; my proposal.
-# Rear: Miata NA/NB style double wishbone, no separate toe link (toe set at the lower arm inner bushings). Lower arm has two outer bushings: rloa, rlob; rlo is their midpoint. Left rear corner in the STEP is already at ride (lower arm 2.9 deg down).
+# Rear: checked Dec 20 against the STEP: arm and knuckle points are the bushing centres (the rear has no ball joints), rigid and mirror-consistent both sides. rwc = rotor hat outer face (703.3 old x) minus ET38, like the front (was the rotor's mid-plane, 25 mm too far out). Miata NA/NB style double wishbone, no separate toe link (toe set at the lower arm inner bushings). Lower arm has two outer bushings: rloa, rlob; rlo is their midpoint. Left rear corner in the STEP is already at ride (lower arm 2.9 deg down).
 # Rear shock: proposed Bilstein 24-014892 (NA/NB rear, 368/246, 12.5 eye, stem top) at 305 mm ride length, lower eye in the lower arm's rear opening (bolt along y), leaning 10 deg inboard at the top. Rear tie rod: none.
 # Tyre: 205/65R15 from the STEP part name.
 name,value
@@ -69,9 +69,9 @@ rloa_z,4.7
 rlob_x,591.2
 rlob_y,2446.2
 rlob_z,4.7
-rwc_x,690.1
-rwc_y,2372.1
-rwc_z,102.8
+rwc_x,665.3
+rwc_y,2373.9
+rwc_z,102.1
 rsu_x,444.7
 rsu_y,2428.0
 rsu_z,333.0
@@ -86,6 +86,6 @@ rpl_y,2428.0
 rpl_z,155.7
 wb,2374
 ground_f,-224.4
-ground_r,-221.0
+ground_r,-221.7
 tire_d,647.5
 tire_w,205.0
