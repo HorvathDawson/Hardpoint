@@ -87,7 +87,7 @@ export function validateNative(doc: unknown): ValidationResult {
   c.obj(doc, ['vehicle']);
   c.obj(doc, ['vehicle', 'cornerWeights'], true);
   if (c.obj(doc, ['vehicle', 'tires'], true)) {
-    for (const k of ['rateFront', 'rateRear', 'loadSensitivity']) {
+    for (const k of ['rateFront', 'rateRear', 'loadSensitivity', 'freeDiameterFront', 'freeDiameterRear']) {
       if (getAt(doc, ['vehicle', 'tires', k]) !== undefined) c.num(doc, ['vehicle', 'tires', k]);
     }
   }

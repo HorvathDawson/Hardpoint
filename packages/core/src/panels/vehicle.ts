@@ -298,10 +298,15 @@ export function loadCasePanelModel(file: SuspensionFile, input: LoadCaseInput, c
  *  object when unchanged. */
 export function withTires(f: SuspensionFile, t: TireSpecs): SuspensionFile {
   const clean = (x: number | null) => (x !== null && Number.isFinite(x) && x > 0 ? x : null);
-  const next: TireSpecs = { rateFront: clean(t.rateFront), rateRear: clean(t.rateRear), loadSensitivity: clean(t.loadSensitivity) };
-  const cur = f.tires ?? { rateFront: null, rateRear: null, loadSensitivity: null };
-  if (cur.rateFront === next.rateFront && cur.rateRear === next.rateRear && cur.loadSensitivity === next.loadSensitivity) return f;
+  const cur: TireSpecs = f.tires ?? { rateFront: null, rateRear: null, loadSensitivity: null };
+  const pick = (k: 'freeDiameterFront' | 'freeDiameterRear') => clean(k in t ? t[k] ?? null : cur[k] ?? null);
+  const next: TireSpecs = {
+    rateFront: clean(t.rateFront), rateRear: clean(t.rateRear), loadSensitivity: clean(t.loadSensitivity),
+    freeDiameterFront: pick('freeDiameterFront'), freeDiameterRear: pick('freeDiameterRear'),
+  };
+  const keys = ['rateFront', 'rateRear', 'loadSensitivity', 'freeDiameterFront', 'freeDiameterRear'] as const;
+  if (keys.every((k) => (cur[k] ?? null) === next[k])) return f;
   const rest = { ...f };
   delete rest.tires;
-  return next.rateFront === null && next.rateRear === null && next.loadSensitivity === null ? rest : { ...rest, tires: next };
+  return keys.every((k) => next[k] === null) ? rest : { ...rest, tires: next };
 }

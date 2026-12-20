@@ -41,7 +41,7 @@ export interface NativeVehicle {
   /** The .sa picture path (header 12), verbatim. */
   picturePath?: string | null;
   /** App-only tire properties (no .sa field): rates in `units.springRate`, load sensitivity dimensionless. */
-  tires?: { rateFront?: Num; rateRear?: Num; loadSensitivity?: Num };
+  tires?: { rateFront?: Num; rateRear?: Num; loadSensitivity?: Num; freeDiameterFront?: Num; freeDiameterRear?: Num };
   /** App-only damper / inertia properties (`DynamicsSpecs`): `mode` plus the numeric fields, file units. */
   dynamics?: { mode?: string } & { [k: string]: Num | string | undefined };
 }

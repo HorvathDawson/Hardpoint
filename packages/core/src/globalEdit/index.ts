@@ -26,7 +26,9 @@ import { computeFront } from '../frontCompute';
 import { solveFrontAtPose } from '../engineBridge/frontEngine';
 import { SuspensionType, frontSuspensionType } from '../frontType';
 import { computeRear } from '../rear';
-import { FrontRow as F, typeCode, type End, type Side, type SuspensionFile } from '../saFile';
+import { FrontRow as F, scalar, typeCode, type End, type Side, type SuspensionFile, type TireSpecs } from '../saFile';
+import { tireRadii } from '../geometry/tireRadius';
+import { halfTrackForHub } from '../geometry/wheel';
 import type { Vec3 } from '../vec3';
 import { POINT_ROWS_LAST, cellText, gridOf, readCell, rowInfos, writeCell } from './cells';
 
@@ -261,6 +263,39 @@ export function lowerBody(f: SuspensionFile, e: HeightEdit): GlobalEditResult {
 }
 
 /** Row classes for the kinematic ride-height edit (front A-arm / strut). */
+/**
+ * Stand the car on a new LOADED tire radius at one end, keeping the body where it is relative to the wheel
+ * centres: the tire circumference row becomes 2π·radius, and every point of the end (and the ride-height
+ * clearance) drops by the radius change, so the wheel centre stays the same height above the ground minus that
+ * change, exactly as a real tire squashing under the car. The unloaded size is kept in `tires.freeDiameter*`
+ * (recorded from the old circumference the first time, when it isn't stored yet).
+ */
+export function setLoadedRadius(f: SuspensionFile, e: { axle: End; radius: number }): GlobalEditResult {
+  const c = ctxOf(f);
+  const t = tireRadii(f, e.axle);
+  if (!(e.radius > 0) || t.loaded === null) return finish(c, 'loadedRadius', 'No change', ['Loaded radius must be positive and the end needs a tire size.']);
+  const delta = t.loaded - e.radius;
+  for (const row of pointRows(c, e.axle)) for (const s of SIDES) setCell(c, e.axle, row, s, 1, (y) => y - delta);
+  for (const s of SIDES) {
+    setCell(c, e.axle, RIDE_HEIGHT_ROW, s, 0, (y) => y - delta);
+    // the half-track row is at the contact patch: with camber a smaller radius would slide the wheel centre
+    // sideways, so the row moves to keep the hub where it was
+    const circ0 = scalar(f, F.TireCircumference, s, e.axle) ?? 0;
+    const cam = scalar(f, F.Camber, s, e.axle) ?? 0, toe = scalar(f, F.ToeInDeg, s, e.axle) ?? 0;
+    const C1 = 2 * Math.PI * e.radius;
+    setCell(c, e.axle, F.Track, s, 0, (ht) => halfTrackForHub(ht - halfTrackForHub(0, circ0, cam, toe), C1, cam, toe));
+    setCell(c, e.axle, F.TireCircumference, s, 0, () => C1);
+  }
+  const r = finish(c, 'loadedRadius',
+    `Stood the ${e.axle} on a ${len(e.radius)} loaded tire radius (${delta >= 0 ? 'down' : 'up'} ${len(Math.abs(delta))}; the free size is kept)`);
+  const key = e.axle === 'front' ? 'freeDiameterFront' : 'freeDiameterRear';
+  if (!t.freeKnown && t.free !== null) {
+    const cur: TireSpecs = r.file.tires ?? { rateFront: null, rateRear: null, loadSensitivity: null };
+    r.file = { ...r.file, tires: { ...cur, [key]: 2 * t.free } };
+  }
+  return r;
+}
+
 function frontRowBody(row: number, strut: boolean): 'upright' | 'lowerArm' | 'chassis' {
   if (row === F.LowerBallJoint || row === F.TieRodOnSpindle) return 'upright';
   if (row === F.UpperBallJoint) return strut ? 'chassis' : 'upright'; // strut: row 1 = strut top

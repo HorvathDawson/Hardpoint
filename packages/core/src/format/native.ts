@@ -293,7 +293,7 @@ export const writeNative = (doc: NativeDoc): string => stringifyPretty(doc) + '\
 // ---------------------------------------------------------------------------------------------
 // document -> SuspensionFile (the document must have passed `validateNative`)
 
-const TIRE_KEYS = ['rateFront', 'rateRear', 'loadSensitivity'] as const;
+const TIRE_KEYS = ['rateFront', 'rateRear', 'loadSensitivity', 'freeDiameterFront', 'freeDiameterRear'] as const;
 
 /** `vehicle.tires` of a file's tire specs, or null when none is given. */
 function tiresOut(t: TireSpecs | undefined): Obj | null {
@@ -308,8 +308,11 @@ function tiresIn(v: NativeVehicle | undefined): TireSpecs | undefined {
   const t = v?.tires;
   if (!t || typeof t !== 'object') return undefined;
   const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
-  const out: TireSpecs = { rateFront: n(t.rateFront), rateRear: n(t.rateRear), loadSensitivity: n(t.loadSensitivity) };
-  return TIRE_KEYS.some((k) => out[k] !== null) ? out : undefined;
+  const out: TireSpecs = {
+    rateFront: n(t.rateFront), rateRear: n(t.rateRear), loadSensitivity: n(t.loadSensitivity),
+    freeDiameterFront: n(t.freeDiameterFront), freeDiameterRear: n(t.freeDiameterRear),
+  };
+  return TIRE_KEYS.some((k) => (out[k] ?? null) !== null) ? out : undefined;
 }
 
 /** `vehicle.dynamics` of a file's damper / inertia specs, or null when none is given. */

@@ -101,6 +101,10 @@ export interface TireSpecs {
   rateRear: number | null;
   /** Lateral load sensitivity ε: the friction coefficient's drop per unit of relative load gain (e.g. 0.1). */
   loadSensitivity: number | null;
+  /** Unloaded tire diameter, front / rear (file length). The tire circumference row is the LOADED (rolling) size the
+   *  car stands on; this keeps the free size for clearances and CAD. Absent = same as the circumference row. */
+  freeDiameterFront?: number | null;
+  freeDiameterRear?: number | null;
 }
 
 /** Numeric fields of `DynamicsSpecs` (null / absent = not given: the stand-in is used). */

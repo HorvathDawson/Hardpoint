@@ -20,6 +20,7 @@ export * from './frontCompute';
 // Clean wheel / chassis geometry formulas (wheel placement, toe length, CG lateral, spring angles, turn radius, anti-dive)
 export * from './geometry/wheel';
 export * from './geometry/chassis';
+export * from './geometry/tireRadius';
 // The engine the front runs on (docs/ENGINE-DESIGN.md): the bridge from the file, and the corner kernel
 export {
   cachedFrontEngineModel, chassisMover, computeFrontEngine, cpVelocity, frontChassisMover, engineAntiTan, engineForceSlope, engineRollCenter, frontEngineModel,

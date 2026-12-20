@@ -3,7 +3,8 @@
  * keep-out envelopes from the same kinematics Hardpoint uses.
  *
  * Exported per end (f / r), left side, in the link's frame and unit:
- *   ftire_d, ftire_w                       tire diameter and width
+ *   ftire_d, ftire_w                       free (unloaded) tire diameter and width
+ *   ftire_rl                               loaded radius: wheel centre height above the ground at rest
  *   fw<k>_x, _y, _z, fw<k>_ax, _ay, _az    wheel centre and spin axis (pointing outboard) at pose k
  *   fw_n                                   number of poses
  * Pose 0 is ride height. The rest cover droop .. bump, and at the front full lock both ways at each,
@@ -23,6 +24,7 @@ import { ZERO_MOTION, type Motion } from '../session/motion';
 import { DEFAULT_PREFS } from '../frontAArm';
 import { hardpointRows } from '../format/fields';
 import type { End } from '../saFile';
+import { tireRadii } from '../geometry/tireRadius';
 import type { OnshapeLink, OnshapeVariable } from './link';
 
 const MM_PER = { mm: 1, cm: 10, in: 25.4 } as const;
@@ -80,7 +82,7 @@ export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelE
         warnings.push(`${end}: no wheel at ${round(h)} travel, ${round(s)} rack; pose left out`);
         continue;
       }
-      size ??= { d: 2 * w.radius * toLink, w: w.width * toLink };
+      size ??= { d: 2 * (tireRadii(file, end).free ?? w.radius) * toLink, w: w.width * toLink };
       // scene: x = car's right, y = up from the ground with the body moved, z = rearward from the front axle.
       // Body frame: undo the body's heave. Link frame: x left, y rearward, z up from the datum.
       const yLink = w.center[2] * toLink;
@@ -94,7 +96,11 @@ export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelE
       );
       k++;
     }
-    if (size) variables.splice(start, 0, { name: `${e}tire_d`, value: round(size.d) }, { name: `${e}tire_w`, value: round(size.w) });
+    const rl = tireRadii(file, end).loaded;
+    if (size) {
+      variables.splice(start, 0, { name: `${e}tire_d`, value: round(size.d) }, { name: `${e}tire_w`, value: round(size.w) },
+        ...(rl !== null ? [{ name: `${e}tire_rl`, value: round(rl * toLink) }] : []));
+    }
     variables.push({ name: `${e}w_n`, value: k });
 
     // moving points on a finer heave grid (same steer steps)
@@ -146,4 +152,11 @@ export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelE
     variables.push({ name: `${e}p_n`, value: pk });
   }
   return { variables, warnings };
+}
+
+/** The link after the car at `end` moved `deltaFile` (file units, + = down) on its tires, e.g. a new loaded radius:
+ *  the ground rises by that much in the CAD frame, so every exported point stays where the CAD has it. */
+export function shiftLinkGround(link: OnshapeLink, end: End, deltaFile: number, fileMetric: boolean): OnshapeLink {
+  const d = deltaFile * (fileMetric ? MM_PER.cm : MM_PER.in) / MM_PER[link.units];
+  return { ...link, ground: { ...link.ground, [end]: round(link.ground[end] + d, 3) } };
 }

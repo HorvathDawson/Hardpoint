@@ -23,7 +23,7 @@ import(path : "onshape/std/geometry.fs", version : "2384.0");
 // in Onshape goes back to Hardpoint; once Hardpoint's next CSV has it, delete the override.
 //
 // "Hardpoint tires" (use it in the 05 ENVELOPES Part Studio) reads the tire size and the wheel poses
-// Hardpoint writes into the same CSV (ftire_d, ftire_w, fw0_x ... fw0_az, fw_n; r... for the rear;
+// Hardpoint writes into the same CSV (ftire_d free diameter, ftire_rl loaded radius, ftire_w, fw0_x ... fw0_az, fw_n; r... for the rear;
 // pose 0 = ride height) and builds the tire at ride (TIRE-FL ...) and the keep-out envelope, the
 // union of the tire at every pose through bump, droop and lock (ENV-TIRE-FL ...).
 //

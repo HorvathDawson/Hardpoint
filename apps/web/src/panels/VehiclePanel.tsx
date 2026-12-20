@@ -8,6 +8,7 @@ import { useStore } from '../app/store';
 import { Unv, UnvLegend } from '../components/Unverified';
 import { Info } from '../components/Info';
 import { NumberInput, Select } from '../components/Field';
+import { TireRadiusCard } from './TireRadiusCard';
 
 /** `infoRef`: one theory reference for every row (else each row's label resolves its own). */
 function Table({ title, cols, rows, current, uc, infoRef }: { title: string; cols: [string, string]; rows: VehicleRow[]; current: boolean; uc: UnitContext; infoRef?: string }) {
@@ -327,6 +328,7 @@ export function VehiclePanel() {
           ))}
         </div>
         <Tires />
+        <TireRadiusCard uc={derived.uc} />
         <LoadCase uc={uc} />
         <FlldOptimizer />
         {m.warnings.map((w, i) => (
