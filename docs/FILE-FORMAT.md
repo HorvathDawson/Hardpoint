@@ -136,6 +136,7 @@ Each criterion and how the format meets it:
 | `savedResults` | object | no | the `.sa` main-screen results as last saved (header 0–3), verbatim text: `rollCenterHeight` ("Roll Center Ht: 5.78"), `rollCenterLateral` ("Roll Center Right: .40"), `caster.R` / `caster.L`. The app recomputes every result; these are kept for the record and for `.sa` export. Schema 2. |
 | `calculatorMemory` | string \| null | no | the `.sa` calculators' input memory (header 13), verbatim `" ~ "`-joined text. Schema 2. |
 | `workspace` | object | no | app state saved with the document (§3.6) |
+| `onshape` | object | no | link to an Onshape master layout (§3.9) |
 | `source` | object | no | where the document came from (§3.7) |
 | `legacy` | object | no | everything without a named field (§3.8) |
 
@@ -314,6 +315,26 @@ the app has no `source`.
 | `textBlocks` | `{head?, engine?}`: the `.sa`'s second and third text blocks (raw, CRLF line ends). `comments?` holds the raw first block, only when `comments` cannot express it. |
 | `paths` | `{file?, head?, engine?}`: the three path lines of the `.sa` |
 | `sa` | what rewriting the source `.sa` byte for byte needs besides the model (§6.2) |
+
+### 3.9 `onshape` (optional)
+
+Link to an Onshape master layout (`packages/core/src/onshape/link.ts`, `onshape/README.md`):
+
+```json
+"onshape": {"units": "mm", "wheelbase": null, "ground": {"front": -81, "rear": -109}, "mirror": true,
+            "names": {"front": {"upperFramePivotFront": "fu1", "upperBallJoint": "fuo"}, "rear": {}}}
+```
+
+| member | meaning |
+|---|---|
+| `units` | `mm`, `cm` or `in`: unit of the Onshape variables |
+| `wheelbase` | in `units`; `null` = `vehicle.wheelbase` converted |
+| `ground` | Onshape z of the ground under the front and rear axle lines (`units`) |
+| `mirror` | variables hold the left side only; the right side is its mirror image |
+| `names` | per end, hardpoint id → variable stem (`<stem>_x`, `_y`, `_z`; `<stem>_R_x` … when not mirrored) |
+
+Onshape frame: origin on the front axle line at the centreline, +x left, +y rearward, +z up. A
+malformed member is a warning and is ignored. It is not written to `.sa`.
 
 ## 4. Typed text (".375", "108.", ".")
 

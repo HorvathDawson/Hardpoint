@@ -88,3 +88,6 @@ export * from './workbench';
 // Theory & references: textbook maths, citations and the app's modelling choices behind every output
 export * from './theory';
 export * from './engineBridge/vehicleTransient';
+
+// Onshape master-layout link: hardpoint <-> Onshape variable names, CSV exchange
+export * from './onshape';

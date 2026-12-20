@@ -4,7 +4,7 @@
 export const COMMAND_IDS = [
   // File
   'file.new', 'file.open', 'file.save', 'file.saveAs', 'file.openRecent', 'file.openExample', 'file.clearRecent',
-  'file.exportHardpointsCsv', 'file.exportResultsCsv', 'file.exportSa', 'file.printReport', 'file.compare', 'file.clearCompare',
+  'file.exportHardpointsCsv', 'file.exportResultsCsv', 'file.exportSa', 'file.onshape', 'file.printReport', 'file.compare', 'file.clearCompare',
   'file.copyShareLink',
   // Edit
   'edit.undo', 'edit.redo', 'edit.symmetric', 'edit.symmetrizeFromL', 'edit.symmetrizeFromR', 'edit.asymmetry', 'edit.notes',

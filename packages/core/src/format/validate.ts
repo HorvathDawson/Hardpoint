@@ -5,6 +5,7 @@
  */
 import { DATUM_PRESETS, type Datum } from '../datum/datum';
 import { LENGTH_UNITS } from '../datum/units';
+import { sanitizeOnshapeLink } from '../onshape/link';
 import { DYNAMICS_KEYS, SUSPENSION_TYPE_NAMES, GRID_ROWS, HEADER_COUNT, type End } from '../saFile';
 import type { Motion } from '../session/motion';
 import { pointer } from './json';
@@ -151,6 +152,10 @@ export function validateNative(doc: unknown): ValidationResult {
   validateBrackets(doc, c);
   c.str(doc, ['comments'], true);
   c.str(doc, ['notes'], true);
+  if (doc.onshape !== undefined) {
+    const { problem } = sanitizeOnshapeLink(doc.onshape);
+    if (problem) c.warn(['onshape'], `${problem} (ignored)`);
+  }
 
   if (c.obj(doc, ['source'], true)) {
     if (getAt(doc, ['source', 'format']) !== 'sa') c.err(['source', 'format'], `expected "sa", found ${JSON.stringify(getAt(doc, ['source', 'format']))}`);

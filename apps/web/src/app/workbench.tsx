@@ -29,7 +29,8 @@ export type DialogState =
   | { kind: 'asymmetry' }
   | { kind: 'adjust'; tool: AdjustToolId }
   | { kind: 'new' }
-  | { kind: 'notes' };
+  | { kind: 'notes' }
+  | { kind: 'onshape' };
 
 /** What the Theory drawer shows (Help › Theory & references, ⓘ buttons). */
 export type TheoryView =
@@ -402,6 +403,9 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
           return dispatch({ type: 'symmetrize', from: 'R' });
         case 'edit.asymmetry':
           return setDialog({ kind: 'asymmetry' });
+        case 'file.onshape':
+          if (s.doc) setDialog({ kind: 'onshape' });
+          return;
         case 'edit.notes':
           if (s.doc) setDialog({ kind: 'notes' });
           return;

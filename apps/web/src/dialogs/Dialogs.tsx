@@ -17,6 +17,7 @@ import { examples } from '../app/io';
 import { canSaveInPlace } from '../app/platform';
 import { Unv } from '../components/Unverified';
 import { Info } from '../components/Info';
+import { OnshapeDialog } from './OnshapeDialog';
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
@@ -699,5 +700,7 @@ export function Dialogs() {
       return <NewDialog onClose={close} />;
     case 'notes':
       return state.doc ? <NotesDialog onClose={close} /> : null;
+    case 'onshape':
+      return state.doc ? <OnshapeDialog onClose={close} /> : null;
   }
 }

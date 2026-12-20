@@ -1000,3 +1000,64 @@ select {
   outline: none;
   border-color: var(--accent);
 }
+
+/* ---------- Onshape link dialog (File › Onshape link…) ---------- */
+.modal.onshape-dialog {
+  width: min(980px, 94vw);
+}
+
+.onshape-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.onshape-grid h4 {
+  margin: 12px 0 6px;
+}
+
+.onshape-grid h4:first-child {
+  margin-top: 0;
+}
+
+.onshape-grid .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.onshape-grid textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 70px;
+}
+
+.onshape-grid .mono {
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.onshape-names {
+  width: 100%;
+}
+
+.onshape-names th {
+  text-align: left;
+  padding-top: 8px;
+}
+
+.onshape-names .input {
+  width: 9em;
+}
+
+.onshape-grid section:last-child {
+  max-height: 62vh;
+  overflow: auto;
+}
+
+.warn-list {
+  margin: 4px 0;
+  padding-left: 18px;
+  color: var(--warn, #e0b050);
+}

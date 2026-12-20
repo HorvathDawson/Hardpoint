@@ -16,6 +16,7 @@ import {
 import { BRACKET_RECORDS, bracketFromText, bracketPath, bracketText, type NativeBracket } from './records';
 import { captureSaRestore, layoutOfLine1, writeSaLines, type SaModel, type SaRestore } from './saLayout';
 import { cleanTitle } from '../session/rows';
+import { sanitizeOnshapeLink, type OnshapeLink } from '../onshape/link';
 import {
   FORMAT_ID, KNOWN_KEYS, SCHEMA_VERSION, UNIT_SYSTEMS, type LegacyGridRow, type NativeDoc, type NativeEnd, type NativeLegacy,
   type NativeVehicle, type NativeWorkspace, type Num, type Xyz,
@@ -110,6 +111,8 @@ export interface ToNativeOptions {
   workspace?: NativeWorkspace;
   /** Per-document notes (default: the base document's). */
   notes?: string;
+  /** Onshape link (default: the base document's; null removes it). */
+  onshape?: OnshapeLink | null;
   /** The document this file was loaded from: its notes, optimizer setups, source and unknown
    *  fields are kept. */
   base?: unknown;
@@ -222,6 +225,8 @@ export function toNative(f: SuspensionFile, opts: ToNativeOptions = {}): NativeD
   if (notes !== undefined && notes !== '') doc.notes = notes;
   const ws = workspaceOut(opts.workspace, isObj(base?.workspace) ? base.workspace : null);
   if (ws) doc.workspace = ws;
+  const onshape = opts.onshape !== undefined ? opts.onshape : sanitizeOnshapeLink(base?.onshape).link;
+  if (onshape) doc.onshape = onshape;
 
   const keepSource = base ? isObj(base.source) : fromSa(f);
   let restore: SaRestore | null = null;

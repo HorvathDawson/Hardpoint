@@ -7,6 +7,7 @@ import { updatePrefs } from '../prefs';
 import { point, type End, type Side, type SuspensionFile } from '../saFile';
 import { documentBaseName, nativeFileName, readDocument, toSa, writeNativeText, type LoadedDocument } from '../format/document';
 import { commentsBlock, commentsOf, toNative } from '../format/native';
+import type { OnshapeLink } from '../onshape/link';
 import { issueText, type Issue, type NativeDoc, type NativeWorkspace } from '../format/types';
 import type { ClassicSettings } from '../optimize/classic';
 import {
@@ -46,6 +47,10 @@ export interface Doc {
   /** Optimizer setups as last loaded / saved (they are saved with the document, so changing
    *  them makes it dirty). Absent = not tracked (never dirty from the setups). */
   savedOptimizer?: OptimizerSetups;
+  /** Onshape link set in this session (absent = the loaded document's, kept as is). */
+  onshape?: OnshapeLink | null;
+  /** JSON of the Onshape link as last saved (dirty when `onshape` differs). */
+  savedOnshape?: string;
 }
 
 /** One undo step: the document content before / after an edit. */
@@ -118,6 +123,8 @@ export type SessionAction =
   | { type: 'load'; name: string; text: string; origin?: string; note?: string; noticeAction?: NoticeAction }
   /** Edit the document's notes and / or vehicle comments (one undo step). */
   | { type: 'setDocText'; notes?: string; comments?: string }
+  /** Set (or with null remove) the document's Onshape link. */
+  | { type: 'setOnshapeLink'; link: OnshapeLink | null }
   | { type: 'optimizerSmart'; action: SmartSetupAction }
   | { type: 'optimizerClassic'; patch: Partial<ClassicSettings> }
   | { type: 'edit'; edit: GridEdit }
@@ -205,7 +212,13 @@ function buildContext(f: SuspensionFile | null): DatumBuildContext {
 
 export const docNotes = (d: Doc | null | undefined): string => d?.notes ?? '';
 export const isDirty = (s: SessionState): boolean =>
-  !!s.doc && (s.doc.file !== s.doc.saved || docNotes(s.doc) !== (s.doc.savedNotes ?? '') || optimizerDirty(s));
+  !!s.doc && (s.doc.file !== s.doc.saved || docNotes(s.doc) !== (s.doc.savedNotes ?? '') || optimizerDirty(s) || onshapeDirty(s.doc));
+
+const onshapeDirty = (d: Doc): boolean => d.onshape !== undefined && JSON.stringify(d.onshape) !== (d.savedOnshape ?? JSON.stringify(d.native?.onshape ?? null));
+
+/** The document's Onshape link (set in this session, else the loaded one), or null. */
+export const onshapeLinkOf = (s: SessionState): OnshapeLink | null =>
+  !s.doc ? null : s.doc.onshape !== undefined ? s.doc.onshape : (s.doc.native?.onshape ?? null);
 
 /** The optimizer setups differ (in what Save writes) from the ones last loaded / saved. */
 export const optimizerDirty = (s: SessionState): boolean =>
@@ -222,7 +235,7 @@ export const workspaceOf = (s: SessionState): NativeWorkspace => ({
 /** The native document of the session (what Save writes), or null when no document is open. */
 export function nativeDocOf(s: SessionState): NativeDoc | null {
   if (!s.doc) return null;
-  return toNative(s.doc.file, { workspace: workspaceOf(s), base: s.doc.native ?? undefined, notes: docNotes(s.doc) });
+  return toNative(s.doc.file, { workspace: workspaceOf(s), base: s.doc.native ?? undefined, notes: docNotes(s.doc), onshape: s.doc.onshape });
 }
 
 /**
@@ -233,7 +246,7 @@ export function saveDocument(s: SessionState): { fileName: string; text: string 
   if (!s.doc) return null;
   return {
     fileName: nativeFileName(s.doc.name),
-    text: writeNativeText(s.doc.file, { workspace: workspaceOf(s), base: s.doc.native ?? undefined, notes: docNotes(s.doc) }),
+    text: writeNativeText(s.doc.file, { workspace: workspaceOf(s), base: s.doc.native ?? undefined, notes: docNotes(s.doc), onshape: s.doc.onshape }),
   };
 }
 
@@ -408,6 +421,9 @@ export function sessionReducer(s: SessionState, a: SessionAction): SessionState 
         notice: notice(s, 'info', `Updated the ${what} (Undo to revert)`),
       };
     }
+    case 'setOnshapeLink':
+      if (!s.doc) return s;
+      return { ...s, doc: { ...s.doc, onshape: a.link }, notice: notice(s, 'info', a.link ? 'Onshape link updated' : 'Onshape link removed') };
     case 'optimizerSmart': {
       const smart = smartSetupReducer(s.optimizer.smart, a.action);
       return smart === s.optimizer.smart ? s : { ...s, optimizer: { ...s.optimizer, smart } };
@@ -418,7 +434,7 @@ export function sessionReducer(s: SessionState, a: SessionAction): SessionState 
     }
     case 'markSaved':
       return s.doc
-        ? { ...s, doc: { ...s.doc, name: a.name ?? s.doc.name, saved: s.doc.file, savedNotes: docNotes(s.doc), savedOptimizer: s.optimizer }, notice: notice(s, 'info', `Saved ${a.name ?? s.doc.name}`) }
+        ? { ...s, doc: { ...s.doc, name: a.name ?? s.doc.name, saved: s.doc.file, savedNotes: docNotes(s.doc), savedOptimizer: s.optimizer, savedOnshape: JSON.stringify(onshapeLinkOf(s)) }, notice: notice(s, 'info', `Saved ${a.name ?? s.doc.name}`) }
         : s;
     case 'select':
       return { ...s, selection: a.ref, activeEnd: a.ref ? a.ref.end : s.activeEnd };

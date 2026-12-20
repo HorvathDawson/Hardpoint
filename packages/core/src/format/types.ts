@@ -5,6 +5,7 @@ import type { Motion } from '../session/motion';
 import type { SaLinePatch } from './saLayout';
 import { END_SPEC_IDS, SETUP_ROWS } from './fields';
 import { BRACKET_LINKS, type NativeBrackets } from './records';
+import type { OnshapeLink } from '../onshape/link';
 
 export const FORMAT_ID = 'suspension-analyzer';
 export const SCHEMA_VERSION = 2;
@@ -105,6 +106,8 @@ export interface NativeDoc {
   /** The .sa calculator input memory (header 13), verbatim. */
   calculatorMemory?: string | null;
   workspace?: NativeWorkspace;
+  /** Link to an Onshape master layout: variable names per hardpoint and the frame (onshape/link.ts). */
+  onshape?: OnshapeLink;
   source?: { format: 'sa'; firstLine: string };
   legacy?: NativeLegacy;
   [unknown: string]: unknown;
@@ -114,7 +117,7 @@ export interface NativeDoc {
  *  documents: accepted silently and dropped on the next save. Anything else is an unknown field:
  *  reported as a warning and kept on the next save. */
 export const KNOWN_KEYS: Readonly<Record<string, readonly string[]>> = {
-  '': ['format', 'schema', 'generator', 'savedWith', 'units', 'vehicle', 'front', 'rear', 'comments', 'notes', 'savedResults', 'calculatorMemory', 'workspace', 'source', 'legacy'],
+  '': ['format', 'schema', 'generator', 'savedWith', 'units', 'vehicle', 'front', 'rear', 'comments', 'notes', 'savedResults', 'calculatorMemory', 'workspace', 'onshape', 'source', 'legacy'],
   '/savedResults': ['rollCenterHeight', 'rollCenterLateral', 'caster'],
   '/savedResults/caster': ['R', 'L'],
   '/units': ['length', 'angle', 'force', 'mass', 'springRate'],

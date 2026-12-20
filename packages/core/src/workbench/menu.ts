@@ -172,6 +172,7 @@ export function menuBar(ctx: MenuContext): MenuView[] {
           it('print', 'file.printReport', 'Print report…'),
         ],
       },
+      it('onshape', 'file.onshape', 'Onshape link…', { disabled: noDoc, hint: 'Variable names and frame for an Onshape master layout; export the CSV, import values back' }),
       it('compare', 'file.compare', 'Compare with file…', { disabled: noDoc, hint: 'Overlay a second geometry in the views and graphs' }),
       it('compare-clear', 'file.clearCompare', 'Stop comparing', { disabled: !ctx.hasCompare }),
     ],
