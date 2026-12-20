@@ -188,8 +188,11 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
 
   const maximize = useCallback((id: ViewId) => {
     const api = apiRef.current;
-    const p = api?.getPanel(`view-${id}`);
-    if (!api || !p) return;
+    if (!api) return;
+    // a view whose pane was closed is opened again first
+    if (!api.getPanel(`view-${id}`)) showPanel(api, `view-${id}`);
+    const p = api.getPanel(`view-${id}`);
+    if (!p) return;
     if (p.api.isMaximized()) {
       api.exitMaximizedGroup();
       setMaximized(null);
@@ -348,6 +351,8 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
           return maximize('iso');
         case 'view.quad':
           if (apiRef.current?.hasMaximizedGroup()) apiRef.current.exitMaximizedGroup();
+          // All brings back any view whose pane was closed
+          for (const v of ['front', 'side', 'top', 'iso'] as const) if (apiRef.current && !apiRef.current.getPanel(`view-${v}`)) showPanel(apiRef.current, `view-${v}`);
           setMaximized(null);
           setTimeout(() => refit(), 30);
           return;

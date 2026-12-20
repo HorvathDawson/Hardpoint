@@ -141,6 +141,13 @@ export function showPanel(api: DockviewApi, id: string): void {
   }
   const d = PANELS[id];
   if (!d) return;
+  if (d.home === 'center') {
+    // a closed view comes back as its own pane beside the views still open, not as a hidden tab
+    const beside = ['view-top', 'view-side', 'view-front', 'view-iso'].find((r) => r !== id && api.getPanel(r));
+    if (api.hasMaximizedGroup()) api.exitMaximizedGroup();
+    api.addPanel(opts(id, beside ? right(beside) : undefined));
+    return;
+  }
   const ref = d.home === 'left' ? ['inspector', 'hardpoints'] : d.home === 'right' ? ['results', 'graphs', 'geometry'] : d.home === 'bottom' ? ['motion', 'graphs'] : ['view-front'];
   const target = ref.find((r) => api.getPanel(r));
   api.addPanel(opts(id, target ? within(target) : { direction: d.home === 'left' ? 'left' : d.home === 'bottom' ? 'below' : 'right' }));

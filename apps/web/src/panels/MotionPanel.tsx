@@ -66,6 +66,38 @@ export function MotionPanel() {
     dispatch({ type: 'setMotion', patch: { [key]: v } });
   };
   const anyEnabled = Object.values(program.channels).some((c) => c.enabled);
+  /** Load a preset (or the animate table) and start it; the running one pauses instead. */
+  const runPreset = (id: string) => {
+    const active = id === '__table' ? source === 'table' : source === 'channels' && program.preset === id;
+    if (active) return setPlaying((p) => !p);
+    live.current.t = 0;
+    setTime(0);
+    if (id === '__table') setSource('table');
+    else {
+      setSource('channels');
+      act({ type: 'preset', id, metric });
+    }
+    setPlaying(true);
+  };
+  /** Play / pause; with nothing set to animate, Play runs a bump cycle. */
+  const togglePlay = () => {
+    if (!playing && source === 'channels' && !anyEnabled) return runPreset('bump');
+    setPlaying((p) => !p);
+  };
+  const toggleRef = useRef(togglePlay);
+  toggleRef.current = togglePlay;
+  // Space plays / pauses while the Motion panel is open (not while typing or on a focused button)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName))) return;
+      e.preventDefault();
+      toggleRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const group = (end: 'front' | 'rear') => (
     <div>
@@ -77,10 +109,12 @@ export function MotionPanel() {
           return (
             <div key={c.key} className={`motion-ch${ch.enabled ? ' on' : ''}`}>
               <div className="slider-row">
-                <label>
+                <label htmlFor={`motion-${c.key}`}>
                   {c.label} <span className="muted small">{c.unit === '°' ? '°' : displayUnitLabel('length', derived.uc)}</span>
                 </label>
                 <input
+                  id={`motion-${c.key}`}
+                  name={`motion-${c.key}`}
                   type="range"
                   min={c.min}
                   max={c.max}
@@ -133,53 +167,61 @@ export function MotionPanel() {
 
   return (
     <div className="panel panel-pad">
+      <div className="motion-presets" role="group" aria-label="Animate">
+        <span className="muted small">Animate</span>
+        {MOTION_PRESETS.map((p) => {
+          const active = source === 'channels' && program.preset === p.id;
+          return (
+            <button
+              key={p.id}
+              className={`chip${active ? ' on' : ''}`}
+              disabled={!state.doc}
+              onClick={() => runPreset(p.id)}
+              title={`${p.description}${active && playing ? ' Click to pause.' : ' Click to play.'}`}
+              aria-pressed={active}
+            >
+              {active && playing ? '❚❚ ' : '▶ '}
+              {p.label}
+            </button>
+          );
+        })}
+        <button
+          className={`chip${source === 'table' ? ' on' : ''}`}
+          disabled={!state.doc}
+          onClick={() => runPreset('__table')}
+          title="Step through the animate table: dive, then roll, then steer"
+          aria-pressed={source === 'table'}
+        >
+          {source === 'table' && playing ? '❚❚ ' : '▶ '}Table
+        </button>
+        {source === 'table' && <Unv />}
+      </div>
       <div className="player">
         <button
           className={`btn small${playing ? ' on' : ' primary'}`}
-          disabled={!state.doc || (source === 'channels' && !anyEnabled)}
-          onClick={() => setPlaying((p) => !p)}
-          title={source === 'channels' && !anyEnabled ? 'Turn on Animate next to a slider, or pick a preset' : 'Play / pause all animated sliders'}
+          disabled={!state.doc}
+          onClick={togglePlay}
+          title="Play / pause (Space). With nothing set to animate, plays a bump cycle."
         >
           {playing ? '❚❚ Pause' : '▶ Play'}
         </button>
-        <select
-          className="select"
-          style={{ height: 24 }}
-          value={source === 'table' ? '__table' : program.preset}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === '__table') setSource('table');
-            else {
-              setSource('channels');
-              if (v) act({ type: 'preset', id: v, metric });
-            }
-          }}
-          title="Motion program"
-        >
-          <option value="">Custom (per-slider Animate)</option>
-          {MOTION_PRESETS.map((p) => (
-            <option key={p.id} value={p.id} title={p.description}>
-              {p.label}
-            </option>
-          ))}
-          <option value="__table">Animate table (Dive 2, Roll 3, Steer 1)</option>
-        </select>
-        {source === 'table' && <Unv />}
-        <span className="muted small">speed</span>
-        <select className="select" style={{ height: 24 }} value={program.speed} onChange={(e) => act({ type: 'setSpeed', speed: Number(e.target.value) })}>
-          {SPEEDS.map((s) => (
-            <option key={s} value={s}>
-              {s}×
-            </option>
-          ))}
-        </select>
+        <label className="small" htmlFor="motion-speed" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          <span className="muted">speed</span>
+          <select id="motion-speed" name="motion-speed" className="select" style={{ height: 24 }} value={program.speed} onChange={(e) => act({ type: 'setSpeed', speed: Number(e.target.value) })}>
+            {SPEEDS.map((s) => (
+              <option key={s} value={s}>
+                {s}×
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="small" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-          <input type="checkbox" checked={program.loop} onChange={(e) => act({ type: 'setLoop', loop: e.target.checked })} /> loop
+          <input type="checkbox" name="motion-loop" checked={program.loop} onChange={(e) => act({ type: 'setLoop', loop: e.target.checked })} /> loop
         </label>
         <span className="muted small num">t {formatFixed(time, 1)} s</span>
         <span className="spacer" />
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} className="small">
-          <input type="checkbox" checked={state.motion.linkRoll} onChange={(e) => dispatch({ type: 'setMotion', patch: { linkRoll: e.target.checked } })} />
+          <input type="checkbox" name="motion-link-roll" checked={state.motion.linkRoll} onChange={(e) => dispatch({ type: 'setMotion', patch: { linkRoll: e.target.checked } })} />
           Link front &amp; rear roll
         </label>
         <button
@@ -194,6 +236,9 @@ export function MotionPanel() {
           Static <span className="kbd">R</span>
         </button>
       </div>
+      <p className="muted small motion-hint">
+        Pick a motion above, or press ▶ Animate next to any slider to build your own. Space plays and pauses.
+      </p>
       <div className="motion-grid">
         {group('front')}
         {group('rear')}

@@ -84,6 +84,7 @@ export interface MotionPreset {
 export const MOTION_PRESETS: readonly MotionPreset[] = [
   { id: 'bump', label: 'Pure bump', description: 'Front dive and rear squat together (heave).', channels: { dive: { enabled: true, min: -2, max: 2, period: 2 }, squat: { enabled: true, min: -2, max: 2, period: 2 } } },
   { id: 'roll', label: 'Pure roll', description: 'Body roll only.', channels: { roll: { enabled: true, min: -3, max: 3, period: 2.5 } } },
+  { id: 'steer', label: 'Steer', description: 'Rack travel left to right and back.', channels: { steer: { enabled: true, min: -2, max: 2, period: 3 } } },
   {
     id: 'brakeIntoCorner',
     label: 'Brake into corner',

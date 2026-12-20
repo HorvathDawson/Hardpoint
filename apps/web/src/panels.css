@@ -626,6 +626,45 @@
 }
 
 /* ---------- motion player ---------- */
+.motion-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding-bottom: 8px;
+}
+
+.motion-presets .chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.motion-presets .chip:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.motion-presets .chip.on {
+  color: #0b0d11;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.motion-presets .chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.motion-hint {
+  margin: 6px 0 2px;
+}
+
 .player {
   display: flex;
   flex-wrap: wrap;

@@ -169,11 +169,24 @@ function Out({ shared }: { shared: SharedGl }) {
 export function SharedGlProvider({ children }: { children: ReactNode }) {
   const [shared] = useState(() => new SharedGl());
   const host = useRef<HTMLDivElement>(null);
+  // A lost WebGL context (GPU reset, driver timeout, sleep, too many contexts in the browser) leaves the canvas blank
+  // for good; remount the canvas, which brings a fresh context, and every view redraws into it.
+  const [generation, setGeneration] = useState(0);
+  const onCreated = useCallback((s: RootState) => {
+    const canvas = s.gl.domElement;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      console.warn('Hardpoint: WebGL context lost, rebuilding the 3D canvas');
+      setTimeout(() => setGeneration((g) => g + 1), 250);
+    }, { once: true });
+  }, []);
   return (
     <SharedCtx.Provider value={shared}>
       <div ref={host} className="gl-host">
         <div className="gl-layer">
           <Canvas
+            key={generation}
+            onCreated={onCreated}
             eventSource={host as React.RefObject<HTMLElement>}
             frameloop="demand"
             dpr={[1, 2]}
