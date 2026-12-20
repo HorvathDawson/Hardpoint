@@ -57,11 +57,13 @@ describe('bands on the Austin A40', () => {
     const [front, rear] = resultsModel(a, 'cm');
     const row = (label: string) => front.groups.flatMap((g) => g.rows).find((r) => r.label === label)!;
     expect(row('Camber').band).toEqual({ range: 'camberFront', L: 'good', R: 'good' });
-    // 13.6 mm scrub: green (the value is in cm)
+    // about 0 mm scrub: green (the value is in cm)
     expect(row('Scrub radius').band?.L).toBe('good');
-    expect(row('Caster').band?.L).toBe('caution');
+    // 4.8 deg caster from the STEP knuckle at ride
+    expect(row('Caster').band?.L).toBe('good');
     expect(row('Half track').band).toBeUndefined();
-    expect(front.summary[0].band).toEqual({ range: 'rcFront', value: 'good' });
+    // 127 mm geometric front roll centre: higher than the green band
+    expect(front.summary[0].band).toEqual({ range: 'rcFront', value: 'caution' });
     expect(rear.groups[0].rows.find((r) => r.label === 'Camber')!.band?.range).toBe('camberRear');
   });
 

@@ -78,8 +78,22 @@ for (const end of ['front', 'rear'] as const) {
 }
 
 const link = defaultOnshapeLink(doc);
+// Coil-overs: the file's spring rows are the spring's line of action, and the engine moves the lower one with
+// the lower arm. On a coil-over the perches ride on the shock body, so a perch point 285 mm up the shock would
+// swing sideways with the arm and the spring motion ratio would collapse through bump. The spring rows are
+// therefore the coil-over's eye mounts (same line, same length change) and are not linked to the perch
+// variables (fpu / fpl, rpu / rpl), which stay in Onshape for the spring seats themselves.
+for (const end of ['front', 'rear'] as const) {
+  delete link.names[end].upperSpringPad;
+  delete link.names[end].lowerSpringPad;
+}
 const applied = applyOnshapeVariables(doc, link, values);
 const a40 = applied.doc;
+for (const end of ['front', 'rear'] as const) {
+  const h = a40[end].hardpoints;
+  h.upperSpringPad = JSON.parse(JSON.stringify(h.upperShockMount));
+  h.lowerSpringPad = JSON.parse(JSON.stringify(h.lowerShockMount));
+}
 a40.onshape = { ...link, wheelbase: need('wb'), ground: { front: need('ground_f'), rear: need('ground_r') } };
 a40.vehicle = {
   ...a40.vehicle,
@@ -92,7 +106,7 @@ a40.vehicle = {
   frontBrakingPct: 65,
   analyzedEnds: 2,
 };
-a40.comments = 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Shock and spring points are a proposal: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin\' Miata alignment -1.0/-1.5 camber. Corner weights and CG are placeholders.';
+a40.comments = 'Austin A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Front points rebuilt from the STEP ball-joint spheres (228.7 mm apart). Shock points are a proposal; the spring rows are the coil-over eye mounts: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin\' Miata alignment -1.0/-1.5 camber. Corner weights and CG are placeholders.';
 a40.generator = 'scripts/make-a40.ts';
 
 const text = writeNative(a40);
