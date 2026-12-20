@@ -1,0 +1,25 @@
+{
+  "name": "@sa/gpu",
+  "private": true,
+  "version": "0.0.0",
+  "description": "WebGPU batch evaluator for the @sa/core optimizer (WGSL version of the front A-arm corner solve, f32), with a CPU fallback.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@sa/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@webgpu/types": "^0.1.74",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2",
+    "webgpu": "^0.6.2"
+  }
+}

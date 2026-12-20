@@ -1,0 +1,24 @@
+{
+  "name": "@sa/core",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Framework-free engine, file formats and view models of Hardpoint.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "bench": "vitest bench --run --reporter=verbose",
+    "bench:main": "node bench/run-bundled.mjs",
+    "bench:rear": "node bench/run-bundled.mjs bench/rearScreen.bench.ts",
+    "typecheck": "tsc -b"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "katex": "^0.19.1",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

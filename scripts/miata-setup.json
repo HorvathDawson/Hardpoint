@@ -1,0 +1,24 @@
+{
+  "chassis": "Mazda MX-5 Miata NA",
+  "comments": "Stock Mazda MX-5 / Miata NA, built from the A40's Miata arms and knuckles placed on Dawson's Miata front subframe scan (pivots only widened, 74.5 mm a side to the 1410 front track; rack 95 mm further back than the A40's original rack, from Dawson's Miata subframe scan) and the A40 rear pickups un-narrowed to the Miata rear track. Wheelbase 2265, 185/60R14 ET45. Arms at the A40's ride pose (stock ride height unknown). Coil-overs, springs and alignment copied from the A40 setup; weights and CG are placeholders.",
+  "front": {
+    "camber": -1.0,
+    "toeIn": 0.075,
+    "spring": 120
+  },
+  "rear": {
+    "camber": -1.5,
+    "toeIn": 0.075,
+    "spring": 70
+  },
+  "frontBrakingPct": 65,
+  "generator": "scripts/make-example.ts",
+  "cornerWeights": {
+    "LF": 240,
+    "RF": 240,
+    "LR": 238,
+    "RR": 238
+  },
+  "cgHeight": 45,
+  "_notes": "955 kg kerb (MX-5 NA 1.6, auto-data.net) split ~50/50; CG height a placeholder. Springs and alignment copied from the A40 setup."
+}
