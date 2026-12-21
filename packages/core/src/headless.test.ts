@@ -23,10 +23,10 @@ describe('headless build (garage build scripts)', () => {
     });
     it(`plots ${name}'s coil-over shock motion ratio as the spring's (no separate shock)`, () => {
       const f = readDocument(readFileSync(ex + name, 'utf8'), name).file;
-      for (const sweep of ['dive', 'rearSquat']) {
+      for (const sweep of ['dive', 'rearSquat'] as const) {
         const g = runGraph(f, { sweep, quantities: [13, 14], side: 0, range: { start: -2, goingTo: 2, step: 1 } }, DEFAULT_PREFS);
-        const [spring, shock] = [13, 14].map((q) => g.series.find((s: { quantity: number }) => s.quantity === q)!.y);
-        expect(shock.every((v: number) => v > 0.3)).toBe(true);
+        const [spring, shock] = [13, 14].map((q) => g.series.find((s) => s.quantity === q)!.y);
+        expect(shock.every((v) => v !== null && v > 0.3)).toBe(true);
         expect(shock).toEqual(spring);
       }
     });
