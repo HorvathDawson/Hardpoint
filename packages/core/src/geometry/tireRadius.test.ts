@@ -8,11 +8,11 @@ import { withTires } from '../panels/vehicle';
 import { FrontRow, scalar } from '../saFile';
 import { tireRadii } from './tireRadius';
 
-const text = readFileSync(join(__dirname, '..', '__fixtures__', 'examples', 'Austin A40.susp'), 'utf8');
+const text = readFileSync(join(__dirname, '..', '__fixtures__', 'examples', 'Austin Miat-A40.susp'), 'utf8');
 const doc = fromNative(text).doc;
 const link = doc.onshape!;
 
-describe('loaded tire radius (Austin A40)', () => {
+describe('loaded tire radius (Austin Miat-A40)', () => {
   const f0 = withTires(fromNative(text).file, { rateFront: 204, rateRear: 204, loadSensitivity: null });
   const t0 = tireRadii(f0, 'front');
 

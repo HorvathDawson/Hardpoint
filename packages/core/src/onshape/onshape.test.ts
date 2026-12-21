@@ -90,8 +90,8 @@ describe('Onshape link', () => {
   });
 });
 
-describe('onshapeWheelVariables (Austin A40)', () => {
-  const text = readFileSync(join(DIR, 'Austin A40.susp'), 'utf8');
+describe('onshapeWheelVariables (Austin Miat-A40)', () => {
+  const text = readFileSync(join(DIR, 'Austin Miat-A40.susp'), 'utf8');
   const doc = fromNative(text).doc;
   const link = doc.onshape!;
   const vars = new Map(onshapeWheelVariables(doc, link).variables.map((v) => [v.name, v.value]));

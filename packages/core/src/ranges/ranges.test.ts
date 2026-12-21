@@ -48,8 +48,8 @@ describe('safe ranges', () => {
   });
 });
 
-describe('bands on the Austin A40', () => {
-  const doc = readDocument(readFileSync(join(__dirname, '../__fixtures__/examples/Austin A40.susp'), 'utf8'), 'Austin A40.susp');
+describe('bands on the Austin Miat-A40', () => {
+  const doc = readDocument(readFileSync(join(__dirname, '../__fixtures__/examples/Austin Miat-A40.susp'), 'utf8'), 'Austin Miat-A40.susp');
   const f = doc.file;
   const a = analyze(f, ZERO_MOTION, DEFAULT_PREFS);
 
