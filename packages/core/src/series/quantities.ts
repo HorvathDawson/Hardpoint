@@ -177,7 +177,8 @@ export function frontQuantities(
     v[11] = out.springAngleFromFront.current;
     v[12] = out.springAngleFromSide.current;
     v[13] = fin(mrs.spring[s]);
-    v[14] = flags.shock ? fin(mrs.shock[s]) : 0;
+    // no separate shock (coil-over, push / pull rod): the damper sits on the spring's line, so its ratio is the spring's
+    v[14] = flags.shock ? fin(mrs.shock[s]) : fin(mrs.spring[s]);
     v[15] = flags.rollBar ? fin(mrs.bar[s]) : 0;
     v[16] = flags.sensor ? fin(mrs.sensor[s]) : 0;
     v[17] = out.fvSwingArm.current;
@@ -299,7 +300,7 @@ export function rearQuantities(f: SuspensionFile, st: SweepState, o: QuantityOpt
     v[12] = val(`springAngleFromSide_${s}`);
     if (mrs) {
       v[13] = mrs.spring[s];
-      v[14] = sFlags.shock ? mrs.shock[s] : 0;
+      v[14] = sFlags.shock ? mrs.shock[s] : mrs.spring[s];
       v[15] = sFlags.rollBar ? mrs.bar[s] : 0;
       v[16] = sFlags.sensor ? mrs.sensor[s] : 0;
     }

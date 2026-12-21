@@ -46,7 +46,8 @@ describe('loaded tire radius (Austin A40)', () => {
     expect(after.get('ftire_d')).toBeCloseTo(before.get('ftire_d')!, 1);
     expect(after.get('ftire_rl')).toBeCloseTo(t0.fromRate! * 10, 1);
     expect(before.get('ftire_rl')).toBeCloseTo(t0.loaded! * 10, 1);
-    // file cells hold 0.01 cm, so a lowered point can round by up to ~0.1 mm
-    for (const k of ['fw0_x', 'fw0_y', 'fw0_z', 'fuo_0_z', 'flo_0_z']) if (before.has(k)) expect(Math.abs(after.get(k)! - before.get(k)!), k).toBeLessThan(0.15);
+    // file cells hold 0.01 cm, so each lowered point rounds by up to 0.05 mm, and the pose solve through
+    // several rounded points can carry that to ~0.2 mm at the upper ball joint
+    for (const k of ['fw0_x', 'fw0_y', 'fw0_z', 'fuo_0_z', 'flo_0_z']) if (before.has(k)) expect(Math.abs(after.get(k)! - before.get(k)!), k).toBeLessThan(0.25);
   });
 });
