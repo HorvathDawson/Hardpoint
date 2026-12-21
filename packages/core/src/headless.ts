@@ -51,7 +51,7 @@ export interface VehicleSetup {
 /**
  * Double wishbones front and rear from an Onshape `name,mm` hardpoint CSV (the stems in
  * garage content/a40/hardpoint/hardpoints.csv and scripts/miata-points.csv: fu1, fl1, fuo, flo, fti, fto, fsu/fsl, fwc, rl1/rl2/rloa/rlob, rwc, wb,
- * ground_f/r, tire_d/w). The rear H-arm is an A-arm to the midpoint of its two outer bushings plus a
+ * ground_f/r, tire_d/w, and optionally tire_rl, the radius the car stands on: tire_d is then only the free size). The rear H-arm is an A-arm to the midpoint of its two outer bushings plus a
  * toe link from the inner axis to rloa. Coil-over spring rows are the shock eyes. Returns the .susp text.
  */
 export function buildFromOnshapeCsv(csvText: string, setup: VehicleSetup, templateSa: string): { text: string; warnings: string[]; changed: number } {
@@ -80,6 +80,18 @@ export function buildFromOnshapeCsv(csvText: string, setup: VehicleSetup, templa
   delete doc.savedResults;
   doc.calculatorMemory = null;
   const cm = (mm: number) => Math.round(mm) / 10;
+  // The car stands on the loaded radius; without tire_rl the free one stands in for it.
+  const freeD = need('tire_d');
+  const loadedR = values.get('tire_rl') ?? freeD / 2;
+  if (!(loadedR > 0) || loadedR > freeD / 2) throw new Error(`tire_rl (${loadedR}) must be above 0 and no more than half of tire_d (${freeD / 2})`);
+  const groundWarnings: string[] = [];
+  if (values.has('tire_rl')) {
+    doc.vehicle.tires = { ...doc.vehicle.tires, freeDiameterFront: freeD / 10, freeDiameterRear: freeD / 10 };
+    for (const e of ['f', 'r'] as const) {
+      const gap = need(`${e}wc_z`) - need(`ground_${e}`) - loadedR;
+      if (Math.abs(gap) > 1) groundWarnings.push(`ground_${e} is ${Math.abs(gap).toFixed(1)} mm too ${gap > 0 ? 'low' : 'high'} for a ${loadedR} mm loaded radius under ${e}wc_z`);
+    }
+  }
 
   doc.rear = JSON.parse(JSON.stringify(doc.front));
   doc.rear.specs = { ...doc.rear.specs, steering: 0, steerSensor: 0, travelSensor: 0, rollBar: 0, lateralLocator: -1 };
@@ -89,7 +101,7 @@ export function buildFromOnshapeCsv(csvText: string, setup: VehicleSetup, templa
     for (const id of ['upperShockMount', 'lowerShockMount']) e.hardpoints[id] = { L: [null, null, null], R: [null, null, null] };
     const s = setup[end];
     const wc = need(`${end[0]}wc_x`);
-    const circ = Math.PI * need('tire_d');
+    const circ = 2 * Math.PI * loadedR;
     const half = cm(halfTrackForHub(wc, circ, s.camber, s.toeIn));
     e.setup = {
       ...e.setup,
@@ -141,6 +153,6 @@ export function buildFromOnshapeCsv(csvText: string, setup: VehicleSetup, templa
   }
   out.comments = setup.comments;
   if (setup.generator) out.generator = setup.generator;
-  return { text: writeNative(out), warnings: applied.warnings, changed: applied.changed.length };
+  return { text: writeNative(out), warnings: [...groundWarnings, ...applied.warnings], changed: applied.changed.length };
 }
 
