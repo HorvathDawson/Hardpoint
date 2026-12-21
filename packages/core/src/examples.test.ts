@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { exampleName, findExample, listExamples } from './examples';
+import { exampleName, findExample, listExamples, replaceExampleText } from './examples';
 import { parseSuspensionFile } from './saFile';
 
 const DIR = join(__dirname, '__fixtures__', 'examples');
@@ -38,4 +38,14 @@ describe('listExamples', () => {
     expect(findExample(list, 'missing')).toBeUndefined();
   });
   it('handles an empty map', () => expect(listExamples({})).toEqual([]));
+});
+
+describe('replaceExampleText', () => {
+  it('swaps the text of the named example only', () => {
+    const list = listExamples({ 'a/One.susp': 'old', 'b/Two.sa': 'two' });
+    expect(replaceExampleText(list, 'One.susp', 'new')).toBe(true);
+    expect(findExample(list, 'One')?.text).toBe('new');
+    expect(findExample(list, 'Two')?.text).toBe('two');
+    expect(replaceExampleText(list, 'Three.susp', 'x')).toBe(false);
+  });
 });
