@@ -26,8 +26,8 @@ describe('Ackermann maths', () => {
   });
 });
 
-describe('Ackermann on the Austin A40', () => {
-  const f = readDocument(readFileSync(join(__dirname, '../__fixtures__/examples/Austin A40.susp'), 'utf8'), 'Austin A40.susp').file;
+describe('Ackermann on the Austin Miat-A40', () => {
+  const f = readDocument(readFileSync(join(__dirname, '../__fixtures__/examples/Austin Miat-A40.susp'), 'utf8'), 'Austin Miat-A40.susp').file;
   const c = ackermannCurve(f, DEFAULT_PREFS);
   it('sweeps the steering and finds moderate Ackermann', () => {
     expect(ackermannSupport(f).ok).toBe(true);

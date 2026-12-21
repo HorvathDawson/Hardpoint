@@ -3,13 +3,13 @@
  * last design picked here under its own key, so the desktop work on the same device stays as it was.
  */
 import { applySettings, findExample, restoreAction, sessionReducer, type SessionState } from '@sa/core';
-import { examples } from '../app/io';
+import { currentExampleFile, examples } from '../app/io';
 import { loadAutosave, loadSettings } from '../app/platform';
 
 const LAST_KEY = 'hardpoint.mobile.last';
 /** Set when the person asks for the full workbench on a phone, so the workbench stops sending them here. */
 export { FULL_APP_KEY } from './redirect';
-const DEFAULT_EXAMPLE = 'Austin A40';
+const DEFAULT_EXAMPLE = 'Austin Miat-A40';
 
 export interface LastPick {
   name: string;
@@ -53,7 +53,7 @@ export function initialMobileSession(s0: SessionState): SessionState {
       const out = sessionReducer(s, { type: 'load', name: last.name, text: last.text });
       if (out.doc) {
         // a bundled example is re-read from the bundle, so a newer build's copy wins
-        const ex = last.from === 'example' ? examples.find((e) => e.file === last.name) : undefined;
+        const ex = last.from === 'example' ? examples.find((e) => e.file === currentExampleFile(last.name)) : undefined;
         return { ...(ex ? sessionReducer(s, { type: 'load', name: ex.file, text: ex.text }) : out), notice: null };
       }
     } catch {

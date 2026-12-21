@@ -7,9 +7,9 @@ import { ZERO_MOTION } from '../session/motion';
 import { rollCenterAt, rollCenterEnds, rollCenterMigration } from './rollCenterMigration';
 
 const DIR = join(__dirname, '..', '__fixtures__', 'examples');
-const f = readDocument(readFileSync(join(DIR, 'Austin A40.susp'), 'utf8'), 'a.susp').file;
+const f = readDocument(readFileSync(join(DIR, 'Austin Miat-A40.susp'), 'utf8'), 'a.susp').file;
 
-describe('rollCenterMigration (Austin A40)', () => {
+describe('rollCenterMigration (Austin Miat-A40)', () => {
   it('has both ends', () => expect(rollCenterEnds(f)).toEqual(['front', 'rear']));
 
   const front = rollCenterMigration(f, DEFAULT_PREFS, 'front', { steps: 11, gridSteps: 5 });

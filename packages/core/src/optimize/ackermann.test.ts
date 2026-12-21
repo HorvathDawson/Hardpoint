@@ -10,10 +10,10 @@ import { CpuEvaluator } from './evaluator';
 import { optimize } from './optimizer';
 import { compileProblem } from './problem';
 
-const f = readDocument(readFileSync(join(__dirname, '..', '__fixtures__', 'examples', 'Austin A40.susp'), 'utf8'), 'a.susp').file;
+const f = readDocument(readFileSync(join(__dirname, '..', '__fixtures__', 'examples', 'Austin Miat-A40.susp'), 'utf8'), 'a.susp').file;
 const UC = { prefs: { preset: 'native' as const }, metric: true };
 
-describe('ackermann metric and the steering recipe (Austin A40)', () => {
+describe('ackermann metric and the steering recipe (Austin Miat-A40)', () => {
   const setup = smartSetupReducer(defaultSmartSetup(), { type: 'recipe', id: 'steering', metric: true });
   const c = compileProblem(f, buildProblem(setup, DEFAULT_PREFS, UC));
   const mi = (name: string) => c.metrics.findIndex((m) => m.name === name);

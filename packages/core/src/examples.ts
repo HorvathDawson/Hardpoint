@@ -6,7 +6,7 @@
 export interface ExampleFile {
   /** Display name: file name without directories and the `.sa` / `.susp` extension. */
   name: string;
-  /** File name with its extension, e.g. `"Austin A40.susp"` (what the document is opened as). */
+  /** File name with its extension, e.g. `"Austin Miat-A40.susp"` (what the document is opened as). */
   file: string;
   text: string;
 }
