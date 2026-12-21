@@ -4,7 +4,7 @@
  *
  *   cd packages/core && npx tsx ../../scripts/make-example.ts ../../scripts/miata-points.csv ../../scripts/miata-setup.json "Mazda Miata NA.susp"
  *
- * The Austin A40's design lives in the garage repo; scripts/sync-a40.ts builds that one.
+ * The Austin Miat-A40's design lives in the garage repo; scripts/sync-a40.ts builds that one.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

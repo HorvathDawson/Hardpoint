@@ -3,7 +3,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { applySettings, findExample, matchShortcut, restoreAction, sessionReducer } from '@sa/core';
 import { StoreProvider } from './app/store';
 import { WorkbenchProvider, useWorkbench } from './app/workbench';
-import { examples } from './app/io';
+import { currentExampleFile, examples } from './app/io';
 import { loadAutosave, loadSettings } from './app/platform';
 import { Dock } from './layout/Dock';
 import { MenuBar } from './layout/MenuBar';
@@ -38,7 +38,7 @@ function Overlays() {
   );
 }
 
-const DEFAULT_EXAMPLE = 'Austin A40';
+const DEFAULT_EXAMPLE = 'Austin Miat-A40';
 
 function useShortcuts() {
   const { run, dialog } = useWorkbench();
@@ -85,10 +85,10 @@ export default function App() {
         // an unedited bundled example is reloaded from the bundle, so a newer copy of the example
         // replaces one autosaved by an older build; edited documents are restored as saved
         const snap = saved as { name?: unknown; savedDoc?: unknown } | null;
-        const stale = !!snap && snap.savedDoc === null && examples.some((e) => e.file === snap.name);
+        const stale = !!snap && snap.savedDoc === null && typeof snap.name === 'string' && examples.some((e) => e.file === currentExampleFile(snap.name as string));
         const restore = saved && !stale ? restoreAction(saved) : null;
         if (restore) return sessionReducer(s, restore);
-        const bundled = stale ? examples.find((e) => e.file === snap!.name) : undefined;
+        const bundled = stale ? examples.find((e) => e.file === currentExampleFile(snap!.name as string)) : undefined;
         if (bundled) return { ...sessionReducer(s, { type: 'load', name: bundled.file, text: bundled.text }), notice: null };
         const ex = findExample(examples, DEFAULT_EXAMPLE) ?? examples[0];
         return ex ? { ...sessionReducer(s, { type: 'load', name: ex.file, text: ex.text }), notice: null } : s;

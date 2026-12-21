@@ -1,5 +1,5 @@
 /**
- * Rebuilds the bundled "Austin A40.susp" from the garage repo, which owns the A40 design:
+ * Rebuilds the bundled "Austin Miat-A40.susp" from the garage repo, which owns the A40 design:
  * content/a40/hardpoint/hardpoints.csv (Onshape name,mm) and setup.json (springs, alignment,
  * weights, comments). The example records the garage commit it came from.
  *
@@ -21,4 +21,4 @@ try {
 }
 const setup = JSON.parse(readFileSync(join(src, 'setup.json'), 'utf8'));
 setup.generator = `garage content/a40/hardpoint @ ${sha} (scripts/sync-a40.ts)`;
-buildExample(readFileSync(join(src, 'hardpoints.csv'), 'utf8'), setup, 'Austin A40.susp');
+buildExample(readFileSync(join(src, 'hardpoints.csv'), 'utf8'), setup, 'Austin Miat-A40.susp');
