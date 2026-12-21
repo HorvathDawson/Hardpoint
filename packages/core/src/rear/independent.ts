@@ -23,7 +23,7 @@ import { gainsWorkspace } from '../engine/corner/travel';
 import { M } from '../engine/measures/corner';
 import { endSpringFlags, fileLengthScale, frontCornerDefOf } from '../engineBridge/frontCorner';
 import {
-  bodyToGround, engineCornerSolve, engineRollCenter, instantCenters, isoToFile, slot, solveFrontCorner,
+  bodyToGround, engineCornerSolve, engineRollCenter, instantCenters, modelToFile, slot, solveFrontCorner,
   type AxleEngineModel, type EngineCornerState, type EnginePose,
 } from '../engineBridge/frontEngine';
 import { compileCorner, type Pt } from '../engine/corner/kernel';
@@ -111,14 +111,23 @@ export interface RearEngineModel extends AxleEngineModel {
 /** The rear has no rack: the corner's tie rod (toe link) is fixed to the body. Any unit axis will do. */
 const NO_RACK: Pt = [0, 1, 0];
 
+/** A rear corner's inputs in the front grid's axes, which the corner builder reads: the rear grid's z is + FORWARD
+ *  (datum/frame.ts), the front's + rearward. Without this the corner is built mirrored front to back, which leaves
+ *  camber, roll center and motion ratios right but turns toe change, caster change and anti-squat around. */
+function rearwardZ(a: AArmInputs): AArmInputs {
+  const out = { ...a } as Record<string, unknown>;
+  for (const [key, v] of Object.entries(a)) if (Array.isArray(v)) out[key] = [v[0], v[1], -v[2]];
+  return out as unknown as AArmInputs;
+}
+
 /** Compile both rear corners as double-wishbone corners (file frame -> ISO body frame with its origin on the ground
- *  under the rear axle centerline, as the rear grid). Throws if a corner does not assemble at its design position. */
+ *  under the rear axle centerline, as the rear grid; `rearwardZ`). Throws if a corner does not assemble at its design position. */
 export function rearEngineModel(file: SuspensionFile, inputs: Record<Side, AArmInputs>): RearEngineModel {
   const k = fileLengthScale(file);
-  const part = (s: Side) => frontCornerDefOf('doubleWishbone', inputs[s], s, k, NO_RACK);
+  const part = (s: Side) => frontCornerDefOf('doubleWishbone', rearwardZ(inputs[s]), s, k, NO_RACK);
   const R = part('R'), L = part('L');
   return {
-    k, inputs,
+    k, inputs, zForward: true,
     defs: { R: R.def, L: L.def },
     progs: { R: compileCorner(R.def), L: compileCorner(L.def) },
     spindleLen: { R: R.spindle.L, L: L.spindle.L },
@@ -130,13 +139,14 @@ export const rearPose = (m: AxleEngineModel, st: RearState): EnginePose =>
   ({ dive: st.squat * m.k, roll: st.roll / DEG, pitch: 0, rack: 0 });
 
 /** Contact patch of a solved corner in the ground-fixed file frame of its side. */
-const cpFile = (m: AxleEngineModel, s: Side, cs: EngineCornerState): Vec3 => isoToFile(bodyToGround(cs.pose, slot(cs.o, O.CP)), s, m.k);
+const cpFile = (m: AxleEngineModel, s: Side, cs: EngineCornerState): Vec3 => modelToFile(m, bodyToGround(cs.pose, slot(cs.o, O.CP)), s);
 
 /** Anti-squat (%) of an independent rear: drive torque reacted on the body, so the line runs from the wheel center to
- *  the side-view IC (Milliken & Milliken, RCVD); 100 x tan / ((CG height above the ground) / wheelbase). */
+ *  the side-view IC (Milliken & Milliken, RCVD); 100 x tan / ((CG height above the ground) / wheelbase).
+ *  z is + forward: positive with the IC above the hub ahead of the axle, or below it behind. */
 function antiSquatPct(sv: Vec3 | null, hub: Vec3, cgAboveGround: number, wb: number): number {
   if (!sv || !cgAboveGround) return 0;
-  return (100 * ((sv[1] - hub[1]) / (hub[2] - sv[2]))) / (cgAboveGround / wb);
+  return (100 * ((sv[1] - hub[1]) / (sv[2] - hub[2]))) / (cgAboveGround / wb);
 }
 
 export function computeRearIndependent(file: SuspensionFile, state: RearState, prefs: RearPrefs): RearResult {

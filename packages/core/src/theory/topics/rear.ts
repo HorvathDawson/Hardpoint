@@ -234,9 +234,9 @@ When the upper (or lower) links are angled in plan view, they also locate the ax
     formulas: [
       {
         label: 'Anti-squat (independent, inboard differential; engine)',
-        tex: tex`\mathrm{AS} = 100\cdot\frac{(h_{SV} - h_{w})/(z_{w} - z_{SV})}{(h - s)/\ell}`,
-        text: 'AS% = 100 ((h_SV - h_w) / (z_w - z_SV)) / ((h - squat) / WB)',
-        note: 'Ground-fixed file frame: $z$ rearward, so a side-view IC ahead of the hub has $z_{SV} < z_w$.',
+        tex: tex`\mathrm{AS} = 100\cdot\frac{(h_{SV} - h_{w})/(z_{SV} - z_{w})}{(h - s)/\ell}`,
+        text: 'AS% = 100 ((h_SV - h_w) / (z_SV - z_w)) / ((h - squat) / WB)',
+        note: 'Ground-fixed file frame: $z$ forward at the rear, so a side-view IC ahead of the hub has $z_{SV} > z_w$.',
       },
       {
         label: 'Anti-squat',

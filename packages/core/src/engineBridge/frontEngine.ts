@@ -66,6 +66,8 @@ export interface AxleEngineModel {
   progs: Record<Side, F64>;
   /** |hub - axisPt| of the static spindle construction, file units (CornerSolve.axisPt). */
   spindleLen: Record<Side, number>;
+  /** The end's file z runs FORWARD (the rear grid; the front's runs rearward). `modelToFile` / `chassisMover` map by it. */
+  zForward?: boolean;
 }
 
 /** A compiled front axle: both corner programs plus what maps file units and spinners into the engine. */
@@ -209,12 +211,18 @@ export function bodyToGround(pose: EnginePose, p: Pt): Pt {
 /** Ground-frame ISO point (m) -> file frame of side `s` (x outboard, y up, z rearward, file units). */
 export const isoToFile = (g: Pt, s: Side, k: number): Vec3 => [(s === 'L' ? g[1] : -g[1]) / k, g[2] / k, -g[0] / k];
 
+/** Ground-frame ISO point (m) -> the file frame of the model's own end (`isoToFile`, z turned forward for the rear grid). */
+export const modelToFile = (model: AxleEngineModel, g: Pt, s: Side): Vec3 => {
+  const p = isoToFile(g, s, model.k);
+  return model.zForward ? [p[0], p[1], -p[2]] : p;
+};
+
 export const slot = (a: F64, i: number): Pt => [a[i], a[i + 1], a[i + 2]];
 const finite = (p: Pt) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]);
 
 /** Body point -> file frame (ground-fixed) of side `s`; null for a missing (NaN) point. */
 export function fileOf(model: AxleEngineModel, s: Side, pose: EnginePose, p: Pt | undefined): Vec3 | null {
-  return p && finite(p) ? isoToFile(bodyToGround(pose, p), s, model.k) : null;
+  return p && finite(p) ? modelToFile(model, bodyToGround(pose, p), s) : null;
 }
 
 /**
@@ -224,7 +232,7 @@ export function fileOf(model: AxleEngineModel, s: Side, pose: EnginePose, p: Pt 
  */
 export function chassisMover(model: AxleEngineModel, pose: EnginePose): (s: Side, p: Vec3) => Vec3 {
   const k = model.k;
-  return (s, p) => isoToFile(bodyToGround(pose, toIso(p, s, k)), s, k);
+  return (s, p) => modelToFile(model, bodyToGround(pose, toIso(model.zForward ? [p[0], p[1], -p[2]] : p, s, k)), s);
 }
 
 /** `chassisMover` of a file's front axle at main-screen spinner state `st` (file units / deg). */
