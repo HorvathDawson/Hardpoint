@@ -42,6 +42,8 @@ export interface VehicleSetup {
   cgHeight: number;
   /** Unsprung weight per axle (both wheels), kg. Left out: the vehicle model assumes 15 % of the corner weights. */
   unsprung?: { front: number; rear: number };
+  /** Anti-roll bar rate per axle, kg/cm, working on the shock line (0: no bar). Left out: the template's bars stay. */
+  rollBars?: { front: number; rear: number };
   frontBrakingPct: number;
   generator?: string;
 }
@@ -129,6 +131,13 @@ export function buildFromOnshapeCsv(csvText: string, setup: VehicleSetup, templa
   if (setup.unsprung) {
     out.front.specs.unsprungWeight = setup.unsprung.front;
     out.rear.specs.unsprungWeight = setup.unsprung.rear;
+  }
+  if (setup.rollBars) {
+    for (const end of ['front', 'rear'] as const) {
+      const rate = setup.rollBars[end];
+      out[end].specs.rollBar = rate > 0 ? 2 : 0;
+      out[end].specs.rollBarRate = rate > 0 ? rate : 0;
+    }
   }
   out.comments = setup.comments;
   if (setup.generator) out.generator = setup.generator;

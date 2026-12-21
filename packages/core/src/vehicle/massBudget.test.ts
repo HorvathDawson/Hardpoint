@@ -52,4 +52,15 @@ describe('mass budget', () => {
     expect(vehicleSpec(f, VehicleSpec.unsprungFront)).toBe(70);
     expect(vehicleSpec(f, VehicleSpec.unsprungRear)).toBe(75);
   });
+
+  it('headless setup puts roll bars on the shock line', () => {
+    const ex = join(__dirname, '../__fixtures__/examples');
+    const sa = readFileSync(join(ex, 'Lefthander 2002.sa'), 'latin1');
+    const csv = readFileSync(join(__dirname, '../../../../scripts/miata-points.csv'), 'utf8');
+    const setup = { chassis: 'x', comments: '', front: { camber: 0, toeIn: 0, spring: 50 }, rear: { camber: 0, toeIn: 0, spring: 40 }, cornerWeights: { LF: 250, RF: 250, LR: 230, RR: 230 }, cgHeight: 45, frontBrakingPct: 60, rollBars: { front: 60, rear: 0 } };
+    const f = readDocument(buildFromOnshapeCsv(csv, setup, sa).text, 'x.susp').file;
+    expect(vehicleSpec(f, VehicleSpec.rollBar)).toBe(2);
+    expect(vehicleSpec(f, VehicleSpec.rollBarRate)).toBe(60);
+    expect(vehicleSpec(f, VehicleSpec.rollBar + 30)).toBe(0);
+  });
 });
