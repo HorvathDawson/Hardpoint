@@ -21,6 +21,7 @@ export { DEFAULT_PREFS } from './frontAArm';
 export { ackermannCurve, ackermannPercent } from './workbench/ackermannTool';
 export { bumpSteerCurve } from './optimize/bumpSteer';
 export { onshapeVariables, onshapeCsv } from './onshape/link';
+export { massBudget, expandMirrored, type MassItem, type MassFrame, type MassBudget } from './vehicle/massBudget';
 
 export interface EndSetup {
   /** Static camber (deg, negative = top in) and toe-in per side (deg). */
@@ -39,6 +40,10 @@ export interface VehicleSetup {
   cornerWeights: { LF: number; RF: number; LR: number; RR: number };
   /** CG height, cm. */
   cgHeight: number;
+  /** Unsprung weight per axle (both wheels), kg. Left out: the vehicle model assumes 15 % of the corner weights. */
+  unsprung?: { front: number; rear: number };
+  /** Anti-roll bar rate per axle, kg/cm, working on the shock line (0: no bar). Left out: the template's bars stay. */
+  rollBars?: { front: number; rear: number };
   frontBrakingPct: number;
   generator?: string;
 }
@@ -123,6 +128,17 @@ export function buildFromOnshapeCsv(csvText: string, setup: VehicleSetup, templa
     frontBrakingPct: setup.frontBrakingPct,
     analyzedEnds: 2,
   };
+  if (setup.unsprung) {
+    out.front.specs.unsprungWeight = setup.unsprung.front;
+    out.rear.specs.unsprungWeight = setup.unsprung.rear;
+  }
+  if (setup.rollBars) {
+    for (const end of ['front', 'rear'] as const) {
+      const rate = setup.rollBars[end];
+      out[end].specs.rollBar = rate > 0 ? 2 : 0;
+      out[end].specs.rollBarRate = rate > 0 ? rate : 0;
+    }
+  }
   out.comments = setup.comments;
   if (setup.generator) out.generator = setup.generator;
   return { text: writeNative(out), warnings: applied.warnings, changed: applied.changed.length };
