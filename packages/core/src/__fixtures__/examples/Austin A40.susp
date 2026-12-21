@@ -1,7 +1,7 @@
 {
   "format": "suspension-analyzer",
   "schema": 2,
-  "generator": "garage content/a40/hardpoint @ c5c1cb6 (scripts/sync-a40.ts)",
+  "generator": "garage content/a40/hardpoint @ a1d5bb3 (scripts/sync-a40.ts)",
   "units": {"length": "cm", "angle": "deg", "force": "kg", "mass": "kg", "springRate": "kg/cm"},
   "vehicle": {
     "cgHeight": 50,
@@ -93,8 +93,8 @@
     },
     "hardpoints": {
       "upperBallJoint": {"L": [54.68, 44.564, 3.71], "R": [54.68, 44.564, 3.71]},
-      "upperFramePivotFront": {"L": [33.45, 43.184, 12.33], "R": [33.45, 43.184, 12.33]},
-      "upperFramePivotRear": {"L": [33.45, 43.164, -4.91], "R": [33.45, 43.164, -4.91]},
+      "upperFramePivotFront": {"L": [33.45, 43.183, 11.26], "R": [33.45, 43.183, 11.26]},
+      "upperFramePivotRear": {"L": [33.45, 43.166, -3.84], "R": [33.45, 43.166, -3.84]},
       "lowerBallJoint": {"L": [59.12, 22.64, -0.16], "R": [59.12, 22.64, -0.16]},
       "lowerFramePivotFront": {"L": [19.8, 24.688, 15.88], "R": [19.8, 24.688, 15.88]},
       "lowerFramePivotRear": {"L": [19.8, 24.652, -16.19], "R": [19.8, 24.652, -16.19]},
