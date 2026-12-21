@@ -1,7 +1,7 @@
 {
   "format": "suspension-analyzer",
   "schema": 2,
-  "generator": "garage content/a40/hardpoint @ 8eacbd2 (scripts/sync-a40.ts)",
+  "generator": "garage content/a40/hardpoint @ c5c1cb6 (scripts/sync-a40.ts)",
   "units": {"length": "cm", "angle": "deg", "force": "kg", "mass": "kg", "springRate": "kg/cm"},
   "vehicle": {
     "cgHeight": 50,
@@ -44,14 +44,14 @@
       "toeIn": {"L": 0.075, "R": 0.075}
     },
     "hardpoints": {
-      "upperBallJoint": {"L": [53.74, 46.078, 1.86], "R": [53.74, 46.078, 1.86]},
-      "upperFramePivotFront": {"L": [28.9, 43.851, -9.57], "R": [28.9, 43.851, -9.57]},
-      "upperFramePivotRear": {"L": [28.9, 41.596, 12.61], "R": [28.9, 41.596, 12.61]},
+      "upperBallJoint": {"L": [53.74, 45.997, 2.66], "R": [53.74, 45.997, 2.66]},
+      "upperFramePivotFront": {"L": [28.9, 43.77, -8.77], "R": [28.9, 43.77, -8.77]},
+      "upperFramePivotRear": {"L": [28.9, 41.515, 13.41], "R": [28.9, 41.515, 13.41]},
       "lowerBallJoint": {"L": [58.64, 23.81, 0], "R": [58.64, 23.81, 0]},
       "lowerFramePivotFront": {"L": [24.2, 24.937, 3], "R": [24.2, 24.937, 3]},
       "lowerFramePivotRear": {"L": [24.2, 24.899, 36], "R": [24.2, 24.899, 36]},
-      "tieRodOnRack": {"L": [23.39, 26.307, -6.53], "R": [23.39, 26.307, -6.53]},
-      "tieRodOnSpindle": {"L": [59.76, 25.722, -10.49], "R": [59.76, 25.722, -10.49]},
+      "tieRodOnRack": {"L": [23.39, 26.597, -6.53], "R": [23.39, 26.597, -6.53]},
+      "tieRodOnSpindle": {"L": [59.76, 26.102, -10.41], "R": [59.76, 26.102, -10.41]},
       "upperSpringPad": {"L": [38.74, 67.046, 3.63], "R": [38.74, 67.046, 3.63]},
       "lowerSpringPad": {"L": [48.11, 25.72, 0.37], "R": [48.11, 25.72, 0.37]},
       "upperSensorMount": {"L": [null, null, null], "R": [null, null, null]},
