@@ -56,12 +56,18 @@ export function Garage({ onDone }: { onDone: () => void }) {
           </li>
         ))}
       </ul>
-      <div className="m-foot">
-        <p className="m-muted">This viewer only looks. Edit points, run the optimizer and read the theory in the full workbench. A design link from the workbench (File › Copy share link) opens here too.</p>
+      <section className="m-desk">
+        <b>Build your own on a computer</b>
+        <p>
+          This phone viewer only looks at designs. The full Hardpoint workbench on a desktop lets you build a suspension from
+          scratch or from your measurements, move hardpoints, run the optimizer, compare designs, export to Onshape and read
+          the theory behind every number. Open <span className="m-url">{window.location.host}{import.meta.env.BASE_URL}</span> on a
+          computer. A design link from there (File › Copy share link) opens here too.
+        </p>
         <button className="m-link" onClick={fullApp}>
-          Open the full workbench on this phone
+          Open the full workbench on this phone anyway
         </button>
-      </div>
+      </section>
     </div>
   );
 }
