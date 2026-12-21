@@ -34,3 +34,14 @@ export function listExamples(raw: Readonly<Record<string, string>>): ExampleFile
 
 export const findExample = (examples: readonly ExampleFile[], name: string): ExampleFile | undefined =>
   examples.find((e) => e.name === name);
+
+/**
+ * Swap in a newer copy of an example (e.g. the current design fetched from where it is kept), in place.
+ * Returns false when no example has that file name.
+ */
+export function replaceExampleText(examples: ExampleFile[], file: string, text: string): boolean {
+  const e = examples.find((x) => x.file === file);
+  if (!e) return false;
+  e.text = text;
+  return true;
+}

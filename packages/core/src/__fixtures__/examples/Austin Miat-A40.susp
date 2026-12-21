@@ -1,17 +1,17 @@
 {
   "format": "suspension-analyzer",
   "schema": 2,
-  "generator": "garage content/a40/hardpoint @ db74e11 (scripts/sync-a40.ts)",
+  "generator": "garage A40 design ceeeda3 (2026-12-21), Hardpoint 3086569 (scripts/hardpoint/snapshots.ts)",
   "units": {"length": "cm", "angle": "deg", "force": "kg", "mass": "kg", "springRate": "kg/cm"},
   "vehicle": {
-    "cgHeight": 50,
+    "cgHeight": 53.8,
     "frontBrakingPct": 65,
     "wheelbase": 237.4,
     "chassis": "Austin Miat-A40",
     "customer": null,
     "frontDriveTractionPct": 0,
     "analyzedEnds": 2,
-    "cornerWeights": {"LF": 290, "RF": 290, "LR": 235, "RR": 235},
+    "cornerWeights": {"LF": 289.4, "RF": 264.1, "LR": 305.8, "RR": 272.8},
     "picturePath": null
   },
   "front": {
@@ -19,8 +19,8 @@
     "specs": {
       "steering": 0,
       "springs": 1,
-      "rollBar": 1,
-      "rollBarRate": 35.715934646,
+      "rollBar": 2,
+      "rollBarRate": 90,
       "bumpSpring": 0,
       "travelSensor": 1,
       "steerSensor": 1,
@@ -33,7 +33,7 @@
       "driveshaftUJoints": 0,
       "springsAttachTo": -1,
       "inboardBrakes": 0,
-      "unsprungWeight": null
+      "unsprungWeight": 73.8
     },
     "setup": {
       "springRate": {"L": 120, "R": 120},
@@ -67,8 +67,8 @@
     "specs": {
       "steering": 0,
       "springs": 1,
-      "rollBar": 0,
-      "rollBarRate": 35.715934646,
+      "rollBar": 2,
+      "rollBarRate": 60,
       "bumpSpring": 0,
       "travelSensor": 0,
       "steerSensor": 0,
@@ -81,7 +81,7 @@
       "driveshaftUJoints": 0,
       "springsAttachTo": -1,
       "inboardBrakes": 0,
-      "unsprungWeight": null
+      "unsprungWeight": 76.1
     },
     "setup": {
       "springRate": {"L": 70, "R": 70},
@@ -111,7 +111,7 @@
     }
   },
   "calculatorMemory": null,
-  "comments": "Austin Miat-A40 (Austin A40) with SR20, double wishbones front and rear, at ride height (lower arms level). Front points rebuilt from the STEP ball-joint spheres (228.7 mm apart). Shock points are a proposal; the spring rows are the coil-over eye mounts: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin' Miata alignment -1.0/-1.5 camber. Corner weights and CG are placeholders.",
+  "comments": "Austin Miat-A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Front points rebuilt from the STEP ball-joint spheres (228.7 mm apart). Shock points are a proposal; the spring rows are the coil-over eye mounts: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin' Miata alignment -1.0/-1.5 camber. Corner weights, CG and unsprung weight come from the mass budget (mass.json) until the car is weighed. Roll bars are a first pass on the shock line.",
   "onshape": {
     "units": "mm",
     "wheelbase": 2374,
