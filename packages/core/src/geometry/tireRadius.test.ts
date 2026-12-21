@@ -10,11 +10,23 @@ import { tireRadii } from './tireRadius';
 
 const text = readFileSync(join(__dirname, '..', '__fixtures__', 'examples', 'Austin Miat-A40.susp'), 'utf8');
 const doc = fromNative(text).doc;
+delete doc.vehicle.tires; // the base document of the round trips below stores no free size either
 const link = doc.onshape!;
 
 describe('loaded tire radius (Austin Miat-A40)', () => {
-  const f0 = withTires(fromNative(text).file, { rateFront: 204, rateRear: 204, loadSensitivity: null });
+  const example = fromNative(text).file;
+  // the example standing on a tire with no free size stored, so the steps below start from "nothing known"
+  const f0 = withTires({ ...example, tires: undefined }, { rateFront: 204, rateRear: 204, loadSensitivity: null });
   const t0 = tireRadii(f0, 'front');
+
+  it('the example stands on 300 mm with a 647.5 mm free tire', () => {
+    for (const end of ['front', 'rear'] as const) {
+      const r = tireRadii(example, end);
+      expect(r.freeKnown).toBe(true);
+      expect(r.free).toBeCloseTo(32.375, 6);
+      expect(r.loaded).toBeCloseTo(30, 1);
+    }
+  });
 
   it('works the loaded radius out from corner load and tire rate', () => {
     expect(t0.freeKnown).toBe(false);
