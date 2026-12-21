@@ -26,6 +26,13 @@ McPherson, 4-link, torque arm, bird cage and more) are under **File > Open examp
 
 To run only the web app (same thing): `pnpm --filter web dev`. To use another port: `pnpm --filter web dev --port 5200`.
 
+## Phone viewer (Hardpoint Pocket)
+
+`apps/web/m/index.html` is a second page, served at `/hardpoint/m/`: a view-only layout for phones (3-D stage with
+live camber / toe / roll-centre read-out, motion player, Numbers / Graphs / Car tabs) on the same engine. Phones that
+open `/hardpoint/` are sent there, keeping any design link; `?full` or "Open the full workbench" in its Car tab turns
+that off on the device. In `pnpm dev` it is at <http://localhost:5173/hardpoint/m/>.
+
 ## Run a production build
 
 The development server is slower than the real app. To try the app as it ships, or to measure speed:
