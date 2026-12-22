@@ -113,6 +113,8 @@ export interface FrontCornerPoints {
   lfpr: Vec3; lfpf: Vec3; trRack: Vec3; lbj: Vec3; trSpindle: Vec3;
   /** Double A-arm. */
   ufpr?: Vec3; ufpf?: Vec3; ubj?: Vec3;
+  /** Five links: the upright ends of the rear upper and rear lower link. */
+  ubjRear?: Vec3; lbjRear?: Vec3;
   /** McPherson strut: chassis mount and the point on the strut axis fixed to the upright. */
   strutTop?: Vec3; strutBottom?: Vec3;
   upperSpring?: Vec3 | null; lowerSpring?: Vec3 | null;
@@ -177,7 +179,8 @@ export function frontCornerDefOf(
   if (!strut) {
     return { spindle, def: {
       ...common,
-      kind: 'doubleWishbone',
+      kind: kind === 'fiveLink' ? 'fiveLink' : 'doubleWishbone',
+      ...(kind === 'fiveLink' ? { upperRearOuter: P(need(a.ubjRear, 'upper rear outer joint')), lowerRearOuter: P(need(a.lbjRear, 'lower rear outer joint')) } : {}),
       upperFront: P(need(a.ufpf, 'upper front pivot')), upperRear: P(need(a.ufpr, 'upper rear pivot')), ubj: P(top),
       shock: a.upperShock && a.lowerShock ? { body: padBody, chassis: P(a.upperShock), point: P(a.lowerShock) } : undefined,
     } };

@@ -79,10 +79,6 @@ describe('rear points the grid does not show', () => {
     expect(rearRowNames(load('Torque Tube'))[2]).toMatch(/torque tube/i);
     for (const n of ['Torque Arm', 'Torque Tube']) expect([rearRowNames(load(n))[3], rearRowNames(load(n))[4]]).toEqual(['', '']);
   });
-
-  it('the 5-link says it is solved as a double wishbone', () => {
-    expect(rearAt(load('5 Link Rear'), 0).warnings.join(' ')).toMatch(/approximate/i);
-  });
 });
 
 it('converting units converts tires and dampers with the points', () => {

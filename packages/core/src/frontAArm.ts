@@ -6,6 +6,7 @@
  * Frame: ground fixed. Coordinates [x, y, z] = [outboard, up, fore-aft]; each side is mirrored so +x is outboard on
  * both sides.
  */
+import type { ToeReading } from './geometry/wheel';
 import type { CornerBody } from './engine/corner/kernel';
 import { springBodyOf } from './vehicle/springBody';
 import { add, cross, dist, dot, norm, scale, sub, type Vec3 } from './vec3';
@@ -21,6 +22,9 @@ export interface AArmInputs {
   lbj: Vec3; // lower ball joint
   trSpindle: Vec3; // outer tie-rod end
   ubj: Vec3; // upper ball joint
+  /** Five-link rear: the upright ends of the rear upper and rear lower link (`ubj` and `lbj` are the front links'). */
+  ubjRear?: Vec3;
+  lbjRear?: Vec3;
   upperSpring?: Vec3 | null; // spring pad on the chassis
   lowerSpring?: Vec3 | null; // moving end of the spring, on `springBody`
   upperShock?: Vec3 | null;
@@ -78,6 +82,8 @@ export interface CalcPrefs {
    *  ((9 + n) * 5 cm metric). Kept for file compatibility; the app measures toe on the actual tire
    *  (geometry/wheel.ts `toeLength`). Default 4. */
   toeTireSize: number;
+  /** How toe is given as a length (geometry/wheel.ts `toeLength`). Default 'radius'. */
+  toeReading?: ToeReading;
   /** Roll-center method: 'FB' = Force Based (recommended, default) or 'K' = kinematic. */
   rollCenterMethod: 'FB' | 'K';
   /** F.B. roll-center weight on the outside tire. Default 0.70. */

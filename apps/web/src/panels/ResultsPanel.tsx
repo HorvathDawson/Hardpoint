@@ -3,7 +3,7 @@
  * before the last edit, or when the file was opened.
  */
 import { useMemo, useState } from 'react';
-import { ROLL_CENTER_METHOD_OPTIONS, analyze, isZeroMotion, resultsModel, type ResultRow } from '@sa/core';
+import { ROLL_CENTER_METHOD_OPTIONS, TOE_READING_OPTIONS, analyze, isZeroMotion, resultsModel, type ResultRow } from '@sa/core';
 import { useStore } from '../app/store';
 import { Unv, UnvLegend } from '../components/Unverified';
 import { Info } from '../components/Info';
@@ -47,7 +47,10 @@ export function ResultsPanel() {
     const b = before?.get(`${sec}|${label}`)?.value;
     return b !== undefined && b !== value ? <span className="was">{b} → </span> : null;
   };
+  /** The reading applies to every toe length; its control sits on the first row that shows one. */
+  const isToe = (label: string) => /^Toe(-in| change|-in gain)$/.test(label);
   const ordered = state.activeEnd === 'rear' ? [...sections].reverse() : sections;
+  const toeAt = ordered.flatMap((s) => s.groups.flatMap((g) => g.rows.filter((r) => isToe(r.label) && !r.unit.startsWith('°')).map((r) => `${s.id}|${r.label}`)))[0];
   return (
     <div className="panel">
       <div className="panel-head">
@@ -111,6 +114,11 @@ export function ResultsPanel() {
                         {r.label}
                         <Unv show={!!r.unverified} />
                         <Info refId={r.label} scope={s.id} label={r.label} />
+                        {toeAt === `${s.id}|${r.label}` && (
+                          <select className="select toe-reading" aria-label="How toe is measured as a length" title="Toe as a length, for one wheel. Toe plates read the front of the tire against its rear, twice the reading over the tire radius." value={state.prefs.toeReading ?? 'radius'} onChange={(e) => dispatch({ type: 'setPrefs', patch: { toeReading: e.target.value } })}>
+                            {TOE_READING_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                        )}
                       </td>
                       <td className={bandClass(r.band?.L)} title={bandTitle(r.band?.range, r.band?.L, derived.uc)}>
                         {r.staticL && <span className="was" title="static">{r.staticL} →</span>}

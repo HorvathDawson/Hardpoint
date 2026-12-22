@@ -241,6 +241,14 @@ export const frontChassisMover = (file: SuspensionFile, st: { dive: number; roll
   return chassisMover(m, spinnerPose(m, st));
 };
 
+/** Where a STATIC file-frame point of side `s` that is fixed to the upright sits in a solved state (ground-fixed file frame). */
+export function uprightToFile(model: AxleEngineModel, s: Side, cs: EngineCornerState, p: Vec3): Vec3 {
+  const q = toIso(model.zForward ? [p[0], p[1], -p[2]] : p, s, model.k), l = model.defs[s].lbj, o = cs.o, f = O.FRAME;
+  const d = [q[0] - l[0], q[1] - l[1], q[2] - l[2]];
+  const at = (i: number) => o[O.LBJ + i] + d[0] * o[f + i] + d[1] * o[f + 3 + i] + d[2] * o[f + 6 + i];
+  return modelToFile(model, bodyToGround(cs.pose, [at(0), at(1), at(2)]), s);
+}
+
 /** Front-view IC (at the axle line, body x = 0) and side-view IC (in the vertical plane through the contact
  *  patch), both in the file frame. Null when the arm planes are parallel in that view. */
 export function instantCenters(model: AxleEngineModel, s: Side, cs: EngineCornerState): { fv: Vec3 | null; sv: Vec3 | null } {
@@ -531,7 +539,7 @@ export function computeFrontEngine(
     const gains: CornerGains & { motionRatioSensor?: number | null } = {
       camberGain: g[M.CAMBER] * gd * DEG,
       casterGain: g[M.CASTER] * gd * DEG,
-      toeInGain: toeLength(g[M.TOE] * gd * DEG, inp.tireCircumference),
+      toeInGain: toeLength(g[M.TOE] * gd * DEG, inp.tireCircumference, prefs.toeReading),
       motionRatioSpring: mr(-g[M.SPRING]),
       // a strut is its own shock (its shock ratio is the strut length rate)
       motionRatioShock: mr(-g[strut ? M.STRUT : M.SHOCK]),
@@ -602,7 +610,7 @@ export function computeFrontEngine(
         caster: c('caster', deg(st, M.CASTER), deg(cu, M.CASTER)),
         casterTrail: c('casterTrail', len(st, M.TRAIL), len(cu, M.TRAIL)),
         toeInDeg: c('toeInDeg', toeDeg(st), toeDeg(cu)),
-        toeInIn: c('toeInIn', toeLength(toeDeg(st), inp.tireCircumference), toeLength(toeDeg(cu), inp.tireCircumference)),
+        toeInIn: c('toeInIn', toeLength(toeDeg(st), inp.tireCircumference, prefs.toeReading), toeLength(toeDeg(cu), inp.tireCircumference, prefs.toeReading)),
         idealAckermannToeIn: c('idealAckermannToeIn', 0, turn.ideal[n]),
         ackermannError: c('ackermannError', toeDeg(st), turn.error[n]),
         kingPinAngle: c('kingPinAngle', kpiS, deg(cu, M.KPI)),

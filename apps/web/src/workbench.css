@@ -1618,6 +1618,13 @@ body {
   height: 24px;
 }
 
+.toe-reading {
+  height: 22px;
+  margin-left: 6px;
+  max-width: 100%;
+  font-size: 11px;
+}
+
 .stat .was {
   color: var(--muted);
   font-size: var(--fs-xs);

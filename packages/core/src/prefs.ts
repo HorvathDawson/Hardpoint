@@ -3,6 +3,7 @@
  * raw control values (strings from `<select>`s etc.) and gets back a well-formed `CalcPrefs`.
  */
 import { DEFAULT_PREFS, type CalcPrefs } from './frontAArm';
+import type { ToeReading } from './geometry/wheel';
 
 export type RollCenterMethod = CalcPrefs['rollCenterMethod'];
 
@@ -14,6 +15,11 @@ export interface PrefOption<T> {
 export const ROLL_CENTER_METHOD_OPTIONS: readonly PrefOption<RollCenterMethod>[] = [
   { value: 'FB', label: 'Force Based (recommended)' },
   { value: 'K', label: 'Kinematic' },
+];
+
+export const TOE_READING_OPTIONS: readonly PrefOption<ToeReading>[] = [
+  { value: 'radius', label: 'over the tire radius' },
+  { value: 'plates', label: 'as toe plates read' },
 ];
 
 /** Standard toe-in reference tire sizes 1..6: (10 + n) * 2 in, or (9 + n) * 5 cm metric (`CalcPrefs.toeTireSize`). */
@@ -30,6 +36,7 @@ export const TOE_TIRE_SIZE_OPTIONS = toeTireSizeOptions(false);
 
 const VALID: { [K in keyof CalcPrefs]-?: (v: unknown) => boolean } = {
   toeTireSize: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 6,
+  toeReading: (v) => v === 'radius' || v === 'plates',
   rollCenterMethod: (v) => v === 'FB' || v === 'K',
   fbWeight: (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1,
   metric: (v) => typeof v === 'boolean',

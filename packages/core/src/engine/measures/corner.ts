@@ -13,7 +13,7 @@
  *  - spring / shock / strut lengths: chassis end to moving end.
  * Angles in rad, lengths in m.
  */
-import { O, P } from '../corner/kernel';
+import { O, P, fiveLinkTwist } from '../corner/kernel';
 import type { F64 } from '../math/v3';
 
 /** Measure record layout. */
@@ -76,8 +76,27 @@ export function cornerMeasures(p: F64, o: F64, nx: number, ny: number, nz: numbe
  * (pivots + LBJ) and the upper plane (A-arm: pivots + UBJ; strut: the plane through the strut top normal to the
  * strut axis), cut by the plane x = `at` (`view` 'front') or y = `at` (`view` 'side'). Writes (x, y, z) into
  * q[iq] and returns true, or false when the planes are parallel in that view (IC at infinity).
+ * Five links have no arm planes: their IC is the point of that plane where the upright stands still in the view.
  */
 export function instantCenter(p: F64, o: F64, view: 'front' | 'side', at: number, q: F64, iq: number): boolean {
+  if (p[P.KIND] === 2) {
+    const w = new Float64Array(6);
+    if (!fiveLinkTwist(p, o, w)) return false;
+    // v + ω × (q - LBJ) = 0 in the view's two directions; `turn` = the view's own rotation rate
+    const turn = view === 'front' ? w[3] : w[4];
+    if (!(Math.abs(turn) > 1e-9 * Math.hypot(w[3], w[4], w[5]))) return false;
+    const x = o[O.LBJ], y = o[O.LBJ + 1], z = o[O.LBJ + 2];
+    if (view === 'front') {
+      q[iq] = at;
+      q[iq + 1] = y + (w[4] * (at - x) - w[2]) / turn;
+      q[iq + 2] = z + (w[1] + w[5] * (at - x)) / turn;
+    } else {
+      q[iq] = x + (w[3] * (at - y) + w[2]) / turn;
+      q[iq + 1] = at;
+      q[iq + 2] = z + (w[5] * (at - y) - w[0]) / turn;
+    }
+    return true;
+  }
   // lower plane normal = (LF - LBJ) × (LR - LBJ); LF = LR + axis
   const l0 = P.LA_P0, la = P.LA_AX;
   const bx = o[O.LBJ], by = o[O.LBJ + 1], bz = o[O.LBJ + 2];

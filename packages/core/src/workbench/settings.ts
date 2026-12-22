@@ -2,6 +2,7 @@
  * App settings (pure): shape, defaults, validation of stored JSON and how they map onto the
  * session. The browser adapter persists them (localStorage); the Settings dialog edits them.
  */
+import type { ToeReading } from '../geometry/wheel';
 import { DATUM_PRESETS, type DatumPresetId } from '../datum/datum';
 import { DEFAULT_PREFS } from '../frontAArm';
 import { normalizePrefs } from '../prefs';
@@ -21,6 +22,8 @@ export interface AppSettings {
   /** Measurement datum used when the app starts / a file is opened. */
   datumDefault: DatumPresetId;
   rollCenterMethod: 'FB' | 'K';
+  /** How toe is given as a length. */
+  toeReading: ToeReading;
   labelDensity: LabelDensity;
   uiScale: UiScale;
   /** Show the dashed marker on values not yet independently verified. */
@@ -38,6 +41,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   units: DEFAULT_UNIT_PREFS,
   datumDefault: 'file',
   rollCenterMethod: DEFAULT_PREFS.rollCenterMethod,
+  toeReading: 'radius',
   labelDensity: 'key',
   uiScale: 'normal',
   showUnverified: true,
@@ -55,11 +59,12 @@ export const DEFAULT_DATUM_CHOICES = DATUM_PRESETS.filter((p) => p.id !== 'hardp
  */
 export function normalizeSettings(v: unknown): AppSettings {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
-  const prefs = normalizePrefs({ rollCenterMethod: o.rollCenterMethod, fbLoadG: o.fbLoadG });
+  const prefs = normalizePrefs({ rollCenterMethod: o.rollCenterMethod, toeReading: o.toeReading, fbLoadG: o.fbLoadG });
   return {
     units: o.units === undefined ? DEFAULT_UNIT_PREFS : normalizeUnitPrefs(o.units),
     datumDefault: DEFAULT_DATUM_CHOICES.some((p) => p.id === o.datumDefault) ? (o.datumDefault as DatumPresetId) : DEFAULT_APP_SETTINGS.datumDefault,
     rollCenterMethod: prefs.rollCenterMethod,
+    toeReading: prefs.toeReading ?? DEFAULT_APP_SETTINGS.toeReading,
     labelDensity: LABEL_DENSITIES.includes(o.labelDensity as LabelDensity) ? (o.labelDensity as LabelDensity) : DEFAULT_APP_SETTINGS.labelDensity,
     uiScale: UI_SCALES.some((s) => s.id === o.uiScale) ? (o.uiScale as UiScale) : DEFAULT_APP_SETTINGS.uiScale,
     showUnverified: typeof o.showUnverified === 'boolean' ? o.showUnverified : DEFAULT_APP_SETTINGS.showUnverified,
@@ -76,6 +81,7 @@ export function settingsFromSession(s: SessionState, base: AppSettings): AppSett
     units: s.units,
     labelDensity: s.labelDensity,
     rollCenterMethod: s.prefs.rollCenterMethod,
+    toeReading: s.prefs.toeReading ?? 'radius',
     showShockSensorLength: s.prefs.showShockSensorLength === true,
     fbLoadG: s.prefs.fbLoadG ?? 0,
   };
@@ -87,7 +93,7 @@ export function settingsFromSession(s: SessionState, base: AppSettings): AppSett
 export function applySettings(s: SessionState, a: AppSettings, withDatum = false): SessionState {
   let out = sessionReducer(s, { type: 'setUnits', prefs: a.units });
   out = sessionReducer(out, { type: 'setLabelDensity', density: a.labelDensity });
-  out = sessionReducer(out, { type: 'setPrefs', patch: { rollCenterMethod: a.rollCenterMethod, showShockSensorLength: a.showShockSensorLength, fbLoadG: a.fbLoadG } });
+  out = sessionReducer(out, { type: 'setPrefs', patch: { rollCenterMethod: a.rollCenterMethod, toeReading: a.toeReading, showShockSensorLength: a.showShockSensorLength, fbLoadG: a.fbLoadG } });
   if (withDatum && out.datum.preset !== a.datumDefault) out = sessionReducer(out, { type: 'datumPreset', preset: a.datumDefault });
   return { ...out, notice: s.notice };
 }

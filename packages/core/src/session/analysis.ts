@@ -1,4 +1,5 @@
 /** Solve both ends of a file for a motion state. Never throws: errors are reported per end. */
+import type { RearPrefs } from '../rear/types';
 import { rockerNote } from '../engineBridge/frontCorner';
 import type { CalcPrefs } from '../frontAArm';
 import { computeFront, type FrontResult } from '../frontCompute';
@@ -40,6 +41,20 @@ const NO_WHEELBASE = 'The wheelbase is blank: 100 in (254 cm) is used, so anti-d
 
 type EndsSolved = Omit<Analysis, 'ends' | 'fbWeights' | 'limits'>;
 
+/** The calculation settings as the rear reads them, with the F.B. weight `fbWeight`. */
+const rearPrefsOf = (f: SuspensionFile, prefs: CalcPrefs, fbWeight: number): RearPrefs => ({
+  rollCenterMethod: prefs.rollCenterMethod === 'K' ? 1 : 0, fbWeight, toeTireSize: prefs.toeTireSize, toeReading: prefs.toeReading, metric: prefs.metric ?? f.metric,
+  showShockSensorLength: prefs.showShockSensorLength,
+});
+
+/** Settings for sweeps of both ends that give the same numbers as `analyze` at each pose: the roll-center method, and with
+ *  `fbLoadG` each end's outside-tire weight from the load split. */
+export function sweepPrefs(f: SuspensionFile, prefs: CalcPrefs): { prefs: CalcPrefs; rearPrefs: RearPrefs } {
+  const g = prefs.rollCenterMethod === 'FB' ? prefs.fbLoadG ?? 0 : 0;
+  const w = g > 0 ? fbLoadWeightsEngine(f, g) : { front: null, rear: null };
+  return { prefs: { ...prefs, fbWeight: w.front ?? prefs.fbWeight }, rearPrefs: rearPrefsOf(f, prefs, w.rear ?? prefs.fbWeight) };
+}
+
 function solveEnds(f: SuspensionFile, motion: Motion, prefs: CalcPrefs, w: { front: number; rear: number }, ends: End[]): EndsSolved {
   const out: EndsSolved = { front: null, frontError: null, rear: null, rearError: null };
   if (ends.includes('front')) {
@@ -51,10 +66,7 @@ function solveEnds(f: SuspensionFile, motion: Motion, prefs: CalcPrefs, w: { fro
   } else out.frontError = 'Not analysed (file is "Rear Only")';
   if (ends.includes('rear')) {
     try {
-      out.rear = computeRear(f, rearMotionState(motion), {
-        rollCenterMethod: prefs.rollCenterMethod === 'K' ? 1 : 0, fbWeight: w.rear, toeTireSize: prefs.toeTireSize, metric: prefs.metric ?? f.metric,
-        showShockSensorLength: prefs.showShockSensorLength,
-      });
+      out.rear = computeRear(f, rearMotionState(motion), rearPrefsOf(f, prefs, w.rear));
     } catch (e) {
       out.rearError = message(e);
     }

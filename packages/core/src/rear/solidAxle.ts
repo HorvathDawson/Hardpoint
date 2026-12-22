@@ -310,7 +310,7 @@ export function computeSolidAxle(file: SuspensionFile, type: SolidRearType, stat
     // ---- gains at ride height per gains step of squat
     if (lo.ok && hi.ok) {
       values[`camberGain_${s}`] = dv(perStep(lo, hi, (a) => camberDeg(a, i)), 2);
-      values[`toeInGain_${s}`] = dv(toeLength(perStep(lo, hi, (a) => toeInRad(a, i)) * sgnToe * DEG, circ[i]), 2);
+      values[`toeInGain_${s}`] = dv(toeLength(perStep(lo, hi, (a) => toeInRad(a, i)) * sgnToe * DEG, circ[i], prefs.toeReading === 'plates' ? 'plates' : 'radius'), 2);
     }
     values[`camber_${s}`] = dv(camberDeg(C0, i), 2);
     values[`toeIn_${s}`] = dv(sgnToe * toeInRad(C0, i) * DEG, 2);

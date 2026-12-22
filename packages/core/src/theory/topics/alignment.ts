@@ -61,7 +61,7 @@ The app reads camber from the solved spin axis. At the front and at an independe
     title: 'Toe, bump steer and roll steer',
     category: 'alignment',
     summary: 'Toe is the steer angle of a wheel relative to the car; bump and roll steer are toe changes caused by suspension travel.',
-    explanation: tex`Toe-in means the front of the wheel points towards the centerline. Toe is often quoted as a length: the difference between the front and rear of the wheel rim, which for a small angle $\theta_t$ is about $D\,\theta_t$ for a whole car, or $\tfrac{D}{2}\,\theta_t$ for one wheel.
+    explanation: tex`Toe-in means the front of the wheel points towards the centerline. Toe is often quoted as a length. Toe plates and a tape measure read the front of the tires against the rear, so one wheel adds $D\,\sin\theta_t$ and an axle the sum of its two wheels. The other convention takes the angle over the tire radius, $\tfrac{D}{2}\,\theta_t$ for one wheel, half as much. The Results panel lets you pick; the angle in degrees is the same either way.
 
 Bump steer is the toe change as the wheel moves vertically. It comes from the tie rod not swinging in the same arc as the steering arm's attachment on the upright: if the rack end, the tie-rod length or its angle is mismatched with the arms' instant center, the wheel steers itself over bumps. Roll steer is the same effect when the body rolls. The bump-steer optimiser moves the rack ends and outer tie-rod end to flatten this curve.
 
@@ -73,9 +73,14 @@ At the front the app measures toe as SAE J670 defines it: the wheel heading (whe
         text: 'toeIn = -asin((z48 - z49) / L)',
       },
       {
-        label: 'Toe as a length at one wheel',
+        label: 'Toe as a length at one wheel, over the tire radius',
         tex: tex`t = \frac{\theta_t}{57.2958}\cdot\frac{D_{\mathrm{toe}}}{2}`,
         text: 'toe_in_inches = toe_deg / 57.2958 * D_toe / 2',
+      },
+      {
+        label: 'Toe as a length at one wheel, as toe plates read',
+        tex: tex`t = D_{\mathrm{toe}}\,\sin\theta_t`,
+        text: 'toe_in_inches = D_toe * sin(toe_deg / 57.2958)',
       },
       {
         label: 'Bump steer (toe gain)',

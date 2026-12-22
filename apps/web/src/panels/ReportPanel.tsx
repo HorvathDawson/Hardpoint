@@ -11,8 +11,8 @@ export function ReportPanel() {
   const [comment, setComment] = useState('');
   const f = state.doc?.file;
   const view = useMemo(
-    () => (f && derived.analysis ? reportView(reportFromAnalysis(f, derived.analysis, state.motion, comment), state.motion) : null),
-    [f, derived.analysis, state.motion, comment],
+    () => (f && derived.analysis ? reportView(reportFromAnalysis(f, derived.analysis, state.motion, comment, state.prefs), state.motion) : null),
+    [f, derived.analysis, state.motion, comment, state.prefs],
   );
   if (!state.doc || !view) return <div className="empty">No file loaded</div>;
   const print = () => {

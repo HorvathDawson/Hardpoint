@@ -35,7 +35,7 @@ export const NOTE = {
   tireDia:
     'Tire diameter is circumference / π.',
   toeTire:
-    'Toe in inches applies the toe angle over the car\'s own tire (radius = circumference / 2π), as a toe plate on the tire reads it (`toeLength`).',
+    'Toe as a length is for one wheel, on the car\'s own tire (diameter = circumference / π). The Results panel offers two readings (`toeLength`): over the tire radius, or as toe plates read (front of the tire against the rear, over the whole diameter), which is twice as large. Total toe of an axle is the two wheels added.',
   twoPass:
     "Front and independent rears: the engine holds each tire exactly on the ground. Its contact patch (the lowest point of the tire) is solved onto the ground plane of the body pose, with no correction passes.",
   unverified:
