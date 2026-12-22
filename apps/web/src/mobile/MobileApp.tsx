@@ -10,10 +10,10 @@ import { StoreProvider, useStore } from '../app/store';
 import { copyText, fetchDocumentText, pageUrl, replaceUrl, streamApi } from '../app/platform';
 import { initialMobileSession, saveLastPick } from './boot';
 import { Stage, type StageView, type TyreStyle } from './Stage';
-import { Player } from './Player';
+import { Player, type SweepDrive } from './Player';
 import { Numbers } from './Numbers';
 import { bandOf, findRow } from './bands';
-import { Graphs } from './Graphs';
+import { Graphs, type GraphPose } from './Graphs';
 import { Points } from './Points';
 import { Garage } from './Garage';
 
@@ -88,11 +88,11 @@ function Hud() {
   if (!sec || sec.error) return null;
   const rc = sec.summary[0];
   const camber = findRow(sec, 'Camber');
-  const toe = findRow(sec, 'Toe-in');
-  const pair = (r: typeof camber, label: string) =>
+  const toe = findRow(sec, 'Toe-in angle') ?? findRow(sec, 'Toe-in');
+  const pair = (r: typeof camber, label: string, short: string) =>
     r && (
       <div className="m-hud-item">
-        <span className="k">{label}</span>
+        <span className="k" data-short={short}>{label}</span>
         <span className="v">
           <b className={bandOf(r.band?.L)}>{r.L}</b>
           <i>/</i>
@@ -105,32 +105,31 @@ function Hud() {
     <div className="m-hud" aria-live="off">
       {rc && (
         <div className="m-hud-item">
-          <span className="k">Roll center</span>
+          <span className="k" data-short="RC">Roll center</span>
           <span className="v">
             <b className={bandOf(rc.band?.value)}>{rc.value}</b>
             <small>{rc.unit}</small>
           </span>
         </div>
       )}
-      {pair(camber, 'Camber L/R')}
-      {pair(toe, 'Toe L/R')}
+      {pair(camber, 'Camber L/R', 'Camber')}
+      {pair(toe, 'Toe L/R', 'Toe')}
     </div>
   );
 }
 
 function Notice() {
   const { state } = useStore();
-  const [hidden, setHidden] = useState<number | null>(null);
   const n = state.notice;
-  const seq = n?.seq ?? 0;
+  const [hidden, setHidden] = useState<typeof n>(null);
   useEffect(() => {
     if (!n) return;
-    const t = setTimeout(() => setHidden(seq), n.kind === 'error' ? 9000 : 3500);
+    const t = setTimeout(() => setHidden(n), n.kind === 'error' ? 9000 : 3500);
     return () => clearTimeout(t);
-  }, [n, seq]);
-  if (!n || hidden === seq) return null;
+  }, [n]);
+  if (!n || hidden === n) return null;
   return (
-    <button className={`m-toast ${n.kind}`} onClick={() => setHidden(seq)}>
+    <button className={`m-toast ${n.kind}`} onClick={() => setHidden(n)}>
       {n.text}
     </button>
   );
@@ -213,6 +212,10 @@ function Shell() {
   const reading = tab !== 'numbers';
   const [splits, setSplits] = useState({ even: SPLIT_EVEN, read: SPLIT_READ });
   const split = tab === 'car' ? 0 : reading ? splits.read : splits.even;
+  const [drive, setDrive] = useState<SweepDrive | null>(null);
+  const [posed, setPosed] = useState<GraphPose | null>(null);
+  /** Name of the graph moment the car stands at ("cornering, 0.67 g"), until something else moves it. */
+  const moment = posed && (Object.keys(posed.patch) as (keyof GraphPose['patch'])[]).every((k) => state.motion[k] === posed.patch[k]) ? posed.text : '';
   const panel = useRef<HTMLElement>(null);
   const ends = derived.scene?.ends ?? [];
   const name = state.doc?.name.replace(/\.(susp|sa)$/i, '') ?? 'No design';
@@ -301,11 +304,11 @@ function Shell() {
           </div>
         </div>
       </div>
-      <Player />
+      <Player drive={drive} moment={moment} />
       {tab !== 'car' && <SplitBar split={split} usual={reading ? SPLIT_READ : SPLIT_EVEN} onSplit={(v) => setSplits((s) => ({ ...s, [reading ? 'read' : 'even']: v }))} />}
       <main className="m-panel" ref={panel}>
-        {tab === 'numbers' && <Numbers />}
-        {tab === 'graphs' && <Graphs />}
+        {tab === 'numbers' && <Numbers moment={moment} />}
+        {tab === 'graphs' && <Graphs onDrive={setDrive} onPose={setPosed} />}
         {tab === 'points' && <Points />}
         {tab === 'car' && <Garage onDone={() => setTab('numbers')} />}
       </main>

@@ -1357,7 +1357,8 @@ body {
 .toasts {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  /* top: the bottom of the work area is where Motion's controls and the value tables usually are */
+  top: 44px;
   transform: translateX(-50%);
   width: max-content;
   max-width: min(640px, 80%);
@@ -1583,5 +1584,42 @@ body {
   .rail,
   .toasts {
     display: none;
+  }
+}
+
+.palette-item.off {
+  opacity: 0.5;
+}
+
+.res-since {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.res-since .select {
+  height: 24px;
+}
+
+.stat .was {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.template-table tr.pick {
+  cursor: pointer;
+}
+
+.template-table tr.pick:hover td {
+  background: var(--bg-2);
+}
+
+/* finger-sized rows on a tablet */
+@media (pointer: coarse) {
+  .hp-table td {
+    height: 38px;
+  }
+  .cell-input {
+    height: 36px;
+    font-size: 16px; /* smaller text makes iOS zoom in on focus */
   }
 }

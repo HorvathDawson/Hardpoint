@@ -48,6 +48,8 @@ export interface MainScreenReport {
   comment: string;
   sections: ReportSection[];
   warnings: string[];
+  /** Lengths are in cm (else inches). */
+  metric: boolean;
   unverified: true;
 }
 
@@ -289,7 +291,7 @@ export function mainScreenReport(src: MainScreenInputs): MainScreenReport {
     sections.push(weightsSection(v, metric));
     warnings.push(...v.warnings);
   }
-  return { title: 'Calculated Suspension Results', comment: src.comment ?? '', sections, warnings, unverified: true };
+  return { title: 'Calculated Suspension Results', comment: src.comment ?? '', sections, warnings, metric, unverified: true };
 }
 
 /** Plain-text rendering (one line per row, tab separated) for quick exports and tests. */

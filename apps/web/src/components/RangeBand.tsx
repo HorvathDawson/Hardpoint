@@ -1,5 +1,6 @@
 /** Safe-range band marks (green / yellow / red): a dot beside a value, and the class that tints its cell. */
-import { SAFE_RANGES, rangeTooltip, type Band, type SafeRange, type SafeRangeId } from '@sa/core';
+import { SAFE_RANGES, rangeTooltip, type Band, type SafeRange, type SafeRangeId, type UnitContext } from '@sa/core';
+import { useStore } from '../app/store';
 
 const BAND_WORD: Record<Band, string> = { good: 'In the green range', caution: 'In the yellow range', bad: 'Outside the yellow range (red)' };
 
@@ -7,15 +8,16 @@ const BAND_WORD: Record<Band, string> = { good: 'In the green range', caution: '
 export const bandClass = (b: Band | null | undefined): string => (b ? `band band-${b}` : '');
 
 /** Tooltip for a banded value. */
-export function bandTitle(range: SafeRangeId | null | undefined, b: Band | null | undefined): string | undefined {
+export function bandTitle(range: SafeRangeId | null | undefined, b: Band | null | undefined, uc?: UnitContext): string | undefined {
   if (!range || !b) return undefined;
-  return `${BAND_WORD[b]}\n\n${rangeTooltip(SAFE_RANGES[range])}`;
+  return `${BAND_WORD[b]}\n\n${rangeTooltip(SAFE_RANGES[range], uc)}`;
 }
 
 /** Coloured dot with the range as its tooltip. */
 export function BandDot({ band, range }: { band: Band | null | undefined; range: SafeRangeId | null | undefined }) {
+  const { uc } = useStore().derived;
   if (!band || !range) return null;
-  return <span className={`band-dot ${band}`} title={bandTitle(range, band)} aria-label={BAND_WORD[band]} />;
+  return <span className={`band-dot ${band}`} title={bandTitle(range, band, uc)} aria-label={BAND_WORD[band]} />;
 }
 
 /** Legend line for panel footers. */

@@ -108,6 +108,9 @@ export const HEADER_SPEC_QUANTITIES: ReadonlyArray<{ spec: number; kind: Quantit
   ...[0, 1, 2, 3].map((k) => ({ spec: VehicleSpec.cornerWeight0 + k, kind: 'force' as const })),
 ];
 
+/** The file in inches or centimetres: itself when it already is, else a converted copy (for comparing two files). */
+export const inFileUnits = (f: SuspensionFile, metric: boolean): SuspensionFile => (f.metric === metric ? f : convertUnits(f, metric));
+
 /**
  * Edit > Convert to Metric / Convert to English: every vehicle spec and grid cell with a unit (lengths, spring
  * rates, weights), both ends, converted between the file's imperial (in, lb/in, lb) and metric (cm, kgf/cm, kgf)

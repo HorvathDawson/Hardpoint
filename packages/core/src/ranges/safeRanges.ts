@@ -8,6 +8,8 @@
  * convert from file units with `toCanonical`. Pure data + functions (no UI).
  */
 
+import { displayUnitLabel, toDisplayUnits, type UnitContext } from '../units/quantities';
+
 export type Band = 'good' | 'caution' | 'bad';
 
 export type RangeUnit = 'deg' | 'mm' | 'Hz' | '%' | 'ratio' | 'deg/g' | 'pts' | 'deg/25mm' | 'm';
@@ -181,19 +183,24 @@ const num = (v: number) => {
 };
 
 /** "1.5 to 2.5 Hz" style text of a [lo, hi] span. */
-export function spanText(range: SafeRange, span: readonly [number, number]): string {
+export function spanText(range: SafeRange, span: readonly [number, number], uc?: UnitContext): string {
+  if (uc && range.unit === 'mm') {
+    const mm: UnitContext = { ...uc, native: 'mm' };
+    const v = (x: number) => num(toDisplayUnits(x, 'length', mm));
+    return `${v(span[0])} to ${v(span[1])} ${displayUnitLabel('length', uc)}`;
+  }
   return `${num(span[0])} to ${num(span[1])}${UNIT_SUFFIX[range.unit]}`;
 }
 
 /** One-line description: "Green 1.5 to 2.5 Hz · yellow 1 to 3 Hz · red outside". */
-export function rangeSummary(range: SafeRange): string {
-  return `Green ${spanText(range, range.green)} · yellow ${spanText(range, range.yellow)} · red outside`;
+export function rangeSummary(range: SafeRange, uc?: UnitContext): string {
+  return `Green ${spanText(range, range.green, uc)} · yellow ${spanText(range, range.yellow, uc)} · red outside`;
 }
 
 /** Hover text: label, bands, note and sources. */
-export function rangeTooltip(range: SafeRange): string {
+export function rangeTooltip(range: SafeRange, uc?: UnitContext): string {
   const src = range.sources.length ? `\nSources: ${range.sources.map((s) => s.title).join('; ')}` : '';
-  return `${range.label}${range.ruleOfThumb ? ' (rule of thumb)' : ''}\n${rangeSummary(range)}\n${range.note}${src}`;
+  return `${range.label}${range.ruleOfThumb ? ' (rule of thumb)' : ''}\n${rangeSummary(range, uc)}\n${range.note}${src}`;
 }
 
 /** A banded value, as attached to result / report rows. */

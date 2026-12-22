@@ -22,12 +22,13 @@ import { suggestRailOffset, suggestTableHeight } from '../datum/suggest';
 import { fileLengthUnit, type LengthUnit } from '../datum/units';
 import { canonicalAxisOfDatum } from '../datum/datum';
 import { symmetricEligibility, symmetrize } from '../symmetry';
-import { DEFAULT_UNIT_PREFS, normalizeUnitPrefs, resolveUnits, setKindUnit, type UnitContext, type UnitPrefs } from '../units/quantities';
+import { DEFAULT_UNIT_PREFS, formatInUnits, normalizeUnitPrefs, resolveUnits, setKindUnit, type UnitContext, type UnitPrefs } from '../units/quantities';
 import type { Vec3 } from '../vec3';
 import { fileEnds } from './analysis';
 import { applyGridEdit, gridView, pointRefs, type GridEdit } from './grid';
 import { cellString, setCell } from './fileEdit';
 import { isPointRow } from './rows';
+import { fileLengthToMm } from '../ranges/safeRanges';
 import { ZERO_MOTION, updateMotion, type Motion } from './motion';
 
 export const HISTORY_LIMIT = 200;
@@ -263,6 +264,15 @@ export function exportSaDocument(s: SessionState): { fileName: string; text: str
 const notice = (s: SessionState, kind: Notice['kind'], text: string, action?: NoticeAction): Notice =>
   ({ kind, text, seq: (s.notice?.seq ?? 0) + 1, ...(action ? { action } : {}) });
 
+/** Distance, file units, a typed point value moved the point, when it is more than a hand's width or two (300 mm); else null. */
+function bigJump(before: SuspensionFile, after: SuspensionFile, e: GridEdit): number | null {
+  if (!isPointRow(e.row)) return null;
+  const at = (f: SuspensionFile) => ([0, 1, 2] as const).map((c) => Number.parseFloat(cellString(f, e.end, e.row, e.side, c)));
+  const p = at(before), q = at(after);
+  const d = Math.hypot(...p.map((v, i) => q[i] - v));
+  return Number.isFinite(d) && fileLengthToMm(d, after.metric) > 300 ? d : null;
+}
+
 /** Replace the document's file (after an edit / undo / redo) and keep an anchored datum in sync. */
 function withFile(s: SessionState, file: SuspensionFile, notes = docNotes(s.doc)): SessionState {
   const doc = { ...s.doc!, file, notes };
@@ -305,9 +315,11 @@ export function sessionReducer(s: SessionState, a: SessionAction): SessionState 
       const wantEnd = ws.activeEnd ?? s.activeEnd;
       const opt = readOptimizerSetups(ws.optimizer, file.metric);
       const w: Issue[] = [...loaded.warnings, ...opt.warnings];
+      // a newer version's extra fields are kept on save and need nothing from the person opening the file
+      const told = w.filter((i) => !i.message.startsWith('unknown field'));
       const what = a.origin ? `${a.name} ${a.origin}` : a.name;
-      const opened = (w.length
-        ? `Opened ${what} (${w.length} note${w.length === 1 ? '' : 's'}: ${w.slice(0, 2).map(issueText).join('; ')}${w.length > 2 ? '; …' : ''})`
+      const opened = (told.length
+        ? `Opened ${what} (${told.length} note${told.length === 1 ? '' : 's'}: ${told.slice(0, 2).map(issueText).join('; ')}${told.length > 2 ? '; …' : ''})`
         : `Opened ${what}`) + (a.note ? `. ${a.note}` : '');
       const notes = loaded.doc?.notes ?? '';
       return {
@@ -351,7 +363,14 @@ export function sessionReducer(s: SessionState, a: SessionAction): SessionState 
       const past = [...s.past, versionOf(s.doc)].slice(-HISTORY_LIMIT);
       const m = s.symmetric ? mirrorEdit(r.file, a.edit, s.datum) : null;
       const next = { ...withFile(s, m?.file ?? r.file), past, future: [] };
-      return m?.note ? { ...next, notice: notice(s, 'info', m.note) } : next;
+      if (m?.note) return { ...next, notice: notice(s, 'info', m.note) };
+      const jump = bigJump(s.doc.file, r.file, a.edit);
+      if (jump !== null) {
+        const by = formatInUnits(jump, 'length', { prefs: s.units, metric: r.file.metric }, { withUnit: true });
+        return { ...next, notice: notice(s, 'info', `That moved the point ${by}. Undo it if it was a typo.`, { label: 'Undo', command: 'edit.undo' }) };
+      }
+      // the message about the last bad value no longer applies
+      return s.notice?.kind === 'error' ? { ...next, notice: null } : next;
     }
     case 'setSymmetric':
       return {
@@ -401,12 +420,12 @@ export function sessionReducer(s: SessionState, a: SessionAction): SessionState 
     case 'undo': {
       if (!s.doc || s.past.length === 0) return s;
       const prev = s.past[s.past.length - 1];
-      return { ...withFile(s, prev.file, prev.notes), past: s.past.slice(0, -1), future: [versionOf(s.doc), ...s.future] };
+      return { ...withFile(s, prev.file, prev.notes), notice: null, past: s.past.slice(0, -1), future: [versionOf(s.doc), ...s.future] };
     }
     case 'redo': {
       if (!s.doc || s.future.length === 0) return s;
       const [next, ...rest] = s.future;
-      return { ...withFile(s, next.file, next.notes), past: [...s.past, versionOf(s.doc)], future: rest };
+      return { ...withFile(s, next.file, next.notes), notice: null, past: [...s.past, versionOf(s.doc)], future: rest };
     }
     case 'setDocText': {
       if (!s.doc) return s;

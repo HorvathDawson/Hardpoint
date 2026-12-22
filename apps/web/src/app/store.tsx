@@ -4,7 +4,7 @@
  */
 import { createContext, useContext, useMemo, useReducer, type Dispatch, type ReactNode } from 'react';
 import {
-  analyze, buildScene, datumContext, datumOverlay, fileUnitOf, gridView, initialSession, inspectPoint, resultsModel,
+  analyze, buildScene, inFileUnits, datumContext, datumOverlay, fileUnitOf, gridView, initialSession, inspectPoint, resultsModel,
   sessionReducer, unitContextOf, vehicleFromAnalysis, type Analysis, type UnitContext, type DatumBuildContext, type DatumOverlay, type GridView, type InspectorModel,
   type ResultSection, type Scene, type SessionAction, type SessionState, type EngineVehicle,
 } from '@sa/core';
@@ -73,9 +73,11 @@ export function StoreProvider({ children, init }: { children: ReactNode; init?: 
   const ghostLabel = state.preview ? state.preview.label : state.compare ? `compare: ${state.compare.label}` : '';
   const previewScene = useMemo(() => {
     if (!pfile) return null;
-    const a = analyze(pfile, state.motion, state.prefs);
-    return buildScene({ file: pfile, front: a.front, rear: a.rear, motion: state.motion });
-  }, [pfile, state.motion, state.prefs]);
+    // a compared file may be in the other unit system: both are drawn in the open file's
+    const pf = inFileUnits(pfile, metric);
+    const a = analyze(pf, state.motion, state.prefs);
+    return buildScene({ file: pf, front: a.front, rear: a.rear, motion: state.motion });
+  }, [pfile, metric, state.motion, state.prefs]);
   const derived = useMemo(
     () => ({ ctx, analysis, scene, overlay, grid, results, inspector, fileUnit, vehicle, previewScene, ghostLabel, uc }),
     [ctx, analysis, scene, overlay, grid, results, inspector, fileUnit, vehicle, previewScene, ghostLabel, uc],

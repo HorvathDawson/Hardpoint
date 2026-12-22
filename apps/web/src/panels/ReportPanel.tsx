@@ -92,7 +92,7 @@ export function ReportPanel() {
                       </td>
                     ) : (
                       r.cells.map((c, k) => (
-                        <td key={k} className={`num ${bandClass(r.cellBands[k])}`} title={bandTitle(r.range, r.cellBands[k])}>
+                        <td key={k} className={`num ${bandClass(r.cellBands[k])}`} title={bandTitle(r.range, r.cellBands[k], derived.uc)}>
                           {c}
                         </td>
                       ))

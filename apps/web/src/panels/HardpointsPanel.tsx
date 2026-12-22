@@ -4,7 +4,7 @@
  * "where to measure" tooltips from core.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { DATUM_PRESETS, asymmetricPointCount, displayUnitLabel, type DatumPresetId, type GridRowView, type Side } from '@sa/core';
+import { DATUM_PRESETS, applyGridEdit, asymmetricPointCount, displayUnitLabel, perSidePointCount, type DatumPresetId, type GridEdit, type GridRowView, type Side } from '@sa/core';
 import { useStore } from '../app/store';
 import { useWorkbench } from '../app/workbench';
 import { EditableCell } from './EditableCell';
@@ -21,6 +21,7 @@ export function HardpointsPanel() {
   const sel = state.selection;
   const f = state.doc?.file ?? null;
   const asym = useMemo(() => (f ? asymmetricPointCount(f) : 0), [f]);
+  const perSidePoints = useMemo(() => (f ? perSidePointCount(f) : 0), [f]);
   // narrow pane: one side at a time (Left / Right switch) instead of a sideways-scrolling six-column grid
   const [ref, size] = useSize<HTMLDivElement>();
   const narrow = size.width > 0 && size.width < 560;
@@ -39,6 +40,12 @@ export function HardpointsPanel() {
   const points = grid.rows.filter((r) => r.kind === 'point');
   const scalars = grid.rows.filter((r) => r.kind === 'scalar');
   const lenUnit = displayUnitLabel('length', derived.uc);
+
+  /** Writes a typed value; false when it was refused, so the cell keeps the focus. */
+  const commit = (edit: GridEdit): boolean => {
+    dispatch({ type: 'edit', edit });
+    return !f || applyGridEdit(f, edit, state.datum, derived.ctx, state.units).ok;
+  };
 
   const row = (r: GridRowView) => {
     const selected = sel && sel.end === grid.end && sel.row === r.row;
@@ -62,7 +69,7 @@ export function HardpointsPanel() {
                   ariaLabel={`${r.title} ${SIDE_NAME[side]} ${grid.columns[i].name}`}
                   title={r.cells[side][i].text === '' || r.cells[side][i].text === '–' ? 'No value (not used by this suspension type)' : undefined}
                   onFocus={() => select(side)}
-                  onCommit={(text) => dispatch({ type: 'edit', edit: { end: grid.end, row: r.row, side, index: i as 0 | 1 | 2, text } })}
+                  onCommit={(text) => commit({ end: grid.end, row: r.row, side, index: i as 0 | 1 | 2, text })}
                 />
               </td>
             ))
@@ -71,7 +78,7 @@ export function HardpointsPanel() {
               <EditableCell
                 text={r.cells[side][0].text}
                 ariaLabel={`${r.title} ${SIDE_NAME[side]}`}
-                onCommit={(text) => dispatch({ type: 'edit', edit: { end: grid.end, row: r.row, side, index: 0, text } })}
+                onCommit={(text) => commit({ end: grid.end, row: r.row, side, index: 0, text })}
               />
             </td>
           ),
@@ -110,6 +117,10 @@ export function HardpointsPanel() {
         {asym > 0 ? (
           <button className="btn small ghost" onClick={() => run('edit.asymmetry')} title="Points where left and right differ: open the report to copy one side over">
             <span className="badge warn">{asym}</span> asymmetric
+          </button>
+        ) : perSidePoints > 0 ? (
+          <button className="link-btn small" onClick={() => run('edit.asymmetry')} title="Left and right differ only at points that symmetric editing leaves per side (steering rack, sensors): open the report">
+            {perSidePoints} per-side point{perSidePoints === 1 ? ' differs' : 's differ'}
           </button>
         ) : (
           <span className="muted small" title="Left and right match">symmetric car</span>

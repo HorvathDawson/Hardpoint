@@ -3,13 +3,13 @@
  * on the stage to that point of the sweep; an up-down swipe that starts on a graph scrolls the list as usual. Sweeps, quantities and units are core (panels/graphs, workbench/graphView);
  * the drawing here is a small SVG of its own.
  */
-import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   GRAPH_SWEEPS, defaultGraphQuantities, defaultGraphRange, graphMarkersInUnits, graphQuantityOptionsFor, graphSweep, graphSweepAvailable, graphView,
-  motionAtGraphX, plainQuantityName, runGraph, formatFixed, type GraphPanel, type GraphSweepId,
+  motionAtGraphX, plainQuantityName, runGraph, formatFixed, type GraphPanel, type GraphSweepId, type Motion,
 } from '@sa/core';
 import { useStore } from '../app/store';
-import { PAUSE_EVENT } from './Player';
+import { PAUSE_EVENT, type SweepDrive } from './Player';
 
 /** Load and time-response sweeps are about the whole car, so they are offered at both ends. */
 const wholeCar = (id: GraphSweepId) => !!(graphSweep(id).load || graphSweep(id).transient);
@@ -161,6 +161,9 @@ function Chart({ panel, hue, liveX, onPick, xUnit, xLabel, w: W, h: H }: {
         <span className="m-muted">at {fmt(liveX)} {xUnit}</span>
         {read.map((v, i) => (
           <span key={panel.series[i].key}>
+            <svg className="m-line-key" viewBox="0 0 24 8" width="24" height="8" aria-hidden>
+              <line x1="1.5" x2="22.5" y1="4" y2="4" stroke={hue} strokeWidth="3" strokeDasharray={panel.series[i].dashed ? '6 5' : undefined} strokeLinecap="round" />
+            </svg>
             <em>{panel.series[i].label}</em> {v === null ? '–' : fmt(v)}
           </span>
         ))}
@@ -190,7 +193,16 @@ function Chart({ panel, hue, liveX, onPick, xUnit, xLabel, w: W, h: H }: {
   );
 }
 
-export function Graphs() {
+/** What a graph posed the car at, for captions elsewhere: true while the car still stands there. */
+export interface GraphPose {
+  text: string;
+  patch: Partial<Motion>;
+}
+
+/** Seconds for one run through a sweep and back. */
+const SWEEP_S = 4;
+
+export function Graphs({ onDrive, onPose }: { onDrive: (d: SweepDrive | null) => void; onPose: (p: GraphPose) => void }) {
   const { state, dispatch, derived } = useStore();
   const [ref, size] = useChartSize();
   const f = state.doc?.file ?? null;
@@ -213,31 +225,67 @@ export function Graphs() {
     return graphView(g, sweep, derived.uc);
   }, [f, sweep, quantities, metric, state.prefs, derived.uc]);
   const marks = useMemo(() => graphMarkersInUnits(sweep, state.motion, derived.uc), [sweep, state.motion, derived.uc]);
+  /** Puts the car at x of the sweep; false when the sweep has no pose there. */
+  const poseAt = (x: number): boolean => {
+    const patch = f ? motionAtGraphX(sweep, x, derived.uc, f, defaultGraphRange(sweep, metric)) : {};
+    if (!Object.keys(patch).length) return false;
+    // the graph is a sweep of one motion from rest: pose the car the same way
+    dispatch({ type: 'resetMotion' });
+    dispatch({ type: 'setMotion', patch });
+    setHeld({ sweep, x });
+    if (wholeCar(sweep)) onPose({ text: `${SWEEP_LABEL[sweep] ?? ''}, ${fmt(x)} ${view?.xUnit ?? ''}`.toLowerCase(), patch });
+    return true;
+  };
+  const runAt = (t: number) => {
+    const xs = view?.panels.flatMap((p) => p.series.flatMap((s) => s.x.filter((x): x is number => x !== null))) ?? [];
+    if (!xs.length) return;
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const turn = (t / SWEEP_S) * 2 * Math.PI;
+    // time runs forward and starts again; a move swings from rest to each end and back
+    if (graphSweep(sweep).transient) poseAt(x0 + (x1 - x0) * ((t / SWEEP_S) % 1));
+    else if (x0 < 0 && x1 > 0) poseAt(Math.sin(turn) >= 0 ? Math.sin(turn) * x1 : -Math.sin(turn) * x0);
+    else poseAt(x0 + ((x1 - x0) * (1 - Math.cos(turn))) / 2);
+  };
+  const latest = useRef(runAt);
+  latest.current = runAt;
+  useEffect(() => {
+    onDrive({ key: sweep, pose: (t) => latest.current(t) });
+    return () => onDrive(null);
+  }, [sweep, onDrive]);
   if (!f || !view) return <div className="m-empty" ref={ref}>Open a design to see its graphs.</div>;
   // a load or time sweep has no slider of its own to read back, so its last picked x is kept here
   const own = wholeCar(sweep);
   const liveX = own ? (held.sweep === sweep ? held.x : 0) : (marks.find((k) => k.id !== 'static')?.x ?? 0);
   const pick = (x: number) => {
-    setHeld({ sweep, x });
-    const patch = motionAtGraphX(sweep, x, derived.uc, f, defaultGraphRange(sweep, metric));
-    if (!Object.keys(patch).length) return;
-    // the graph is a sweep of one motion from rest: pose the car the same way
+    window.dispatchEvent(new Event(PAUSE_EVENT));
+    if (!poseAt(x)) setHeld({ sweep, x });
+  };
+  /** Another sweep starts with the car at rest, so the graph and the car agree. */
+  const choose = (id: GraphSweepId) => {
+    if (id === sweep) return;
     window.dispatchEvent(new Event(PAUSE_EVENT));
     dispatch({ type: 'resetMotion' });
-    dispatch({ type: 'setMotion', patch });
+    setHeld({ sweep: null, x: 0 });
+    setChosen(id);
   };
   const setQ = (qs: number[]) => setExtra({ ...extra, [sweep]: qs });
   return (
     <div className="m-graphs" ref={ref}>
       <div className="m-seg scroll" role="group" aria-label="Sweep">
         {sweeps.filter(here).map((id) => (
-          <button key={id} className={id === sweep ? 'on' : ''} onClick={() => setChosen(id)}>
+          <button key={id} className={id === sweep ? 'on' : ''} onClick={() => choose(id)}>
             {SWEEP_LABEL[id] ?? graphSweep(id).label}
           </button>
         ))}
       </div>
       {view.errors.map((e, i) => (
         <div className="m-banner" key={i}>{e}</div>
+      ))}
+      {view.panels.map((p, i) => (
+        <div key={p.quantity} className="m-chart-wrap">
+          <Chart panel={p} hue={HUES[i % HUES.length]} liveX={liveX} onPick={pick} xUnit={view.xUnit} xLabel={view.xLabel} w={size.w} h={size.h} />
+          <button className="m-chart-x" onClick={() => setQ(quantities.filter((q) => q !== p.quantity))} aria-label={`Remove ${p.title}`}>×</button>
+        </div>
       ))}
       {view.notes.length > 0 && (
         <details className="m-notes">
@@ -247,13 +295,7 @@ export function Graphs() {
           ))}
         </details>
       )}
-      {view.panels.map((p, i) => (
-        <div key={p.quantity} className="m-chart-wrap">
-          <Chart panel={p} hue={HUES[i % HUES.length]} liveX={liveX} onPick={pick} xUnit={view.xUnit} xLabel={view.xLabel} w={size.w} h={size.h} />
-          <button className="m-chart-x" onClick={() => setQ(quantities.filter((q) => q !== p.quantity))} aria-label={`Remove ${p.title}`}>×</button>
-        </div>
-      ))}
-      <div className="m-caption">Tap a graph, or drag sideways along it, to move the car.</div>
+      <div className="m-caption">Tap a graph, or drag sideways along it, to move the car. Play runs the whole graph.</div>
       <select className="m-add" value="" onChange={(e) => e.target.value !== '' && setQ([...quantities, Number(e.target.value)])}>
         <option value="">+ Add a graph</option>
         {options.filter((o) => !quantities.includes(o.id)).map((o) => (

@@ -21,7 +21,7 @@
  *    written as the new static geometry. Front double A-arm and McPherson only.
  */
 import { draft, type FileDraft } from '../adjust/fileEdit';
-import { rigidMap } from '../frontAArm';
+import { DEFAULT_PREFS, rigidMap } from '../frontAArm';
 import { computeFront } from '../frontCompute';
 import { solveFrontAtPose } from '../engineBridge/frontEngine';
 import { SuspensionType, frontSuspensionType } from '../frontType';
@@ -80,7 +80,8 @@ const num = (v: number | null | undefined): v is number => typeof v === 'number'
 export function outputSnapshot(f: SuspensionFile): Record<End, Record<string, number>> {
   const out: Record<End, Record<string, number>> = { front: {}, rear: {} };
   try {
-    const r = computeFront(f);
+    // metric files quote gains per 2.5 cm of dive, as the Results panel does
+    const r = computeFront(f, undefined, { ...DEFAULT_PREFS, metric: f.metric });
     for (const s of SIDES) {
       const o = r[s].outputs;
       const put = (k: string, v: number | null | undefined) => { if (num(v)) out.front[`${k}.${s}`] = v; };

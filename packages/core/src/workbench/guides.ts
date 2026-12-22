@@ -114,7 +114,16 @@ export function asymmetryRows(f: SuspensionFile, uc: UnitContext, tol = 1e-4): A
 
 /** Number of pickup points (row x end) that symmetric editing would change: the asymmetry badge. */
 export function asymmetricPointCount(f: SuspensionFile, tol = 1e-4): number {
-  return new Set(asymmetryReport(f, { tol }).filter((e) => e.eligible).map((e) => `${e.end}:${e.row}`)).size;
+  return differing(f, tol, true);
+}
+
+/** Points that differ but stay per side by design (inner tie rods, sensors): 0 here and above is a symmetric car. */
+export function perSidePointCount(f: SuspensionFile, tol = 1e-4): number {
+  return differing(f, tol, false);
+}
+
+function differing(f: SuspensionFile, tol: number, eligible: boolean): number {
+  return new Set(asymmetryReport(f, { tol }).filter((e) => e.eligible === eligible).map((e) => `${e.end}:${e.row}`)).size;
 }
 
 /** Copy one point row (X, Y, Z) from a side to the other side. */

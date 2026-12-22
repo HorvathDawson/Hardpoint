@@ -55,8 +55,9 @@ function useShortcuts() {
       if (!cmd) return;
       // dialogs own the keyboard except for their own Escape handling
       if (dialog && cmd !== 'file.save') return;
-      // let text fields keep their own undo
-      if (inTextField && (cmd === 'edit.undo' || cmd === 'edit.redo')) return;
+      // a text field keeps its own undo while something is being typed; a value cell with nothing typed undoes the last edit
+      const idleCell = !!t && t.matches('.cell-input, .coord-input') && !t.dataset.typing;
+      if (inTextField && !idleCell && (cmd === 'edit.undo' || cmd === 'edit.redo')) return;
       e.preventDefault();
       run(cmd);
     };

@@ -53,6 +53,7 @@ export function Toolbar() {
       id: 'file', priority: 10,
       node: (
         <div className="tb-group">
+          <button className="btn" onClick={() => run('file.new')} title={`Start a new car from a template${key('file.new')}`}>New</button>
           <button className="btn" onClick={() => run('file.open')} title={`Open a .susp or .sa file${key('file.open')}`}>Open</button>
           <button className={`btn${isDirty(state) ? ' attn' : ''}`} onClick={() => run('file.save')} disabled={!state.doc} title={`${savesInPlace ? 'Save to the file on disk' : 'Save (download or pick a file)'}${key('file.save')}`}>
             Save

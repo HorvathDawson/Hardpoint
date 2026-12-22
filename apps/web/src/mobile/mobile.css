@@ -46,6 +46,8 @@ button {
 .m-app {
   height: 100dvh;
   display: grid;
+  /* the column may be narrower than its widest row, so a 320 px phone fits */
+  grid-template-columns: minmax(0, 1fr);
   /* --split (0..1): the stage's share, set by the bar under the player */
   grid-template-rows: auto calc(var(--split, 0.4) * 100dvh) auto auto minmax(0, 1fr) auto;
   grid-template-areas: 'top' 'stage' 'player' 'split' 'panel' 'tabs';
@@ -256,6 +258,14 @@ button {
 
 /* a short stage (190 px: SHORT_STAGE in Stage.tsx) keeps to one line of numbers, so the car stays visible */
 @container (max-height: 189px) {
+  .m-hud {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  /* camber and toe go without their degree sign, so all three fit a 375 px phone */
+  .m-hud-item + .m-hud-item small {
+    display: none;
+  }
   .m-stage-tools,
   .m-picked span + span {
     display: none;
@@ -269,8 +279,11 @@ button {
   .m-hud-item .k {
     font-size: 0;
   }
-  .m-hud-item .k::first-letter {
-    font-size: 10px;
+  .m-hud-item .k::before {
+    content: attr(data-short);
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
   }
 }
 
@@ -329,12 +342,25 @@ button {
   background: var(--m-ink);
   box-shadow: 0 4px 12px rgba(29, 32, 40, 0.3);
 }
-.m-scrub {
+.m-scrub-box {
   flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.m-moment {
+  font: 600 12px/14px var(--m-font);
+  color: var(--m-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.m-scrub {
+  width: 100%;
   min-width: 0;
   -webkit-appearance: none;
   appearance: none;
-  height: 44px;
+  height: 36px;
   background: transparent;
   margin: 0;
 }
@@ -649,6 +675,10 @@ button {
 }
 
 /* graphs */
+.m-line-key {
+  margin-right: 5px;
+  vertical-align: 2px;
+}
 .m-graphs .m-seg {
   position: sticky;
   top: 0;
@@ -995,5 +1025,26 @@ button {
   }
   .m-panel {
     padding-top: 6px;
+  }
+}
+
+/* the narrowest phones (320 to 359 px) */
+@media (max-width: 359px) {
+  .m-top {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .m-seg.small button {
+    padding-inline: 8px;
+  }
+  .m-views button {
+    padding-inline: 8px;
+  }
+  .m-transport {
+    gap: 6px;
+  }
+  /* the third read-out would cover the car; it is in the list below */
+  .m-hud-item:nth-child(3) {
+    display: none;
   }
 }

@@ -4,10 +4,10 @@
  * baseline or a compare file), click-to-set-motion, enlarge and CSV. Sweeps, naming, units and
  * the compare model come from core (panels/graphs, workbench/graphView).
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   GRAPH_SWEEPS, defaultGraphQuantities, defaultGraphRange, defaultGraphSettings, graphMarkersInUnits, graphPanelCsv, graphQuantityOptionsFor, graphSweep, graphSweepAvailable,
-  graphView, motionAtGraphX, parsePlainNumber, plainQuantityName, rangeFromDisplay, rangeToDisplay, runGraph, formatFixed,
+  graphView, inFileUnits, motionAtGraphX, parsePlainNumber, plainQuantityName, rangeFromDisplay, rangeToDisplay, runGraph, formatFixed,
   type GraphSettings, type GraphSweepId, type SuspensionFile,
 } from '@sa/core';
 import { useStore } from '../app/store';
@@ -27,6 +27,17 @@ export function GraphsPanel() {
   const [rangeText, setRangeText] = useState<Record<'start' | 'goingTo' | 'step', string> | null>(null);
   const [baseline, setBaseline] = useState<{ file: SuspensionFile; label: string } | null>(null);
   const [hoverX, setHoverX] = useState<number | null>(null);
+  // Escape closes the large view wherever the focus is, before the workbench's own Escape clears the selection
+  useEffect(() => {
+    if (!big) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      setBig(false);
+    };
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
+  }, [big]);
   const def = graphSweep(s.sweep);
   const sweepOk = useMemo(() => new Map(GRAPH_SWEEPS.map((g) => [g.id, f ? graphSweepAvailable(f, g.id) : { ok: false, reason: '' }])), [f]);
   const options = useMemo(() => (f ? graphQuantityOptionsFor(f, s.sweep, state.prefs) : []), [f, s.sweep, state.prefs]);
@@ -37,7 +48,7 @@ export function GraphsPanel() {
   const main = state.preview?.file ?? f;
   const cmp = state.preview ? { file: f, label: 'before' } : baseline ?? (state.compare ? { file: state.compare.file, label: state.compare.label } : null);
   const graph = useMemo(() => (main ? runGraph(main, { ...s, quantities }, state.prefs) : null), [main, s, qkey, state.prefs]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cmpGraph = useMemo(() => (cmp?.file ? runGraph(cmp.file, { ...s, quantities }, state.prefs) : null), [cmp?.file, s, qkey, state.prefs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cmpGraph = useMemo(() => (cmp?.file ? runGraph(inFileUnits(cmp.file, metric), { ...s, quantities }, state.prefs) : null), [cmp?.file, metric, s, qkey, state.prefs]); // eslint-disable-line react-hooks/exhaustive-deps
   const view = useMemo(
     () => (graph ? graphView(graph, s.sweep, uc, cmpGraph && cmp ? { graph: cmpGraph, label: cmp.label } : null) : null),
     [graph, cmpGraph, cmp?.label, s.sweep, uc], // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,7 +206,7 @@ export function GraphsPanel() {
       {head}
       <div className="panel-pad graphs-body">{!big && body}</div>
       {big && (
-        <div className="graphs-pop" role="dialog" aria-label="Graphs" onKeyDown={(e) => e.key === 'Escape' && setBig(false)} tabIndex={-1}>
+        <div className="graphs-pop" role="dialog" aria-label="Graphs">
           <div className="graphs-pop-inner">
             {head}
             <div className="panel-pad">{body}</div>

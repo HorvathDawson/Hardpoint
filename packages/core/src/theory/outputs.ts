@@ -315,6 +315,7 @@ const LABELS: Readonly<Record<string, string>> = {
   camber: 'front:camber',
   caster: 'front:caster',
   'toe-in': 'front:toeInIn',
+  'toe-in angle': 'front:toeInIn',
   'king pin angle': 'front:kingPinAngle',
   'scrub radius': 'front:scrubRadius',
   'caster trail': 'front:casterTrail',
