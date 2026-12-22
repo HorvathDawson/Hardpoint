@@ -31,6 +31,14 @@ import(path : "onshape/std/geometry.fs", version : "2384.0");
 // (<stem>_<k>_x ..., fp_n) and builds keep-outs for the arms, tie rods, shocks and springs
 // (ENV-UA-FL, ENV-LA-FL, ENV-TR-FL, ENV-SH-FL, ENV-SP-FL).
 //
+// Each arm also gets an AXIS- connector (AXIS-FL-L = front lower arm, left): the point on the arm's
+// pivot axis square to its ball joint, z along the axis, x towards the ball joint. Mate an arm with
+// one revolute there: the ball joint then lands on its hardpoint even when the CAD arm's bushing
+// spacing doesn't match the hardpoints. "Hardpoint export" skips AXIS- connectors.
+//
+// "CSV variables" is separate from the suspension: it turns any name,value,unit,description CSV tab
+// into #variables in the Part Studio it is used in.
+//
 // The HP- connectors are owned by one small solid, HP-SKELETON: an assembly only shows connectors
 // owned by a part. Insert HP-SKELETON into an assembly, fix it, and mate parts to its connectors.
 
@@ -284,6 +292,32 @@ export const hardpointLayout = defineFeature(function(context is Context, id is 
             setProperty(context, { "entities" : qCreatedBy(mid, EntityType.BODY), "propertyType" : PropertyType.NAME, "value" : c.name });
             k += 1;
         }
+
+        // one connector per arm, on the pivot axis square to the ball joint
+        var ax = 0;
+        for (var endLetter in ["F", "R"])
+            for (var arm in ["U", "L"])
+                for (var side in ["-L", "-R"])
+                {
+                    const stem = "HP-" ~ endLetter ~ arm;
+                    const p1 = points[stem ~ "1" ~ side];
+                    const p2 = points[stem ~ "2" ~ side];
+                    const ball = points[stem ~ "O" ~ side];
+                    if (p1 == undefined || p2 == undefined || ball == undefined || norm(p2 - p1) < 1 * millimeter)
+                        continue;
+                    const along = normalize(p2 - p1);
+                    const foot = p1 + along * dot(ball - p1, along);
+                    if (norm(ball - foot) < 1 * millimeter)
+                        continue;
+                    const aid = id + ("axis" ~ ax);
+                    opMateConnector(context, aid, {
+                                "coordSystem" : coordSystem(foot, normalize(ball - foot), along),
+                                "owner" : qCreatedBy(id + "skeleton", EntityType.BODY)
+                            });
+                    setProperty(context, { "entities" : qCreatedBy(aid, EntityType.BODY), "propertyType" : PropertyType.NAME,
+                                "value" : "AXIS-" ~ endLetter ~ arm ~ side });
+                    ax += 1;
+                }
 
         if (definition.lines)
         {
@@ -565,4 +599,45 @@ export const hardpointEnvelopes = defineFeature(function(context is Context, id 
         }
         if (made == 0)
             throw regenError("No moving-point data: pick a CSV downloaded from Hardpoint (File > Onshape link) that has fp_n and fuo_0_x ...");
+    });
+
+// Units a "CSV variables" row may use; an empty unit cell means a plain number.
+const CSV_UNITS = { "mm" : millimeter, "cm" : centimeter, "m" : meter, "in" : inch, "ft" : foot, "deg" : degree, "rad" : radian };
+
+annotation { "Feature Type Name" : "CSV variables", "Feature Type Description" : "Set a #variable for every name,value,unit,description row of a CSV tab" }
+export const csvVariables = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "CSV (name, value, unit, description)" }
+        definition.csv is TableData;
+    }
+    {
+        if (!(definition.csv is map) || definition.csv.csvData == undefined)
+            throw regenError("Pick a CSV tab with columns name, value, unit, description");
+        var made = 0;
+        var skipped = "";
+        for (var row in definition.csv.csvData)
+        {
+            if (!(row is array) || size(row) < 2 || row[0] == "name" || row[0] == "")
+                continue;
+            const name = toString(row[0]);
+            var v = row[1];
+            if (v is string)
+                v = try silent(stringToNumber(v));
+            const unitText = size(row) > 2 ? toString(row[2]) : "";
+            const unit = unitText == "" ? 1 : CSV_UNITS[unitText];
+            if (!(v is number) || unit == undefined || !match(name, "[A-Za-z][A-Za-z0-9_]*").hasMatch)
+            {
+                skipped = skipped ~ (skipped == "" ? "" : ", ") ~ name;
+                continue;
+            }
+            setVariable(context, name, v * unit, size(row) > 3 ? toString(row[3]) : "");
+            made += 1;
+        }
+        if (made == 0)
+            throw regenError("No variables found: the CSV needs rows like rail_w,50.8,mm,Rail width");
+        if (skipped != "")
+            reportFeatureWarning(context, id, made ~ " variables set. Skipped (bad name, value or unit): " ~ skipped);
+        else
+            reportFeatureInfo(context, id, made ~ " variables set");
     });

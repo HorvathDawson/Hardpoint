@@ -34,7 +34,15 @@ so `fu1` is the front upper arm's front pivot and `rlo` the rear lower ball join
 `HP-FU1-L`, `HP-FU1-R`. They are all owned by one small solid, `HP-SKELETON` (a 5 mm ball at the
 origin), because an assembly only shows connectors owned by a part: insert HP-SKELETON, fix it, and
 mate to its connectors. Arm pivot connectors (u1, u2, l1, l2) have their z axis along the arm's pivot
-axis, so a revolute mate swings the arm the right way; the others have z up. Every name can be changed in File › Onshape link; the link is saved in the
+axis, so a revolute mate swings the arm the right way; the others have z up.
+
+Each arm also gets `AXIS-FU-L`, `AXIS-FL-L`, `AXIS-RU-L`, `AXIS-RL-L` (and `-R`): the point on its pivot
+axis square to its ball joint, z along the axis, x towards the ball joint. Put the matching connector
+on the CAD arm (on its pivot axis, square to its ball joint) and one revolute there puts the ball joint
+on its hardpoint, even when the CAD arm's bushing spacing differs from the hardpoints. Hardpoint export
+skips them.
+
+Every name can be changed in File › Onshape link; the link is saved in the
 `.susp` (`onshape` member, see docs/FILE-FORMAT.md).
 
 ## Set up once
@@ -42,7 +50,7 @@ axis, so a revolute mate swings the arm the right way; the others have z up. Eve
 1. In Hardpoint: File › Onshape link…, set the ground z values (and the wheelbase if the CAD's differs),
    Save link, then Download CSV.
 2. In Onshape: drag the CSV into the document (or + › Import). It becomes its own tab.
-3. Create a Feature Studio tab, paste `HardpointLayout.fs`, and commit it. The four features (layout, export, tires, envelopes) appear in the
+3. Create a Feature Studio tab, paste `HardpointLayout.fs`, and commit it. The five features (layout, export, tires, envelopes, CSV variables) appear in the
    toolbar's custom features.
 4. In the 00 MASTER Part Studio, add "Hardpoint layout" as the first feature and pick the CSV tab under
    "Hardpoint CSV".
@@ -59,6 +67,13 @@ The CSV also carries poses, so Onshape can build keep-outs from the same kinemat
   as round bars of a radius you set at every pose, joined per corner.
 
 Travel (bump, droop, rack) is set in File › Onshape link.
+
+## CSV variables
+
+Not part of the suspension loop. The **CSV variables** feature reads a CSV tab with the columns
+`name,value,unit,description` and sets a `#variable` for each row (units: mm, cm, m, in, ft, deg, rad, or
+empty for a plain number) in the Part Studio it is added to. Add it at the top of each Part Studio that needs
+those numbers; every copy reads the same tab, so updating the tab updates them all.
 
 ## Day to day
 
