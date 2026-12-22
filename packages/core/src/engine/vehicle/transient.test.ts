@@ -156,4 +156,20 @@ describe('transient response on the slider car', () => {
     const last = r.frames[r.frames.length - 1];
     expect(Math.abs(last.q[1] / eq.roll - 1)).toBeLessThan(1e-3);
   });
+
+  it('stiff bars at both ends on compliant tires: the run stays stable and settles on the equilibrium', () => {
+    const d = linear(cForZeta(0.8));
+    const m = car(d, d);
+    for (const [e, bar] of [[0, 150000], [1, 120000]] as const) {
+      const end = m.v.ends[e] as EquilibriumEnd;
+      end.barRate = bar; end.tireRate = [200000, 200000];
+    }
+    const ay = 0.2 * G;
+    const r = simulateTransient(m, lateralStep(ay, 0.1), { duration: 3 });
+    expect(r.reason).toBeUndefined();
+    const eq = solveEquilibrium(m, lateralStep(ay)(1));
+    const last = r.frames[r.frames.length - 1];
+    expect(Math.abs(last.q[1] / eq.roll - 1)).toBeLessThan(1e-3);
+    for (let i = 0; i < 4; i++) expect(Math.abs(last.fz[i] - eq.fz[i])).toBeLessThan(1e-3 * W4);
+  });
 });

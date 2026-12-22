@@ -139,6 +139,24 @@ describe('tire and compliance on the slider car (closed forms)', () => {
     expect(b.tireDeflection[0]).toBeGreaterThan(0);
   });
 
+  it('stiff bars on soft tires still settle (the wheel end stiffer than the tire)', () => {
+    for (const bar of [60000, 118000, 400000, 2e6]) {
+      const m = model(withTires(sliderEnd(0, KF, bar, [0, 1])), withTires(sliderEnd(-L, KR, 0, [0, 1])));
+      const ay = 0.01 * G;
+      const r = solveEquilibrium(m, lateral(ay));
+      expect(r.reason).toBeUndefined();
+      const Kt = (KT * T * T) / 2;
+      const Kf = series((KF * T * T) / 2 + bar * T * T, Kt), Kr = series((KR * T * T) / 2, Kt);
+      expect(Math.abs(r.roll / ((M * ay * H) / (Kf + Kr - M * G * H)) - 1)).toBeLessThan(3e-3);
+      const ltF = (r.fz[0] - r.fz[1]) / 2, ltR = (r.fz[2] - r.fz[3]) / 2;
+      expect(ltF / (ltF + ltR)).toBeCloseTo(Kf / (Kf + Kr), 3);
+      for (let i = 0; i < 4; i++) expect(r.tireDeflection[i]).toBeCloseTo((r.fz[i] - W4) / KT, 9);
+    }
+    // stiff bars at both ends
+    const both = solveEquilibrium(model(withTires(sliderEnd(0, KF, 400000, [0, 1])), withTires(sliderEnd(-L, KR, 300000, [0, 1]))), lateral(0.3 * G));
+    expect(both.reason).toBeUndefined();
+  });
+
   it('a single load pass (small-load gradients) agrees with the full solve when the tires are compliant', () => {
     const m = model(withTires(sliderEnd(0, KF, KBF, [0.1, 1])), withTires(sliderEnd(-L, KR, 0, [-0.1, 1])));
     const lc = lateral(0.02 * G);

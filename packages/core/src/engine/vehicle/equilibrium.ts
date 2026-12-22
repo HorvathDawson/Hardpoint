@@ -21,7 +21,10 @@
  * deflection beyond static, s_i = (F_z,i - F_z,i static) / k_t, lowers the wheel by s_i (the corner is solved on the
  * ground plane moved down by s_i, its contact patch moved back up onto the ground). The deflections are a fixed point of
  * the load passes (s from the loads, the pose for s, the loads for the pose), so the design pose stays the static
- * equilibrium (the file's geometry is the loaded car on its tires). Rigid tires: s = 0.
+ * equilibrium (the file's geometry is the loaded car on its tires). Rigid tires: s = 0. Statics fix the loads' sum and
+ * both moments, so the only loads a deflection can move are diagonal ones (both ends twisted against each other), by up
+ * to (twist stiffness of the ends in series) / k_t of what it was: above 1 (stiff bars at both ends) the plain fixed
+ * point diverges, so its step is relaxed (Aitken: the secant step along that one direction).
  *
  * Springs: F = F0 + k c + k_bump max(0, c - clearance), the bump stop (bump rubber / helper) a stiffer spring on the
  * main spring's compression once its clearance is used up (`EquilibriumEnd.bump`).
@@ -602,6 +605,8 @@ export function prepareEquilibrium(v: EquilibriumVehicle): { model: EquilibriumM
   return { model };
 }
 
+const LIFTS = 'a wheel lifts off the ground (negative normal load)';
+
 /** Options of `solveEquilibrium`. */
 export interface SolveOptions {
   /** A pose Jacobian to start from (3x3 row-major, ∂r_j/∂q_k: e.g. `poseJacobian` at the static pose, shared by the
@@ -811,6 +816,10 @@ export function solveEquilibrium(model: EquilibriumModel, lc: LoadCase, q0: read
   let haveJ = !!opts.jacobian, fresh = false;
   if (opts.jacobian) J.set(opts.jacobian);
   const scale = v.mass * model.g; // N: tolerance reference
+  const compliant = [0, 1, 2, 3].some((i) => tireRateOf(v, i) > 0);
+  // the deflections' relaxation: the last residual (m) and the step taken along it
+  const ds = [0, 0, 0, 0], dsPrev = [0, 0, 0, 0], fzTire = [0, 0, 0, 0];
+  let relax = 1;
   for (let pass = 0; pass < 30; pass++) {
     // chord Newton on the pose for fixed tire forces
     let prevRes = Infinity;
@@ -840,22 +849,30 @@ export function solveEquilibrium(model: EquilibriumModel, lc: LoadCase, q0: read
     const prev = [...fz];
     bal = normalLoadsAt(c, f, q, lc.fxAtHub, fz);
     if (fz.some((x) => !Number.isFinite(x))) return out(false, 'a normal load could not be found');
-    if (fz.some((x) => x < 0)) return out(false, 'a wheel lifts off the ground (negative normal load)');
+    // on compliant tires the loads mean something only once the deflections have settled
+    const lifted = fz.some((x) => x < 0);
+    if (lifted && !compliant) return out(false, LIFTS);
     let moved = 0;
     for (let i = 0; i < 4; i++) moved = Math.max(moved, Math.abs(fz[i] - prev[i]));
     // compliant tires: the deflections for these loads (a fixed point of the passes, also in a single pass: the
     // deflections are first order in the load case)
-    let sank = 0;
+    let sank = 0, dot = 0, sq = 0;
     for (let i = 0; i < 4; i++) {
       const kt = tireRateOf(v, i);
       if (!kt) continue;
-      const sNew = (fz[i] - v.cornerLoads[i]) / kt;
-      sank = Math.max(sank, Math.abs(sNew - c.sink[i]) * kt);
-      c.sink[i] = sNew;
+      dsPrev[i] = ds[i];
+      ds[i] = (fz[i] - v.cornerLoads[i]) / kt - c.sink[i];
+      sank = Math.max(sank, Math.abs(ds[i]) * kt);
+      const d = ds[i] - dsPrev[i];
+      dot += dsPrev[i] * d; sq += d * d;
     }
-    if ((opts.singlePass || moved < 1e-8 * scale) && sank < 1e-8 * scale && res < 1e-6 * scale) return out(true);
+    if (pass > 0 && sq > 0) relax = Math.min(1, Math.max(1e-3, (-relax * dot) / sq));
+    for (let i = 0; i < 4; i++) c.sink[i] += relax * ds[i];
+    if ((opts.singlePass || moved < 1e-8 * scale) && sank < 1e-8 * scale && res < 1e-6 * scale) return lifted ? out(false, LIFTS) : out(true);
     if (opts.singlePass && !(sank > 0)) return out(false, 'the pose did not settle');
-    if (!opts.singlePass && !tireForcesAt(c, lc, fz, f)) return out(false, 'the tire forces cannot balance the load case');
+    if (opts.singlePass) continue;
+    for (let i = 0; i < 4; i++) fzTire[i] = Math.max(0, fz[i]);
+    if (!tireForcesAt(c, lc, fzTire, f)) return out(false, lifted ? LIFTS : 'the tire forces cannot balance the load case');
   }
-  return out(false, 'the loads did not settle');
+  return out(false, fz.some((x) => x < 0) ? LIFTS : 'the loads did not settle');
 }
