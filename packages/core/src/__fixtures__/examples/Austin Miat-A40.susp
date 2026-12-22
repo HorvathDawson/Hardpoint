@@ -1,17 +1,17 @@
 {
   "format": "suspension-analyzer",
   "schema": 2,
-  "generator": "garage A40 design 40703b2 (2026-12-21), Hardpoint 8f65365 (scripts/hardpoint/snapshots.ts)",
+  "generator": "garage A40 design aceda2c (2026-12-22), Hardpoint 5b01743 (scripts/hardpoint/snapshots.ts)",
   "units": {"length": "cm", "angle": "deg", "force": "kg", "mass": "kg", "springRate": "kg/cm"},
   "vehicle": {
-    "cgHeight": 51.4,
+    "cgHeight": 51.3,
     "frontBrakingPct": 65,
     "wheelbase": 237.4,
     "chassis": "Austin Miat-A40",
     "customer": null,
     "frontDriveTractionPct": 0,
     "analyzedEnds": 2,
-    "cornerWeights": {"LF": 289.4, "RF": 264.1, "LR": 305.8, "RR": 272.8},
+    "cornerWeights": {"LF": 289.4, "RF": 263.2, "LR": 304.3, "RR": 276.6},
     "picturePath": null,
     "tires": {"freeDiameterFront": 64.75, "freeDiameterRear": 64.75}
   },
@@ -45,22 +45,22 @@
       "toeIn": {"L": 0.075, "R": 0.075}
     },
     "hardpoints": {
-      "upperBallJoint": {"L": [53.74, 43.627, 2.66], "R": [53.74, 43.627, 2.66]},
-      "upperFramePivotFront": {"L": [28.9, 41.4, -8.77], "R": [28.9, 41.4, -8.77]},
-      "upperFramePivotRear": {"L": [28.9, 39.144, 13.41], "R": [28.9, 39.144, 13.41]},
+      "upperBallJoint": {"L": [53.74, 43.628, 2.66], "R": [53.74, 43.628, 2.66]},
+      "upperFramePivotFront": {"L": [28.9, 41.396, -8.77], "R": [28.9, 41.396, -8.77]},
+      "upperFramePivotRear": {"L": [28.9, 39.152, 13.41], "R": [28.9, 39.152, 13.41]},
       "lowerBallJoint": {"L": [58.64, 21.44, 0], "R": [58.64, 21.44, 0]},
-      "lowerFramePivotFront": {"L": [24.2, 22.566, 3], "R": [24.2, 22.566, 3]},
-      "lowerFramePivotRear": {"L": [24.2, 22.528, 35.27], "R": [24.2, 22.528, 35.27]},
-      "tieRodOnRack": {"L": [23.39, 24.228, -6.53], "R": [23.39, 24.228, -6.53]},
-      "tieRodOnSpindle": {"L": [59.76, 23.732, -10.41], "R": [59.76, 23.732, -10.41]},
-      "upperSpringPad": {"L": [38.74, 64.676, 3.63], "R": [38.74, 64.676, 3.63]},
-      "lowerSpringPad": {"L": [48.11, 23.35, 0.37], "R": [48.11, 23.35, 0.37]},
+      "lowerFramePivotFront": {"L": [25.45, 22.568, 3.1], "R": [25.45, 22.568, 3.1]},
+      "lowerFramePivotRear": {"L": [25.45, 22.548, 35.17], "R": [25.45, 22.548, 35.17]},
+      "tieRodOnRack": {"L": [24.6, 24.224, -6.53], "R": [24.6, 24.224, -6.53]},
+      "tieRodOnSpindle": {"L": [59.76, 23.727, -10.41], "R": [59.76, 23.727, -10.41]},
+      "upperSpringPad": {"L": [38.74, 64.678, 3.63], "R": [38.74, 64.678, 3.63]},
+      "lowerSpringPad": {"L": [48.92, 24.37, 0.56], "R": [48.92, 24.37, 0.56]},
       "upperSensorMount": {"L": [null, null, null], "R": [null, null, null]},
       "lowerSensorMount": {"L": [null, null, null], "R": [null, null, null]},
       "rollBarOnArms": {"L": [null, null, null], "R": [null, null, null]},
       "rollBarOnFrame": {"L": [null, null, null], "R": [null, null, null]},
-      "upperShockMount": {"L": [38.74, 64.676, 3.63], "R": [38.74, 64.676, 3.63]},
-      "lowerShockMount": {"L": [48.11, 23.35, 0.37], "R": [48.11, 23.35, 0.37]}
+      "upperShockMount": {"L": [38.74, 64.678, 3.63], "R": [38.74, 64.678, 3.63]},
+      "lowerShockMount": {"L": [48.92, 24.37, 0.56], "R": [48.92, 24.37, 0.56]}
     }
   },
   "rear": {
@@ -86,37 +86,37 @@
     },
     "setup": {
       "springRate": {"L": 70, "R": 70},
-      "track": {"L": 67.3, "R": 67.3},
+      "track": {"L": 67.7, "R": 67.7},
       "tireCircumference": {"L": 188.5, "R": 188.5},
       "treadWidth": {"L": 20.5, "R": 20.5},
       "camber": {"L": -1.5, "R": -1.5},
       "toeIn": {"L": 0.075, "R": 0.075}
     },
     "hardpoints": {
-      "upperBallJoint": {"L": [54.68, 42.184, 3.71], "R": [54.68, 42.184, 3.71]},
-      "upperFramePivotFront": {"L": [33.45, 40.803, 11.26], "R": [33.45, 40.803, 11.26]},
-      "upperFramePivotRear": {"L": [33.45, 40.785, -3.84], "R": [33.45, 40.785, -3.84]},
-      "lowerBallJoint": {"L": [59.12, 20.26, -0.16], "R": [59.12, 20.26, -0.16]},
-      "lowerFramePivotFront": {"L": [19.8, 22.309, 15.88], "R": [19.8, 22.309, 15.88]},
-      "lowerFramePivotRear": {"L": [19.8, 22.271, -16.19], "R": [19.8, 22.271, -16.19]},
-      "tieRodOnRack": {"L": [19.8, 22.298, 6.91], "R": [19.8, 22.298, 6.91]},
-      "tieRodOnSpindle": {"L": [59.12, 20.268, 6.91], "R": [59.12, 20.268, 6.91]},
-      "upperSpringPad": {"L": [44.47, 53.084, -5.4], "R": [44.47, 53.084, -5.4]},
-      "lowerSpringPad": {"L": [50.2, 20.584, -5.4], "R": [50.2, 20.584, -5.4]},
+      "upperBallJoint": {"L": [55.08, 42.392, 3.71], "R": [55.08, 42.392, 3.71]},
+      "upperFramePivotFront": {"L": [33.44, 40.927, 11.43], "R": [33.44, 40.927, 11.43]},
+      "upperFramePivotRear": {"L": [33.44, 40.917, -4.01], "R": [33.44, 40.917, -4.01]},
+      "lowerBallJoint": {"L": [59.12, 20.39, -0.16], "R": [59.12, 20.39, -0.16]},
+      "lowerFramePivotFront": {"L": [20.02, 22.43, 16.03], "R": [20.02, 22.43, 16.03]},
+      "lowerFramePivotRear": {"L": [20.02, 22.41, -16.34], "R": [20.02, 22.41, -16.34]},
+      "tieRodOnRack": {"L": [20.02, 22.424, 6.91], "R": [20.02, 22.424, 6.91]},
+      "tieRodOnSpindle": {"L": [59.12, 20.394, 6.91], "R": [59.12, 20.394, 6.91]},
+      "upperSpringPad": {"L": [44.47, 53.217, -5.4], "R": [44.47, 53.217, -5.4]},
+      "lowerSpringPad": {"L": [51.07, 20.807, -5.51], "R": [51.07, 20.807, -5.51]},
       "upperSensorMount": {"L": [null, null, null], "R": [null, null, null]},
       "lowerSensorMount": {"L": [null, null, null], "R": [null, null, null]},
       "rollBarOnArms": {"L": [null, null, null], "R": [null, null, null]},
       "rollBarOnFrame": {"L": [null, null, null], "R": [null, null, null]},
-      "upperShockMount": {"L": [44.47, 53.084, -5.4], "R": [44.47, 53.084, -5.4]},
-      "lowerShockMount": {"L": [50.2, 20.584, -5.4], "R": [50.2, 20.584, -5.4]}
+      "upperShockMount": {"L": [44.47, 53.217, -5.4], "R": [44.47, 53.217, -5.4]},
+      "lowerShockMount": {"L": [51.07, 20.807, -5.51], "R": [51.07, 20.807, -5.51]}
     }
   },
   "calculatorMemory": null,
-  "comments": "Austin Miat-A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Front points rebuilt from the STEP ball-joint spheres (228.7 mm apart). Shock points are a proposal; the spring rows are the coil-over eye mounts: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin' Miata alignment -1.0/-1.5 camber. Corner weights, CG and unsprung weight come from the mass budget (mass.json) until the car is weighed. Roll bars are a first pass on the shock line.",
+  "comments": "Austin Miat-A40 with SR20, double wishbones front and rear, at ride height (lower arms level). Front points rebuilt from the STEP ball-joint spheres (228.7 mm apart). Shock points are a proposal; the spring rows are the coil-over eye mounts: Bilstein 24-014885 front at 400 mm, 24-014892 rear at 305 mm. Springs 12k front / 7k rear (kgf/mm, casual track), Flyin' Miata alignment -1.0/-1.5 camber. Corner weights, CG and unsprung weight come from the mass budget (mass.json) until the car is weighed. Roll bars are a first pass on the shock line. Rear upper pivot (Dec 22 2026): x 334.4, z 210. It was 334.5 with the CAD arm, briefly 330.4 with the measured arm, then moved 4 mm back out so the rear wheel sits at -1.5 deg camber with the cam bolts centred (at 330.4 it was -2.5).",
   "onshape": {
     "units": "mm",
     "wheelbase": 2374,
-    "ground": {"front": -200.7, "rear": -197.9},
+    "ground": {"front": -200.7, "rear": -199.2},
     "mirror": true,
     "names": {
       "front": {
