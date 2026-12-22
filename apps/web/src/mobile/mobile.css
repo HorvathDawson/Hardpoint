@@ -415,6 +415,34 @@ button {
   background: var(--m-line-2);
 }
 
+/* tabs that are read: the player shrinks to its play button in the corner of the car strip */
+.m-app.reading .m-player {
+  grid-area: stage;
+  align-self: end;
+  justify-self: end;
+  z-index: 3;
+  /* a stage tall enough to show the view buttons (190 px) lifts the play button clear of them */
+  padding: 0 14px calc(6px + clamp(0px, (var(--split) * 100dvh - 189px) * 999, 52px));
+}
+.m-app.reading .m-moves,
+.m-app.reading .m-transport > :not(.m-play) {
+  display: none;
+}
+.m-app.no-stage .m-stage,
+.m-app.reading.no-stage .m-player {
+  display: none;
+}
+.m-split span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--m-accent);
+}
+.m-app.no-stage .m-split {
+  height: 40px;
+  align-content: center;
+  gap: 2px;
+}
+
 /* panel */
 .m-panel {
   grid-area: panel;
@@ -622,7 +650,10 @@ button {
 
 /* graphs */
 .m-graphs .m-seg {
-  margin-top: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: 8px;
   max-width: 100%;
   overflow-x: auto;
 }
@@ -633,7 +664,7 @@ button {
   background: var(--m-card);
   border-radius: 14px;
   box-shadow: inset 0 0 0 1px var(--m-line);
-  padding: 10px 10px 6px;
+  padding: 8px 8px 4px;
   margin-bottom: 10px;
 }
 .m-chart-head {
@@ -644,15 +675,16 @@ button {
 }
 .m-chart-title {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
 }
 .m-chart-unit {
   font-size: 12px;
   color: var(--m-muted);
 }
 .m-chart-read {
-  font: 600 13px var(--m-num);
+  font: 600 17px var(--m-num);
   display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 2px 12px;
   font-variant-numeric: tabular-nums;
@@ -691,8 +723,8 @@ button {
 }
 .m-chart-svg .tick,
 .m-chart-svg .axis {
-  font: 10px var(--m-font);
-  fill: var(--m-muted);
+  font: 12px var(--m-font);
+  fill: var(--m-ink-2);
 }
 .m-chart-note {
   font-size: 11px;
@@ -750,7 +782,7 @@ button {
 .m-pt-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 15px;
 }
 .m-pt-table th {
   text-align: right;
@@ -772,15 +804,15 @@ button {
 }
 .m-pt-table td {
   border-top: 1px solid var(--m-line);
-  padding: 0 8px;
-  height: 42px;
+  padding: 0 6px;
+  height: 46px;
 }
 .m-pt-table td:first-child {
   padding-left: 12px;
 }
 .m-pt-table td.n {
   text-align: right;
-  font: 600 13px var(--m-num);
+  font: 600 15px var(--m-num);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -941,6 +973,19 @@ button {
   }
   .m-split {
     display: none;
+  }
+  /* the car has its own column here, so it always stays */
+  .m-app.reading {
+    grid-template-columns: 1fr 1.5fr;
+  }
+  .m-app.no-stage .m-stage {
+    display: block;
+  }
+  .m-app.reading .m-player {
+    padding-bottom: 66px;
+  }
+  .m-app.reading.no-stage .m-player {
+    display: block;
   }
   .m-tabs button {
     flex-direction: row;

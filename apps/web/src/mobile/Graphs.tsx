@@ -3,7 +3,7 @@
  * on the stage to that point of the sweep; an up-down swipe that starts on a graph scrolls the list as usual. Sweeps, quantities and units are core (panels/graphs, workbench/graphView);
  * the drawing here is a small SVG of its own.
  */
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   GRAPH_SWEEPS, defaultGraphQuantities, defaultGraphRange, graphMarkersInUnits, graphQuantityOptionsFor, graphSweep, graphSweepAvailable, graphView,
   motionAtGraphX, plainQuantityName, runGraph, formatFixed, type GraphPanel, type GraphSweepId,
@@ -18,7 +18,29 @@ const SWEEP_LABEL: Partial<Record<GraphSweepId, string>> = {
   stepSteer: 'Step steer', brakeStep: 'Brake step',
 };
 const HUES = ['#2f6fdb', '#e2457b', '#139a74', '#e2781c', '#8a5cf0', '#c99a12'];
-const W = 340, H = 168, PAD = { l: 40, r: 10, t: 12, b: 24 };
+const PAD = { l: 46, r: 12, t: 10, b: 42 };
+/** Panel height taken by the sweep buttons and a card's title and read-out: the rest is the graph, so one fills the panel. */
+const CARD_CHROME = 130;
+const H_MIN = 126, H_MAX = 440;
+
+/** Size, px, that lets one graph fill the scrolling panel it sits in. */
+function useChartSize() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 340, h: 260 });
+  useLayoutEffect(() => {
+    const panel = ref.current?.closest('.m-panel');
+    if (!panel) return;
+    const fit = () => {
+      const w = Math.max(240, (ref.current?.clientWidth ?? panel.clientWidth) - 16);
+      setSize({ w, h: Math.round(Math.min(H_MAX, Math.max(H_MIN, panel.clientHeight - CARD_CHROME))) });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(panel);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
 
 function niceTicks(lo: number, hi: number, n = 4): number[] {
   const span = hi - lo || 1;
@@ -39,13 +61,16 @@ const fmt = (v: number) => {
 /** Sideways finger travel, px, that makes a touch a drag along the graph instead of a scroll. */
 const DRAG_START = 6;
 
-function Chart({ panel, hue, liveX, onPick, xUnit }: {
+function Chart({ panel, hue, liveX, onPick, xUnit, xLabel, w: W, h: H }: {
   panel: GraphPanel;
   hue: string;
   /** Where the car is now on this graph's x axis. */
   liveX: number;
   onPick: (x: number) => void;
   xUnit: string;
+  xLabel: string;
+  w: number;
+  h: number;
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const touch = useRef<{ id: number; x: number; y: number; on: boolean } | null>(null);
@@ -76,8 +101,8 @@ function Chart({ panel, hue, liveX, onPick, xUnit }: {
       });
       return { key: s.key, d, dashed: s.dashed };
     });
-    return { x0, x1, y0, y1, px, py, paths, xt: niceTicks(x0, x1), yt: niceTicks(y0, y1, 3) };
-  }, [panel]);
+    return { x0, x1, y0, y1, px, py, paths, xt: niceTicks(x0, x1), yt: niceTicks(y0, y1, H > 240 ? 5 : 3) };
+  }, [panel, W, H]);
   if (!m) return <div className="m-chart-empty">No values to plot.</div>;
   /** Each line's value at x, straight between the two sweep points around it. */
   const valueAt = (x: number) =>
@@ -144,20 +169,21 @@ function Chart({ panel, hue, liveX, onPick, xUnit }: {
         {m.yt.map((v) => (
           <g key={`y${v}`}>
             <line x1={PAD.l} x2={W - PAD.r} y1={m.py(v)} y2={m.py(v)} className={v === 0 ? 'zero' : 'grid'} />
-            <text x={PAD.l - 6} y={m.py(v) + 3.5} textAnchor="end" className="tick">{fmt(v)}</text>
+            <text x={PAD.l - 6} y={m.py(v) + 4} textAnchor="end" className="tick">{fmt(v)}</text>
           </g>
         ))}
         {m.xt.map((v) => (
           <g key={`x${v}`}>
             <line x1={m.px(v)} x2={m.px(v)} y1={PAD.t} y2={H - PAD.b} className={v === 0 ? 'zero' : 'grid'} />
-            <text x={m.px(v)} y={H - 8} textAnchor="middle" className="tick">{fmt(v)}</text>
+            <text x={m.px(v)} y={H - PAD.b + 16} textAnchor="middle" className="tick">{fmt(v)}</text>
           </g>
         ))}
+        <text x={(PAD.l + W - PAD.r) / 2} y={H - 7} textAnchor="middle" className="axis">{xLabel}</text>
         {m.paths.map((p) => (
-          <path key={p.key} d={p.d} fill="none" stroke={hue} strokeWidth={2.4} strokeDasharray={p.dashed ? '6 5' : undefined} strokeLinecap="round" />
+          <path key={p.key} d={p.d} fill="none" stroke={hue} strokeWidth={3} strokeDasharray={p.dashed ? '6 5' : undefined} strokeLinecap="round" />
         ))}
         {inside && <line x1={m.px(liveX)} x2={m.px(liveX)} y1={PAD.t} y2={H - PAD.b} className={dragging ? 'finger' : 'now'} />}
-        {inside && read.map((v, i) => v !== null && <circle key={panel.series[i].key} cx={m.px(liveX)} cy={m.py(v)} r={4.5} fill="#fffdf8" stroke={hue} strokeWidth={2.4} />)}
+        {inside && read.map((v, i) => v !== null && <circle key={panel.series[i].key} cx={m.px(liveX)} cy={m.py(v)} r={6} fill="#fffdf8" stroke={hue} strokeWidth={2.4} />)}
       </svg>
       {panel.note && <div className="m-chart-note">{panel.note}</div>}
     </div>
@@ -166,6 +192,7 @@ function Chart({ panel, hue, liveX, onPick, xUnit }: {
 
 export function Graphs() {
   const { state, dispatch, derived } = useStore();
+  const [ref, size] = useChartSize();
   const f = state.doc?.file ?? null;
   const metric = f?.metric ?? false;
   const sweeps = useMemo(() => GRAPH_SWEEPS.map((g) => g.id).filter((id) => f && graphSweepAvailable(f, id).ok), [f]);
@@ -186,7 +213,7 @@ export function Graphs() {
     return graphView(g, sweep, derived.uc);
   }, [f, sweep, quantities, metric, state.prefs, derived.uc]);
   const marks = useMemo(() => graphMarkersInUnits(sweep, state.motion, derived.uc), [sweep, state.motion, derived.uc]);
-  if (!f || !view) return <div className="m-empty">Open a design to see its graphs.</div>;
+  if (!f || !view) return <div className="m-empty" ref={ref}>Open a design to see its graphs.</div>;
   // a load or time sweep has no slider of its own to read back, so its last picked x is kept here
   const own = wholeCar(sweep);
   const liveX = own ? (held.sweep === sweep ? held.x : 0) : (marks.find((k) => k.id !== 'static')?.x ?? 0);
@@ -201,7 +228,7 @@ export function Graphs() {
   };
   const setQ = (qs: number[]) => setExtra({ ...extra, [sweep]: qs });
   return (
-    <div className="m-graphs">
+    <div className="m-graphs" ref={ref}>
       <div className="m-seg scroll" role="group" aria-label="Sweep">
         {sweeps.filter(here).map((id) => (
           <button key={id} className={id === sweep ? 'on' : ''} onClick={() => setChosen(id)}>
@@ -209,7 +236,6 @@ export function Graphs() {
           </button>
         ))}
       </div>
-      <div className="m-caption">{view.xLabel}. Tap a graph, or drag along it, to move the car.</div>
       {view.errors.map((e, i) => (
         <div className="m-banner" key={i}>{e}</div>
       ))}
@@ -223,10 +249,11 @@ export function Graphs() {
       )}
       {view.panels.map((p, i) => (
         <div key={p.quantity} className="m-chart-wrap">
-          <Chart panel={p} hue={HUES[i % HUES.length]} liveX={liveX} onPick={pick} xUnit={view.xUnit} />
+          <Chart panel={p} hue={HUES[i % HUES.length]} liveX={liveX} onPick={pick} xUnit={view.xUnit} xLabel={view.xLabel} w={size.w} h={size.h} />
           <button className="m-chart-x" onClick={() => setQ(quantities.filter((q) => q !== p.quantity))} aria-label={`Remove ${p.title}`}>×</button>
         </div>
       ))}
+      <div className="m-caption">Tap a graph, or drag sideways along it, to move the car.</div>
       <select className="m-add" value="" onChange={(e) => e.target.value !== '' && setQ([...quantities, Number(e.target.value)])}>
         <option value="">+ Add a graph</option>
         {options.filter((o) => !quantities.includes(o.id)).map((o) => (

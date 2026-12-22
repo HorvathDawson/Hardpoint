@@ -1,7 +1,8 @@
 /**
  * Hardpoint Pocket: the phone viewer. Same engine and file formats as the workbench, its own layout and look:
- * a 3-D stage with live numbers over it, a motion player under it, and Numbers / Graphs / Points / Car tabs. The bar under
- * the player is dragged to give the stage or the tabs more room.
+ * a 3-D stage with live numbers over it, a motion player under it, and Numbers / Graphs / Points / Car tabs. Tabs that are
+ * read (all but Numbers) take most of the screen: the car shrinks to a strip and the player to its play button. The bar
+ * under the stage is dragged to change the share; dragged right up it puts the car away.
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { decodeDesignPayload, designFromUrl, linkErrorText, readDocument, remoteErrorText, shareLinkFor, urlWithoutDesign, type End } from '@sa/core';
@@ -32,9 +33,10 @@ const TYRES: { id: TyreStyle; label: string }[] = [
   { id: 'off', label: 'Tyres: hidden' },
 ];
 
-/** Share of the screen height the stage gets: the dragged bar's limits, and the stops a tap on it steps between. */
-const SPLIT_MIN = 0.2, SPLIT_MAX = 0.62, SPLIT_EVEN = 0.38, SPLIT_READ = 0.24;
-const clampSplit = (v: number) => Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, v));
+/** Share of the screen height the stage gets: the dragged bar's limits, and the usual share on Numbers and on the tabs that are read. */
+const SPLIT_MIN = 0.16, SPLIT_MAX = 0.62, SPLIT_EVEN = 0.38, SPLIT_READ = 0.19;
+/** Dragged below half the smallest share, the stage is put away (0). */
+const clampSplit = (v: number) => (v < SPLIT_MIN / 2 ? 0 : Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, v)));
 
 /** Opens a design carried by the page address (#susp= link or ?file=), then clears it from the address bar. */
 function useDesignLinks() {
@@ -134,8 +136,8 @@ function Notice() {
   );
 }
 
-/** Bar between the player and the tabs: drag it, tap it, or use the arrow keys. */
-function SplitBar({ split, onSplit }: { split: number; onSplit: (v: number) => void }) {
+/** Bar between the car and the tabs: drag it to size the car, tap it to put the car away or bring it back (or use the keys). */
+function SplitBar({ split, usual, onSplit }: { split: number; usual: number; onSplit: (v: number) => void }) {
   const drag = useRef<{ y: number; from: number; moved: boolean } | null>(null);
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -148,7 +150,7 @@ function SplitBar({ split, onSplit }: { split: number; onSplit: (v: number) => v
     if (Math.abs(dy) > 4) d.moved = true;
     if (d.moved) onSplit(clampSplit(d.from + dy / window.innerHeight));
   };
-  const toggle = () => onSplit(split > (SPLIT_EVEN + SPLIT_READ) / 2 ? SPLIT_READ : SPLIT_EVEN);
+  const toggle = () => onSplit(split === 0 ? usual : 0);
   const up = () => {
     if (drag.current && !drag.current.moved) toggle();
     drag.current = null;
@@ -159,7 +161,7 @@ function SplitBar({ split, onSplit }: { split: number; onSplit: (v: number) => v
       role="separator"
       aria-orientation="horizontal"
       aria-label="Size of the 3D view"
-      aria-valuemin={SPLIT_MIN * 100}
+      aria-valuemin={0}
       aria-valuemax={SPLIT_MAX * 100}
       aria-valuenow={Math.round(split * 100)}
       tabIndex={0}
@@ -168,14 +170,15 @@ function SplitBar({ split, onSplit }: { split: number; onSplit: (v: number) => v
       onPointerUp={up}
       onPointerCancel={() => (drag.current = null)}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowUp') onSplit(clampSplit(split - 0.05));
-        else if (e.key === 'ArrowDown') onSplit(clampSplit(split + 0.05));
+        if (e.key === 'ArrowUp') onSplit(split <= SPLIT_MIN ? 0 : clampSplit(split - 0.05));
+        else if (e.key === 'ArrowDown') onSplit(split === 0 ? SPLIT_MIN : clampSplit(split + 0.05));
         else if (e.key === 'Enter' || e.key === ' ') toggle();
         else return;
         e.preventDefault();
       }}
     >
       <i />
+      {split === 0 && <span>Show the car</span>}
     </div>
   );
 }
@@ -206,9 +209,10 @@ function Shell() {
   const [view, setView] = useState<StageView>('3d');
   const [tyres, setTyres] = useState<TyreStyle>('glass');
   const [fitToken, setFitToken] = useState(0);
-  // until the bar is moved, tabs that are read (graphs, points, cars) get more room than the numbers
-  const [ownSplit, setSplit] = useState<number | null>(null);
-  const split = ownSplit ?? (tab === 'numbers' ? SPLIT_EVEN : SPLIT_READ);
+  // the numbers are watched with the car beside them; graphs and points are read, so they keep their own, smaller car
+  const reading = tab !== 'numbers';
+  const [splits, setSplits] = useState({ even: SPLIT_EVEN, read: SPLIT_READ });
+  const split = tab === 'car' ? 0 : reading ? splits.read : splits.even;
   const panel = useRef<HTMLElement>(null);
   const ends = derived.scene?.ends ?? [];
   const name = state.doc?.name.replace(/\.(susp|sa)$/i, '') ?? 'No design';
@@ -233,7 +237,7 @@ function Shell() {
   };
   const tyre = TYRES.find((t) => t.id === tyres)!;
   return (
-    <div className="m-app" style={{ '--split': split } as CSSProperties}>
+    <div className={`m-app${reading ? ' reading' : ''}${split === 0 ? ' no-stage' : ''}`} style={{ '--split': split } as CSSProperties}>
       <header className="m-top">
         <button className="m-brand" onClick={() => setTab('car')} aria-label="Pick a car">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={26} height={26} />
@@ -298,7 +302,7 @@ function Shell() {
         </div>
       </div>
       <Player />
-      <SplitBar split={split} onSplit={setSplit} />
+      {tab !== 'car' && <SplitBar split={split} usual={reading ? SPLIT_READ : SPLIT_EVEN} onSplit={(v) => setSplits((s) => ({ ...s, [reading ? 'read' : 'even']: v }))} />}
       <main className="m-panel" ref={panel}>
         {tab === 'numbers' && <Numbers />}
         {tab === 'graphs' && <Graphs />}
