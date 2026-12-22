@@ -124,8 +124,8 @@ export const shimsCalc: CalculatorDef = {
   title: 'Calc Shim Adjustment',
   menuCaption: 'Shim Left/Right Upper Arm In/Out, Shim Left/Right Upper Arm Up/Down',
   inputs: [
-    ...mountInputs('m1', 'Shims Added, Front Frame Mount'),
-    ...mountInputs('m2', 'Shims Added, Rear Frame Mount'),
+    ...mountInputs('m1', 'Rear Frame Mount'),
+    ...mountInputs('m2', 'Front Frame Mount'),
     { key: 'menu', label: '(menu used to open the calculator)', kind: 'choice', options: [...SHIM_MENU_OPTIONS] },
     { key: 'pref15', label: '(Preference) Adding shims moves the pivot: 0 = in, 1 = out', kind: 'number', default: 0 },
     { key: 'ctxCurrentCamber', label: '(Main screen) Camber, deg (shown as Current)', kind: 'number' },

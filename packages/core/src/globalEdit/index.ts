@@ -20,6 +20,8 @@
  *    toe, track, RC change exactly as the main screen shows at that dive. The solved state is
  *    written as the new static geometry. Front double A-arm and McPherson only.
  */
+import type { CornerBody } from '../engine/corner/kernel';
+import { springBodyOf } from '../vehicle/springBody';
 import { draft, type FileDraft } from '../adjust/fileEdit';
 import { DEFAULT_PREFS, rigidMap } from '../frontAArm';
 import { computeFront } from '../frontCompute';
@@ -203,7 +205,7 @@ const RIDE_HEIGHT_ROW = 35;
 
 /** Cross-car locators whose two "sides" are the two ends of one link (or a single centered
  *  member): moving them per side would change their length. */
-export const CROSS_CAR_ROW_PATTERNS: readonly RegExp[] = [/pan ?hard/i, /watt.?s link/i, /ladder/i, /torque (arm|beam)/i];
+export const CROSS_CAR_ROW_PATTERNS: readonly RegExp[] = [/pan ?hard/i, /watt.?s link/i, /ladder/i, /torque (arm|tube|beam)/i];
 
 function isCrossCar(c: Ctx, end: End, row: number): boolean {
   const t = c.titles[end][row] ?? '';
@@ -297,12 +299,13 @@ export function setLoadedRadius(f: SuspensionFile, e: { axle: End; radius: numbe
   return r;
 }
 
-function frontRowBody(row: number, strut: boolean): 'upright' | 'lowerArm' | 'chassis' {
+function frontRowBody(row: number, strut: boolean, spring: CornerBody): CornerBody | 'chassis' {
   if (row === F.LowerBallJoint || row === F.TieRodOnSpindle) return 'upright';
   if (row === F.UpperBallJoint) return strut ? 'chassis' : 'upright'; // strut: row 1 = strut top
   if (row === F.UpperFramePivotFront) return strut ? 'upright' : 'chassis'; // strut: row 3 = strut bottom
-  if (row === F.LowerShockMount) return strut ? 'upright' : 'lowerArm';
-  if (row === F.LowerSpringPad || row === F.LowerSensorMount || row === F.RollBarOnArms) return 'lowerArm';
+  if (row === F.LowerShockMount) return strut ? 'upright' : spring;
+  if (row === F.LowerSpringPad || row === F.LowerSensorMount) return spring;
+  if (row === F.RollBarOnArms) return 'lowerArm';
   return 'chassis';
 }
 
@@ -321,6 +324,7 @@ export function rideHeightKinematic(f: SuspensionFile, e: { delta: number }): Gl
     return finish(c, 'rideHeightKinematic', 'No change', warnings);
   }
   const strut = type === SuspensionType.McPherson;
+  const spring = springBodyOf(f, 'front');
   const res = solveFrontAtPose(f, { dive: e.delta, roll: 0 });
   if (!res.R.ok || !res.L.ok) {
     warnings.push('A front tire cannot reach the ground at that ride height (a link is at its reach limit); nothing changed.');
@@ -337,6 +341,8 @@ export function rideHeightKinematic(f: SuspensionFile, e: { delta: number }): Gl
     const lfpr = P(F.LowerFramePivotRear)!;
     const upright = rigidMap(lbj, upr, tro, sol.lbj, sol.ubj, sol.trSpindle);
     const lowerArm = rigidMap(lbj, lfpf, lfpr, sol.lbj, down(lfpf), down(lfpr));
+    const ufpf = P(F.UpperFramePivotFront)!, ufpr = P(F.UpperFramePivotRear);
+    const upperArm = strut || !ufpr ? null : rigidMap(upr, ufpf, ufpr, sol.ubj, down(ufpf), down(ufpr));
     for (const row of pointRows(c, 'front')) {
       const p = P(row);
       if (!p) {
@@ -344,8 +350,8 @@ export function rideHeightKinematic(f: SuspensionFile, e: { delta: number }): Gl
         setCell(c, 'front', row, s, 1, (y) => y - e.delta);
         continue;
       }
-      const body = frontRowBody(row, strut);
-      setPoint(c, 'front', row, s, body === 'upright' ? upright(p) : body === 'lowerArm' ? lowerArm(p) : down(p));
+      const body = frontRowBody(row, strut, spring);
+      setPoint(c, 'front', row, s, body === 'upright' ? upright(p) : body === 'lowerArm' ? lowerArm(p) : body === 'upperArm' && upperArm ? upperArm(p) : down(p));
     }
     const o = res[s];
     setCell(c, 'front', F.Camber, s, 0, () => o.camber);
@@ -419,6 +425,8 @@ export function rake(f: SuspensionFile, e: { angleDeg: number; pivot: End }): Gl
         setPoint(c, end, row, s, [p[0], y2, end === 'front' ? zv2 : WB - zv2]);
       }
     }
+    const rise = ((end === 'front' ? 0 : WB) - zPivot) * sn;
+    for (const s of SIDES) setCell(c, end, RIDE_HEIGHT_ROW, s, 0, (y) => y + rise);
   }
   return finish(c, 'rake', `Raked the car ${cellText(Math.abs(e.angleDeg))} deg ${e.angleDeg >= 0 ? 'nose down' : 'nose up'} about the ${e.pivot} axle (rigid)`);
 }
@@ -442,11 +450,19 @@ export function scaleGeometry(
       for (const s of SIDES) setCell(c, end, row, s, 0, (v) => v * k);
     }
   }
+  const t = f.tires;
+  let tires = t;
+  if (t) {
+    const scaled = (key: 'freeDiameterFront' | 'freeDiameterRear', end: End) => (typeof t[key] === 'number' && endsOf(e.axle ?? 'both').includes(end) ? t[key]! * k : t[key]);
+    tires = { ...t, freeDiameterFront: scaled('freeDiameterFront', 'front'), freeDiameterRear: scaled('freeDiameterRear', 'rear') };
+  }
   if (e.includeVehicle) {
     for (const line of [32, 34]) {
       const t = (c.d.header[line - 2] ?? '').trim();
       if (t !== '' && Number.isFinite(Number(t))) c.d.header[line - 2] = cellText(Number(t) * k);
     }
   }
-  return finish(c, 'scaleGeometry', `Scaled the ${e.axle === 'front' || e.axle === 'rear' ? `${e.axle} ` : ''}geometry by ${cellText(k)}`);
+  const r = finish(c, 'scaleGeometry', `Scaled the ${e.axle === 'front' || e.axle === 'rear' ? `${e.axle} ` : ''}geometry by ${cellText(k)}`);
+  if (tires) r.file = { ...r.file, tires };
+  return r;
 }

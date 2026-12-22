@@ -13,7 +13,8 @@ import { SAFE_RANGES, spanText, type Band, type SafeRange, type SafeRangeId } fr
 /** Build the report for the current file / motion. */
 export function reportFromAnalysis(f: SuspensionFile, a: Analysis, motion: Motion, comment = ''): MainScreenReport {
   const vehicle = a.front || a.rear ? vehicleFromAnalysis(f, a, motion) : null;
-  return mainScreenReport({ front: a.front, rear: a.rear, vehicle, comment, metric: f.metric });
+  const r = mainScreenReport({ front: a.front, rear: a.rear, vehicle, comment, metric: f.metric, moved: !isZeroMotion(motion) });
+  return { ...r, warnings: [...a.limits.front.map((x) => `Front: ${x}`), ...a.limits.rear.map((x) => `Rear: ${x}`), ...r.warnings] };
 }
 
 type CellKey = 'Ls' | 'Lc' | 'Ld' | 'Rs' | 'Rc' | 'Rd';

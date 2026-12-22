@@ -71,7 +71,7 @@ export function computeRear(fileIn: SuspensionFile, state: RearState, prefs: Rea
   if (!type.solidAxle) {
     const kind = type.fiveLink ? 'fiveLink' : type.t604 === 8 ? (type.semiTrailing ? 'semiTrailing' : 'c3') : type.t604 === 9 ? 'irs' : type.kind;
     const r = computeRearIndependent(file, state, { ...prefs, kind, typeCode: String(type.code) });
-    if (type.fiveLink) r.warnings.push('"5 Link Independent" (type code 2) uses the double-ball-joint upright; solved by the independent path.');
+    if (type.fiveLink) r.warnings.push('5-link rear: solved as a double wishbone. The rear outer joints (rows 2 and 6) are not used, so both upper links meet at row 1 and both lower links at row 5. Treat its camber, toe and roll center as approximate.');
     return r;
   }
   const res: RearResultWithHoles = computeSolidAxle(file, type, state, prefs);

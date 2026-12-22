@@ -7,8 +7,8 @@ import { SAFE_RANGES, bandOf, fileLengthToMm, type Band, type RangeMark, type Sa
 export interface BandContext {
   /** File is metric (lengths in cm), else inches. */
   metric: boolean;
-  /** Front gains: file length of dive per gain value. */
-  gainsDive?: number;
+  /** File length of body travel the gains are quoted for (`gainsDiveOf`). */
+  gainsDive: number;
 }
 
 type Conv = (v: number, c: BandContext) => number;
@@ -16,8 +16,8 @@ const same: Conv = (v) => v;
 const mm: Conv = (v, c) => fileLengthToMm(v, c.metric);
 const absMm: Conv = (v, c) => Math.abs(fileLengthToMm(v, c.metric));
 const absM: Conv = (v, c) => Math.abs(fileLengthToMm(v, c.metric)) / 1000;
-/** Gain per `gainsDive` (front) or per file unit (rear) to per 25 mm. */
-const per25: Conv = (v, c) => (v / fileLengthToMm(c.gainsDive ?? 1, c.metric)) * 25;
+/** Gain per `gainsDive` to per 25 mm. */
+const per25: Conv = (v, c) => (v / fileLengthToMm(c.gainsDive, c.metric)) * 25;
 
 export interface BandRule {
   range: SafeRangeId;
@@ -45,7 +45,7 @@ export const FRONT_BANDS: Readonly<Record<string, BandRule>> = {
   rollCenterLateral: { range: 'rcLateral', conv: absMm },
 };
 
-/** Rear values (RearResult.values keys, without the _R / _L suffix). Rear gains are per file unit of travel. */
+/** Rear values (RearResult.values keys, without the _R / _L suffix). */
 export const REAR_BANDS: Readonly<Record<string, BandRule>> = {
   camber: { range: 'camberRear', conv: same },
   toeIn: { range: 'toeRear', conv: same },

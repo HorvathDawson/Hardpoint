@@ -42,5 +42,5 @@ export const NOTE = {
     "This value has not yet been independently verified (it is marked unverified in the app).",
   side1: "The .sa file's \"side 1\" is its first grid column, which the app calls R.",
   gainsDive:
-    'Gains are quoted per 1 in of dive (2.5 cm in metric) with roll and steer at zero. At the front they are the derivative at ride height times that motion; the rear (for now) reports the change over the motion, a secant.',
+    'Gains are quoted per 1 in of dive (2.5 cm in metric) with roll and steer at zero. They are the derivative at ride height times that motion, front and rear.',
 } as const;

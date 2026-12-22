@@ -1,4 +1,5 @@
 /** Solve both ends of a file for a motion state. Never throws: errors are reported per end. */
+import { rockerNote } from '../engineBridge/frontCorner';
 import type { CalcPrefs } from '../frontAArm';
 import { computeFront, type FrontResult } from '../frontCompute';
 import { computeRear, type RearResultWithHoles } from '../rear';
@@ -14,6 +15,8 @@ export interface Analysis {
   frontError: string | null;
   rear: RearResultWithHoles | null;
   rearError: string | null;
+  /** Per end: parts of the car the results leave out. */
+  limits: { front: string[]; rear: string[] };
   /** Ends the file asks to analyse (line 59: front only / rear only / both). */
   ends: End[];
   /** Outside-tire weights the F.B. roll centers used. `fromLoads` per end: the weight is the load
@@ -33,7 +36,7 @@ export function fileEnds(f: SuspensionFile): End[] {
 export const FB_LOAD_ITERATIONS = 8;
 const FB_LOAD_TOL = 1e-7;
 
-type EndsSolved = Omit<Analysis, 'ends' | 'fbWeights'>;
+type EndsSolved = Omit<Analysis, 'ends' | 'fbWeights' | 'limits'>;
 
 function solveEnds(f: SuspensionFile, motion: Motion, prefs: CalcPrefs, w: { front: number; rear: number }, ends: End[]): EndsSolved {
   const out: EndsSolved = { front: null, frontError: null, rear: null, rearError: null };
@@ -84,7 +87,8 @@ export function analyze(f: SuspensionFile, motion: Motion, prefs: CalcPrefs): An
   // a solid axle's roll center comes from the axle's roll twist (rear/solidAxle.ts): no tire weights
   const rearUsesWeight = !!r.rear && !decodeRearType(f).solidAxle;
   overlayWheelRates(f, r);
-  return { ...r, ends, fbWeights: { ...w, fromLoads, rearUsesWeight } };
+  const limits = (end: End, solved: boolean) => [solved ? rockerNote(f, end) : null].filter((x) => x !== null);
+  return { ...r, limits: { front: limits('front', !!r.front), rear: limits('rear', !!r.rear) }, ends, fbWeights: { ...w, fromLoads, rearUsesWeight } };
 }
 
 /**

@@ -265,12 +265,12 @@ At the front the app measures scrub to the true contact patch, across the wheel'
     title: 'Ackermann steering and turn radius',
     category: 'alignment',
     summary: 'With perfect Ackermann the inside wheel steers more so both front wheels turn about one point on the rear-axle line.',
-    explanation: tex`For low-speed turning without tire slip, both front wheels must be perpendicular to lines from a common turn center on the extension of the rear axle. The inside wheel therefore needs more steer than the outside one. The app works out the turn radius from the average steer angle of the two front wheels, then the ideal (Ackermann) angles for that radius, and reports the error between ideal and actual toe for each wheel.`,
+    explanation: tex`For low-speed turning without tire slip, both front wheels must be perpendicular to lines from a common turn center on the extension of the rear axle. The inside wheel therefore needs more steer than the outside one. Each wheel alone would turn the car about the point where its own axle line meets the rear axle line. The app averages the two curvatures those points give (they agree with perfect Ackermann) to get the turn radius, then the ideal (Ackermann) angles for that radius, and reports the error between ideal and actual toe for each wheel.`,
     formulas: [
       {
-        label: 'Turn radius from the average steer angle',
-        tex: tex`\delta = \frac{\theta_{t,1} - \theta_{t,2}}{2}, \qquad R = \frac{\ell}{\tan\delta}`,
-        text: 'delta = (toe_1 - toe_2) / 2; R = WB / tan(delta)',
+        label: 'Turn radius from the two wheels',
+        tex: tex`\frac{1}{R} = \frac{1}{2}\left(\frac{\tan\delta_1}{\ell + \bar{T}\tan\delta_1} + \frac{\tan\delta_2}{\ell - \bar{T}\tan\delta_2}\right), \qquad \delta_1 = -\theta_{t,1},\ \delta_2 = \theta_{t,2}`,
+        text: '1/R = (tan(d1) / (WB + Tavg tan(d1)) + tan(d2) / (WB - Tavg tan(d2))) / 2; d1 = -toe_1, d2 = toe_2 (steer to the right)',
       },
       {
         label: 'Ideal Ackermann angles',
@@ -279,15 +279,15 @@ At the front the app measures scrub to the true contact patch, across the wheel'
       },
       {
         label: 'Ackermann error',
-        tex: tex`e_{A,s} = -\left(\delta_{\mathrm{ideal},s} + \theta_{t,s}^{\mathrm{int}}\right)`,
-        text: 'error_s = -(ideal_s + toeInternal_s)',
+        tex: tex`e_{A,s} = \theta_{t,s} - \theta_{\mathrm{ideal},s}`,
+        text: 'error_s = toe_s - idealToe_s (idealToe = -inner for the inside wheel, +outer for the outside one)',
       },
     ],
     variables: [
       v(tex`\ell`, 'WB', 'wheelbase', U.in),
       v('R', 'R', 'turn radius (shown in ft or m; "None" when the wheels are straight)', U.in),
       v(tex`\bar{T}`, 'Tavg', 'average half track', U.in),
-      v(tex`\delta`, 'delta', 'average steer angle', U.deg),
+      v(tex`\delta_1, \delta_2`, 'd1, d2', 'steer angle of the right and left wheel, to the right', U.deg),
     ],
     functions: ['turnRadius', 'turnRadiusLabel', 'computeFront'],
     citations: [
@@ -297,7 +297,7 @@ At the front the app measures scrub to the true contact patch, across the wheel'
     ],
     implementationNotes: [
       'The turn radius comes from the difference of the two wheels\' toe angles, so on an asymmetric car a pure dive can show a finite radius at zero steer.',
-      'Ideal Ackermann is computed even when the label says "None" (|R| > 9999 ft). With the Preferences "curb to curb" option, T1 + T2 is added to the radius.',
+      'Ideal Ackermann is computed even when the label says "None" (|R| > 9999 ft). With the Preferences "curb to curb" option, the radius is that of the outer front wheel: hypot(|R| + T, WB).',
       NOTE.unverified,
     ],
     related: ['toe-bump-steer'],

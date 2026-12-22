@@ -364,6 +364,13 @@ export function updateDatum(d: Datum, patch: DatumPatch): Datum {
   return out;
 }
 
+/** The datum of a file converted between in and cm: its lengths through `len`, shown in `unit`. */
+export function scaleDatum(d: Datum, len: (v: number) => number, unit: LengthUnit): Datum {
+  const p = { ...d.params };
+  for (const k of ['tableHeight', 'railOffset', 'foreAftZero'] as const) if (p[k] !== undefined) p[k] = len(p[k]);
+  return { ...d, params: p, origin: [len(d.origin[0]), len(d.origin[1]), len(d.origin[2])], unit };
+}
+
 /** Change one preset parameter and rebuild. */
 export const setDatumParam = (d: Datum, ctx: DatumBuildContext, patch: DatumParams): Datum =>
   makeDatum(d.preset, ctx, { ...d.params, ...patch }, d.unit, d);

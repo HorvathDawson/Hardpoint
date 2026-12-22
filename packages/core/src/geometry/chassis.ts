@@ -40,7 +40,7 @@ export function springAngleSide(upper: Vec3, lower: Vec3, bellcrank = false): nu
 
 export interface TurnResult {
   /** Signed turn radius (file units; − = left), null when the wheels are not steered. Measured to the rear axle
-   *  center, plus the full track when curb-to-curb. */
+   *  center; curb-to-curb: to the outer front wheel's contact patch. */
   radius: number | null;
   direction: 'Lt' | 'Rt' | null;
   /** Ideal Ackermann toe-in (deg) of the right (1) and left (2) wheel for this radius. */
@@ -53,10 +53,12 @@ export interface TurnResult {
 const STRAIGHT = 1e-4;
 
 /**
- * Turn radius and Ackermann error from the steered toe-in of each wheel. The mean steer angle δ = (toe_L − toe_R)/2
- * gives the radius R = WB / tan δ to the rear axle center; the ideal (Ackermann) angles of the inner and outer
- * wheels are atan(WB / (|R| ∓ T)), T = the mean half track. `toeIn` is the current toe-in, `toeInStatic` the
- * design toe-in (deg).
+ * Turn radius and Ackermann error from the steered toe-in of each wheel. Each wheel on its own would turn the car
+ * about the point where its axle line meets the rear axle's: with δ its steer angle to the right and T the mean half
+ * track, the car's center then has the curvature tan δ / (WB ± T tan δ) (+ the right wheel, − the left). The turn is
+ * the mean of the two (they agree with perfect Ackermann, whatever the lock), R = 1 / mean to the rear axle center.
+ * The ideal (Ackermann) angles of the inner and outer wheels are atan(WB / (|R| ∓ T)). `toeIn` is the current toe-in,
+ * `toeInStatic` the design toe-in (deg).
  */
 export function turnRadius(
   toeIn: { R: number; L: number }, toeInStatic: { R: number; L: number },
@@ -66,15 +68,16 @@ export function turnRadius(
   if (Math.abs(delta) < STRAIGHT) {
     return { radius: null, direction: null, ideal: { 1: 0, 2: 0 }, error: { 1: toeInStatic.R, 2: toeInStatic.L } };
   }
-  let R = WB / Math.tan(delta / DEG);
   const T = (halfTrackR + halfTrackL) / 2;
+  const tR = Math.tan(-toeIn.R / DEG), tL = Math.tan(toeIn.L / DEG);
+  let R = 2 / (tR / (WB + T * tR) + tL / (WB - T * tL));
   const inner = Math.atan(WB / (Math.abs(R) - T)) * DEG;
   const outer = Math.atan(WB / (Math.abs(R) + T)) * DEG;
   const left = R < 0;
   // turning left, the right wheel is the outer one and toes in; the left (inner) one toes out
   const ideal = left ? { 1: outer, 2: -inner } : { 1: -inner, 2: outer };
   const error = { 1: toeIn.R - ideal[1], 2: toeIn.L - ideal[2] };
-  if (curbToCurb) R += Math.sign(R) * (halfTrackR + halfTrackL);
+  if (curbToCurb) R = Math.sign(R) * Math.hypot(Math.abs(R) + (left ? halfTrackR : halfTrackL), WB);
   return { radius: R, direction: left ? 'Lt' : 'Rt', ideal, error };
 }
 

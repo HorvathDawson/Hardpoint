@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatFixed, TIE_ROD_VARIABLES, TIE_ROD_VARIABLE_LABELS, bumpSteerJob, displayUnitLabel, bumpSteerSupport, bumpSteerView, candidateFile, defaultBumpSteerSetup,
-  formatInUnits, parseInUnits, tieRodMoves, type BumpSteerSetup, type CompiledProblem, type TieRodVariable,
+  formatInUnits, parseInUnits, tieRodMoves, bumpSteerSetupInUnits, type BumpSteerSetup, type CompiledProblem, type TieRodVariable,
 } from '@sa/core';
 import { useStore } from '../app/store';
 import { useOptimizerWorker } from '../optimizer/useOptimizerWorker';
@@ -26,6 +26,12 @@ export function BumpSteerPanel({ active = true }: { active?: boolean }) {
   const [travelText, setTravelText] = useState<string | null>(null);
   const [rangeText, setRangeText] = useState<string | null>(null);
   const [targetText, setTargetText] = useState<string | null>(null);
+  // lengths in the file's unit: carry them over when a file in the other unit is opened, or this one is converted
+  const [setupMetric, setSetupMetric] = useState(f?.metric);
+  if (f && setupMetric !== f.metric) {
+    setSetupMetric(f.metric);
+    if (setup && setupMetric !== undefined) setSetup(bumpSteerSetupInUnits(setup, f.metric));
+  }
   const [compiled, setCompiled] = useState<CompiledProblem | null>(null);
   const [base, setBase] = useState<typeof f>(null);
   const w = useOptimizerWorker();

@@ -29,7 +29,7 @@ import { linkageAt, type LinkageState, type SteeringLinkageDef } from '../engine
 import { PL, groundPlane } from '../engine/vehicle/pose';
 import { cgLateral, springAngleFront, springAngleSide, turnRadius, turnRadiusLabel } from '../geometry/chassis';
 import { halfTrackForHub, toeLength } from '../geometry/wheel';
-import { DEFAULT_PREFS, type CornerGains, type CornerSolve, type MovedChassis, type RollCenter } from '../frontAArm';
+import { DEFAULT_PREFS, gainsDiveOf, type CornerGains, type CornerSolve, type MovedChassis, type RollCenter } from '../frontAArm';
 import {
   ROW_DECIMALS, rcFormat, type ArmLengths, type Cell, type FrontPrefs, type FrontResult, type FrontSideOutputs,
   type FrontSideResult, type FrontState,
@@ -459,7 +459,7 @@ export function computeFrontEngine(
   const f = model.file;
   const k = model.k;
   const dynamic = state.dynamic ?? true;
-  const gainsDive = prefs.metric ? 2.5 : 1;
+  const gainsDive = gainsDiveOf(!!prefs.metric);
   const WB = f.vehicle.wheelbase || 100;
   const cgH = f.vehicle.cgHeight ?? 0;
   const brakePct = f.vehicle.frontBrakePct ?? 0;

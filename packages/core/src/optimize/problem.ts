@@ -8,6 +8,7 @@
  * Front double A-arm and McPherson strut suspensions are supported (CompiledProblem.kind). Both
  * pack into the same layout (layout.ts); struts are solved by the f64 CPU path only (gpuSupport).
  */
+import { PAD_LAYOUT, type CornerBody } from '../engine/corner/kernel';
 import type { RcPrefs } from '../frontCompute';
 import { DEFAULT_PREFS, type AArmInputs, type CalcPrefs } from '../frontAArm';
 import { cgLateral } from '../geometry/chassis';
@@ -226,6 +227,10 @@ function slotOf(v: DesignVariable, s: 'R' | 'L'): number {
   return sideBase(s) + (v.kind === 'hardpoint' ? pointSlot(v.point, v.coord) : scalarSlot(v.param));
 }
 
+/** The pad kind of a body (`P_HAS_SPRING`), and back. */
+const padKindOf = (b: CornerBody | undefined): number => (b === 'upperArm' ? PAD_LAYOUT.UPPER : b === 'upright' ? PAD_LAYOUT.UPRIGHT : PAD_LAYOUT.ARM);
+const bodyOfPadKind = (k: number): CornerBody => (k === PAD_LAYOUT.UPPER ? 'upperArm' : k === PAD_LAYOUT.UPRIGHT ? 'upright' : 'lowerArm');
+
 /** Pack a corner's inputs into one side block. */
 export function packSide(out: Float64Array, offset: number, inp: AArmInputs): void {
   const put = (k: number, p: Vec3 | null | undefined) => {
@@ -247,13 +252,13 @@ export function packSide(out: Float64Array, offset: number, inp: AArmInputs): vo
   out[offset + P_TIRE_CIRC] = inp.tireCircumference;
   out[offset + P_CAMBER] = inp.camber;
   out[offset + P_TOE] = inp.toeIn;
-  out[offset + P_HAS_SPRING] = inp.upperSpring && inp.lowerSpring ? 1 : 0;
+  out[offset + P_HAS_SPRING] = inp.upperSpring && inp.lowerSpring ? padKindOf(inp.springBody) : 0;
 }
 
 /** Unpack one side block to the core solver's inputs. */
 export function unpackSide(p: ArrayLike<number>, offset: number): AArmInputs {
   const pt = (k: number): Vec3 => [p[offset + k * 3], p[offset + k * 3 + 1], p[offset + k * 3 + 2]];
-  const hasSpring = p[offset + P_HAS_SPRING] === 1;
+  const hasSpring = p[offset + P_HAS_SPRING] > 0;
   return {
     lfpr: pt(0), lfpf: pt(1), trRack: pt(2), ufpr: pt(3), ufpf: pt(4), lbj: pt(5), trSpindle: pt(6), ubj: pt(7),
     upperSpring: hasSpring ? pt(8) : null,
@@ -262,6 +267,7 @@ export function unpackSide(p: ArrayLike<number>, offset: number): AArmInputs {
     tireCircumference: p[offset + P_TIRE_CIRC],
     camber: p[offset + P_CAMBER],
     toeIn: p[offset + P_TOE],
+    ...(hasSpring ? { springBody: bodyOfPadKind(p[offset + P_HAS_SPRING]) } : {}),
   };
 }
 
@@ -288,7 +294,7 @@ export function packStrutSide(out: Float64Array, offset: number, inp: StrutInput
   out[offset + P_TIRE_CIRC] = inp.tireCircumference;
   out[offset + P_CAMBER] = inp.camber;
   out[offset + P_TOE] = inp.toeIn;
-  out[offset + P_HAS_SPRING] = inp.upperSpring && inp.lowerSpring ? 1 : 0;
+  out[offset + P_HAS_SPRING] = inp.upperSpring && inp.lowerSpring ? padKindOf(inp.springBody) : 0;
 }
 
 const I_LFPR = pointIndex('lfpr') * 3, I_LFPF = pointIndex('lfpf') * 3, I_RACK = pointIndex('trRack') * 3;
@@ -299,7 +305,7 @@ const I_TRS = pointIndex('trSpindle') * 3, I_USPR = pointIndex('upperSpring') * 
  *  shock, sensor and roll-bar points do not affect the optimizer's outputs and are omitted). */
 export function unpackStrutSide(p: ArrayLike<number>, offset: number): StrutInputs {
   const pt = (i: number): Vec3 => [p[offset + i], p[offset + i + 1], p[offset + i + 2]];
-  const hasSpring = p[offset + P_HAS_SPRING] === 1;
+  const hasSpring = p[offset + P_HAS_SPRING] > 0;
   return {
     lfpr: pt(I_LFPR), lfpf: pt(I_LFPF), trRack: pt(I_RACK), strutChassis: pt(I_TOP), strutUpright: pt(I_BOTTOM),
     lbj: pt(I_LBJ), trSpindle: pt(I_TRS),
@@ -309,6 +315,7 @@ export function unpackStrutSide(p: ArrayLike<number>, offset: number): StrutInpu
     tireCircumference: p[offset + P_TIRE_CIRC],
     camber: p[offset + P_CAMBER],
     toeIn: p[offset + P_TOE],
+    ...(hasSpring ? { springBody: bodyOfPadKind(p[offset + P_HAS_SPRING]) } : {}),
   };
 }
 
@@ -367,7 +374,7 @@ export function compileProblem(f: SuspensionFile, problem: OptimizationProblem):
   const { kind, base } = packDesign(f);
   const points = hardpointsFor(kind);
   const prefs = problem.prefs ?? DEFAULT_PREFS;
-  const hasSpring = base[P_HAS_SPRING] === 1 && base[P_HAS_SPRING + PARAM_STRIDE] === 1;
+  const hasSpring = base[P_HAS_SPRING] > 0 && base[P_HAS_SPRING + PARAM_STRIDE] > 0;
 
   // variables
   const free: DesignVariable[] = [];

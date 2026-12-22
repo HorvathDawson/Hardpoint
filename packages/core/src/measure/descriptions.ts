@@ -428,6 +428,11 @@ const SPECS: Record<string, (c: Ctx) => Spec> = {
       measureTo: 'The center of the torque arm\'s front mount (bushing center on the bolt centerline, or the center of the slider / ball).',
       target: 'the center of the torque arm\'s front mount',
     }),
+  'torque tube, front ball joint': () =>
+    linkEnd('Front end of the torque tube: the ball joint (torque ball) on the back of the gearbox or its crossmember, which the whole axle swings on.', 'chassis', {
+      measureTo: 'The center of the torque ball.',
+      target: 'the center of the torque ball',
+    }),
   'torque beam, frame mount': () =>
     linkEnd('Bird cage: the frame end of the torque beam (torque link) that controls the bird cage\'s rotation.', 'chassis'),
   'kingpin, top': () =>

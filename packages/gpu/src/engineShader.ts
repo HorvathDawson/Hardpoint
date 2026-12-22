@@ -108,13 +108,22 @@ fn frame3(p0: vec3f, p1: vec3f, p2: vec3f) -> Frame {
 // ---- corner state (engine/corner/kernel.ts output record, the slots the optimizer reads) ----
 struct St { status: u32, theta: f32, lbj: vec3f, top: vec3f, tro: vec3f, qs: vec3f, hub: vec3f, axis: vec3f, stb: vec3f, cp: vec3f, springLen: f32, springOk: bool }
 var<private> st: St;
-var<private> fs: mat3x3f;   // static upright frame
-var<private> fm: mat3x3f;   // moved upright frame
+var<private> fm: mat3x3f;   // the upright's rotation from its static attitude (kernel.ts attitude)
 
 // carry a STATIC upright point through the upright motion
-fn carry(ps: vec3f) -> vec3f { return st.lbj + fm * (transpose(fs) * (ps - g3(${u(P.LBJ0)}))); }
+fn carry(ps: vec3f) -> vec3f { return st.lbj + fm * (ps - g3(${u(P.LBJ0)})); }
 
 fn circlePt(at: u32, theta: f32) -> vec3f { return g3(at) + cos(theta) * g3(at + 3u) + sin(theta) * g3(at + 6u); }
+
+// a point fixed to the upper arm (kernel.ts placePad, UPPER): the pad block at at, for the solved UBJ in st.top
+fn upperPt(at: u32) -> vec3f {
+  let a = g3(at + ${u(PAD.W)});
+  let c = g3(at + ${u(PAD.C)});
+  let ur = g3(${u(P.UR)});
+  let d = st.top - ur;
+  let e = normalize(d - dot(d, a) * a);
+  return ur + c.x * a + c.y * e + c.z * cross(a, e);
+}
 
 // cornerAt: the corner at lower-arm angle theta (rad) and rack travel (m); returns the status
 fn cornerAt(theta: f32, rack: f32) -> u32 {
@@ -146,8 +155,7 @@ fn cornerAt(theta: f32, rack: f32) -> u32 {
   let f0 = frame3(g3(${u(P.LBJ0)}), st.qs, g3(${u(P.TRO0)}));
   let f1 = frame3(st.lbj, st.top, st.tro);
   if ((!f0.ok || !f1.ok) && status == OK) { status = DEGEN; }
-  fs = f0.m;
-  fm = f1.m;
+  fm = f1.m * transpose(f0.m);
   st.hub = carry(g3(${u(P.HUB0)}));
   st.axis = carry(g3(${u(P.AXE0)})) - st.hub;
   if (strut) { st.stb = carry(g3(${u(P.ST_B)})); }
@@ -157,7 +165,7 @@ fn cornerAt(theta: f32, rack: f32) -> u32 {
   st.springLen = 0.0;
   if (st.springOk) {
     var sp: vec3f;
-    if (kind == ${PAD.ARM}.0) { sp = circlePt(${u(P.SPRING + PAD.C)}, theta); } else { sp = carry(g3(${u(P.SPRING + PAD.PT)})); }
+    if (kind == ${PAD.ARM}.0) { sp = circlePt(${u(P.SPRING + PAD.C)}, theta); } else if (kind == ${PAD.UPPER}.0) { sp = upperPt(${u(P.SPRING)}); } else { sp = carry(g3(${u(P.SPRING + PAD.PT)})); }
     st.springLen = length(sp - g3(${u(P.SPRING + PAD.CH)}));
   }
   st.status = status;

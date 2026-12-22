@@ -38,6 +38,12 @@ export function defaultBumpSteerSetup(f: SuspensionFile): BumpSteerSetup {
   return { travel: f.metric ? 5 : 2, variables: ['rackY', 'rackZ', 'spindleY', 'spindleZ'], range: f.metric ? 2.5 : 1, symmetric: 'auto' };
 }
 
+/** The setup carried to a file in the other length unit (2.5 cm for 1 in, as the defaults). */
+export function bumpSteerSetupInUnits(s: BumpSteerSetup, metric: boolean): BumpSteerSetup {
+  const by = (v: number) => Number((metric ? v * 2.5 : v / 2.5).toPrecision(12));
+  return { ...s, travel: by(s.travel), range: by(s.range) };
+}
+
 /** Compiled problem + optimizer options for the worker. */
 export function bumpSteerJob(f: SuspensionFile, s: BumpSteerSetup, prefs?: CalcPrefs): {
   compiled: CompiledProblem;

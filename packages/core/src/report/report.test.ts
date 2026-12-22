@@ -35,6 +35,19 @@ describe('mainScreenReport', () => {
     expect(vs.rows.slice(0, 7).map((x) => x.title)).toEqual([64, 65, 66, 67, 68, 69, 70].map((k) => MAIN_ROW_TITLES[k]));
     expect(vs.rows[1].values!.right).toBe(vehicle.lltd!.front.toFixed(2));
   });
+  it('rear rows are named, with left and right side by side', () => {
+    const rows = r.sections[1].rows;
+    const camber = rows.find((x) => x.title === 'Camber, deg')!;
+    expect(camber.L!.static).toBe(rear.values.camber_L.text);
+    expect(camber.R!.static).toBe(rear.values.camber_R.text);
+    expect(rows.filter((x) => /_[RL]$|[a-z][A-Z]/.test(x.title))).toEqual([]);
+    expect(new Set(rows.map((x) => x.title)).size).toBe(rows.length);
+    const moved = computeRear(f, { squat: 1, roll: 0 }, {});
+    const m = mainScreenReport({ rear: moved, moved: true }).sections[0].rows;
+    expect(m.find((x) => x.title === 'Camber, deg')!.L!.current).toBe(moved.values.camber_L.text);
+    const height = m.find((x) => x.title.startsWith('Roll center height'))!.values!;
+    expect(Number(height.currentLeft) - Number(height.left)).toBeCloseTo(Number(height.change), 1);
+  });
   it('renders to text', () => {
     const t = reportToText(r);
     expect(t.split('\n')[0]).toBe('Calculated Suspension Results');

@@ -77,6 +77,13 @@ export const defaultGraphQuantities = (id: GraphSweepId): number[] =>
 
 export const graphSweep = (id: GraphSweepId): GraphSweepDef => GRAPH_SWEEPS.find((s) => s.id === id)!;
 
+/** A sweep's range carried to a file in the other length unit (2.5 cm for 1 in, as the defaults; angles and g stay). */
+export function graphRangeInUnits(id: GraphSweepId, r: SweepRange, metric: boolean): SweepRange {
+  if (!graphSweep(id).length) return r;
+  const k = metric ? 2.5 : 1 / 2.5, by = (v: number) => Number((v * k).toPrecision(12));
+  return { start: by(r.start), goingTo: by(r.goingTo), step: by(r.step) };
+}
+
 /** Default sweep range (a line holds at most MAX_SWEEP_POINTS points). */
 export function defaultGraphRange(id: GraphSweepId, metric: boolean): SweepRange {
   const L = metric ? 2.5 : 1;

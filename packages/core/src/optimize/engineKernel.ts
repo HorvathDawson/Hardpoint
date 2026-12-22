@@ -98,8 +98,8 @@ function putIso(p: F64, at: number, params: ArrayLike<number>, i: number, side: 
 
 /**
  * Stage packed side block `off` (side +1 = L, -1 = R) into program `p` for `finishCorner`: the same definition as
- * `frontCornerDefOf` builds from the unpacked points (spindle hub and spin axis, loaded radius, spring pad on the
- * lower arm), without the intermediate objects. `rack` = rack axis (ISO, unit). Uses ws.sp as scratch.
+ * `frontCornerDefOf` builds from the unpacked points (spindle hub and spin axis, loaded radius, spring pad on
+ * its body), without the intermediate objects. `rack` = rack axis (ISO, unit). Uses ws.sp as scratch.
  */
 function stagePacked(kind: FrontKind, params: ArrayLike<number>, off: number, side: 1 | -1, rack: F64, p: F64, sp: F64): void {
   p.fill(0, 0, P.SIZE);
@@ -134,8 +134,8 @@ function stagePacked(kind: FrontKind, params: ArrayLike<number>, off: number, si
   p[P.AXE0] = p[P.HUB0] + s0; p[P.AXE0 + 1] = p[P.HUB0 + 1] + s1; p[P.AXE0 + 2] = p[P.HUB0 + 2] + s2;
   // the placed tire circle touches the ground at its lowest point: the loaded radius is the rolling one
   p[P.RADIUS] = (C / (2 * Math.PI)) * K;
-  if (params[off + P_HAS_SPRING] === 1) {
-    p[P.SPRING + PAD_LAYOUT.KIND] = PAD_LAYOUT.ARM;
+  if (params[off + P_HAS_SPRING] > 0) {
+    p[P.SPRING + PAD_LAYOUT.KIND] = params[off + P_HAS_SPRING];
     putIso(p, P.SPRING + PAD_LAYOUT.CH, params, off + I_USPR, side);
     putIso(p, P.SPRING + PAD_LAYOUT.PT, params, off + I_LSPR, side);
   }

@@ -64,7 +64,7 @@ describe('front-steer and rear-steer placements', () => {
   it('the Results summary names the steering and its placement', () => {
     const f = file('McPhearson.sa');
     const r = computeFront(f, { dive: 0, roll: 0, steer: 0 }, DEFAULT_PREFS);
-    const rows = resultsModel({ front: r, rear: null } as Parameters<typeof resultsModel>[0], 'in')[0].summary;
+    const rows = resultsModel({ front: r, rear: null, limits: { front: [], rear: [] } } as unknown as Parameters<typeof resultsModel>[0], 'in')[0].summary;
     expect(rows.find((x) => x.label === 'Steering')?.value).toBe('Rack, rear steer');
   });
 });

@@ -53,10 +53,17 @@ describe('transient mode on the examples', () => {
     const lbfPerInS = tm.vm.force / tm.vm.k;
     expect(tm.damperSlope[0]).toBeCloseTo(10 * lbfPerInS, 6);
     expect(tm.inertia.roll).toBeCloseTo(tm.model.sprungMass * (20 * tm.vm.k) ** 2, 6);
-    const r = runTransient(f, { maneuver: 'brakeStep', g: 0.6, ramp: 0.15, duration: 6 });
+    const r = runTransient(f, { maneuver: 'brakeStep', g: 0.6, ramp: 0.15, duration: 10 });
     expect(r.ok, r.reason).toBe(true);
     const eq = solveLoadCase(tm.vm, { lateralG: 0, longitudinalG: -0.6 });
     expect(r.response.steady).toBeGreaterThan(0);
     expect(Math.abs(r.response.steady - eq.pitch)).toBeLessThan(2e-3 * Math.abs(eq.pitch) + 1e-4);
   });
+});
+
+it('names each body mode once, also on a car whose modes are coupled', () => {
+  for (const n of ['Pass Legal-CRA Super Late Model.sa', 'Lefthander 2002.sa', '1968 Mustang.sa']) {
+    const m = vehicleBodyModes(parseSuspensionFile(readFileSync(join(__dirname, '../__fixtures__/examples', n), 'latin1')));
+    expect(m.modes.map((x) => x.name).sort()).toEqual(['heave', 'pitch', 'roll']);
+  }
 });

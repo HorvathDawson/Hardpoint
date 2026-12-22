@@ -76,7 +76,9 @@ const pointShare = (wheelbase: number, behind: number): number => (wheelbase > 0
 /** Radius change per unit change of the selected tire measure. */
 const RADIUS_PER_UNIT = [1 / (2 * Math.PI), 0.5, 1] as const;
 
-export function previewRideHeight(p: RideHeightInputs): RideHeightPreview {
+export function previewRideHeight(input: RideHeightInputs): RideHeightPreview {
+  // a file without ride-height points: the change is at the wheels
+  const p = { ...input, spec12: input.spec12 || input.tireXLeft, spec14: input.spec14 || input.tireXRight };
   const shareL = pointShare(p.spec2, p.spec13);
   const shareR = pointShare(p.spec2, p.spec15);
   const signed = (amount: number, dir: number) => (dir === 1 ? -amount : amount);

@@ -11,10 +11,10 @@ import type { OnshapeLink } from '../onshape/link';
 import { issueText, type Issue, type NativeDoc, type NativeWorkspace } from '../format/types';
 import type { ClassicSettings } from '../optimize/classic';
 import {
-  defaultClassicSettings, defaultOptimizerSetups, optimizerWorkspace, readOptimizerSetups, sameOptimizerSetups, smartSetupReducer, type OptimizerSetups, type SmartSetupAction,
+  convertOptimizerSetups, defaultClassicSettings, defaultOptimizerSetups, optimizerWorkspace, readOptimizerSetups, sameOptimizerSetups, smartSetupReducer, type OptimizerSetups, type SmartSetupAction,
 } from '../panels/optimizerSetup';
 import {
-  canonicalDatum, makeDatum, refreshDatum, setDatumParam, updateDatum, type Datum, type DatumBuildContext, type DatumParams,
+  canonicalDatum, makeDatum, refreshDatum, scaleDatum, setDatumParam, updateDatum, type Datum, type DatumBuildContext, type DatumParams,
   type DatumPatch, type DatumPresetId,
 } from '../datum/datum';
 import { canonicalToVehicle, effectiveWheelbase, otherSide, type PointRef } from '../datum/frame';
@@ -273,8 +273,24 @@ function bigJump(before: SuspensionFile, after: SuspensionFile, e: GridEdit): nu
   return Number.isFinite(d) && fileLengthToMm(d, after.metric) > 300 ? d : null;
 }
 
+/** The session's own lengths (motion, datum, optimizer setups) carried over when the file changes between in and cm, so the
+ *  car keeps its pose and the optimizer its limits. */
+function inUnitsOf(s: SessionState, metric: boolean): SessionState {
+  const k = metric ? 2.54 : 1 / 2.54;
+  const len = (v: number) => Number((v * k).toPrecision(12));
+  const m = s.motion;
+  return {
+    ...s,
+    motion: { ...m, dive: len(m.dive), steer: len(m.steer), squat: len(m.squat) },
+    datum: scaleDatum(s.datum, len, lengthUnitFor(s.units, metric)),
+    optimizer: convertOptimizerSetups(s.optimizer, len, metric),
+    prefs: { ...s.prefs, metric },
+  };
+}
+
 /** Replace the document's file (after an edit / undo / redo) and keep an anchored datum in sync. */
-function withFile(s: SessionState, file: SuspensionFile, notes = docNotes(s.doc)): SessionState {
+function withFile(from: SessionState, file: SuspensionFile, notes = docNotes(from.doc)): SessionState {
+  const s = from.doc!.file.metric === file.metric ? from : inUnitsOf(from, file.metric);
   const doc = { ...s.doc!, file, notes };
   return { ...s, doc, datum: file === s.doc!.file ? s.datum : refreshDatum(s.datum, buildContext(file)) };
 }
@@ -408,7 +424,6 @@ export function sessionReducer(s: SessionState, a: SessionAction): SessionState 
         past,
         future: [],
         preview: null,
-        prefs: { ...s.prefs, metric: a.file.metric },
         activeEnd: ends.includes(s.activeEnd) ? s.activeEnd : ends[0],
         notice: notice(s, 'info', `${a.label} applied (Undo to revert)${extra}`),
       };

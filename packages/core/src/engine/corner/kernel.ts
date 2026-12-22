@@ -19,14 +19,16 @@
  * Everything works on Float64Arrays: the compiled program (`compileCorner`), the output record (offsets `O`).
  * No allocation and no module state in `cornerAt` / `contactPatch` / `solveOnGround`.
  */
-import { circlePoint, frame3, sideOf, toLocal, toWorld, trilaterate3 } from '../math/geom';
+import { circlePoint, frame3, sideOf, toWorld, trilaterate3 } from '../math/geom';
 import type { F64 } from '../math/v3';
 
 export type Pt = readonly [number, number, number];
 
-/** A point fixed to the lower arm or to the upright (knuckle). */
+/** The moving body a point is fixed to: the lower arm, the upper arm (double wishbone only) or the upright (knuckle). */
+export type CornerBody = 'lowerArm' | 'upperArm' | 'upright';
+
 export interface PointOnBody {
-  body: 'lowerArm' | 'upright';
+  body: CornerBody;
   point: Pt;
 }
 
@@ -67,7 +69,7 @@ export interface CornerDef {
   barLink?: PointOnBody;
 }
 
-const PAD = 16; // kind, chassis(3), static point(3), circle c(3), w(3), v(3)
+const PAD = 16; // kind, chassis(3), static point(3), then arm: circle c(3), w(3), v(3); upper arm: (s, r, q), axis(3)
 /** Program layout (offsets into the compiled Float64Array). */
 export const P = {
   KIND: 0, SIDE: 1, RADIUS: 2, S_UBJ: 3, S_TRO: 4, S_STRUT: 5,
@@ -86,14 +88,16 @@ export const P = {
   SIZE: 71 + 4 * PAD,
 } as const;
 /** Layout of a pad block (P.SPRING etc.) and its body kinds (exported for the WGSL shader). */
-export const PAD_LAYOUT = { KIND: 0, CH: 1, PT: 4, C: 7, W: 10, V: 13, NONE: 0, ARM: 1, UPRIGHT: 2 } as const;
+export const PAD_LAYOUT = { KIND: 0, CH: 1, PT: 4, C: 7, W: 10, V: 13, NONE: 0, ARM: 1, UPRIGHT: 2, UPPER: 3 } as const;
 const PAD_KIND = 0, PAD_CH = 1, PAD_PT = 4, PAD_C = 7, PAD_W = 10, PAD_V = 13;
-const KIND_NONE = 0, KIND_ARM = 1, KIND_UPRIGHT = 2;
+const KIND_NONE = 0, KIND_ARM = 1, KIND_UPRIGHT = 2, KIND_UPPER = 3;
 
 /** Output record layout. TOP = UBJ (A-arm) or strut top (strut). */
 export const O = {
   STATUS: 0, THETA: 1, RACK: 2,
   LBJ: 3, TOP: 6, TRO: 9, HUB: 12, AXIS: 15, CP: 18, RACKPT: 21,
+  /** The upright's attitude: rows = where its static x, y, z axes point now (a frame fixed to the upright, also on a
+   *  strut, whose top slides along it). FSTATIC is scratch. */
   FRAME: 24, FSTATIC: 33, QS: 42, STB: 45,
   SPRING_P: 48, SHOCK_P: 51, BAR_P: 54,
   SPRING_LEN: 57, SHOCK_LEN: 58, STRUT_LEN: 59, TMP: 60, SENSOR_P: 63, SENSOR_LEN: 66,
@@ -193,7 +197,13 @@ export function finishCorner(p: F64, o: F64): F64 {
     for (let i = 0; i < 3; i++) p[P.UBJ0 + i] = p[T + i];
     p[P.S_TRO] = sideOf(p, P.TRO0, p, P.TRI, p, P.LBJ0, p, P.ST_T) || 1;
   }
-  for (const at of PADS) if (p[at + PAD_KIND] === KIND_ARM) armCircle(p, at + PAD_C, at + PAD_PT);
+  for (const at of PADS) {
+    if (p[at + PAD_KIND] === KIND_ARM) armCircle(p, at + PAD_C, at + PAD_PT);
+    else if (p[at + PAD_KIND] === KIND_UPPER) {
+      if (strut) throw new Error('corner definition: a strut has no upper arm to carry a point');
+      upperPad(p, at);
+    }
+  }
   if (cornerAt(p, 0, 0, o) !== CORNER_OK) throw new Error('corner definition: the design position does not assemble');
   const c0 = (p[P.C0] = contactPatch(p, o, 0, 0, 1));
   // slope and curvature of the contact-patch height in θ at the design (central differences, h = 1e-3 rad)
@@ -223,18 +233,53 @@ function armCircle(p: F64, at: number, ip: number): void {
   p[at + 8] = p[a] * wy - p[a + 1] * wx;
 }
 
+/** Compile a pad fixed to the upper arm: the pivot axis a (unit, rear -> front) into PAD_W and the pad's static place in
+ *  the arm's frame at the rear pivot into PAD_C: s along a, r along the UBJ's arm (normal to a), q along a × that. */
+function upperPad(p: F64, at: number): void {
+  const w = at + PAD_W, c = at + PAD_C, i = at + PAD_PT, U = P.UR;
+  const x = p[P.UF] - p[U], y = p[P.UF + 1] - p[U + 1], z = p[P.UF + 2] - p[U + 2], n = Math.hypot(x, y, z);
+  if (!(n > 0)) throw new Error('corner definition: coincident upper pivots');
+  p[w] = x / n; p[w + 1] = y / n; p[w + 2] = z / n;
+  const f = new Float64Array(6);
+  upperArmFrame(p, w, p, P.UBJ0, f);
+  const dx = p[i] - p[U], dy = p[i + 1] - p[U + 1], dz = p[i + 2] - p[U + 2];
+  p[c] = dx * p[w] + dy * p[w + 1] + dz * p[w + 2];
+  p[c + 1] = dx * f[0] + dy * f[1] + dz * f[2];
+  p[c + 2] = dx * f[3] + dy * f[4] + dz * f[5];
+}
+
+/** The upper arm's radial unit vector (towards the UBJ at b[ib], normal to the axis at p[iw]) and axis × radial, into f. */
+function upperArmFrame(p: F64, iw: number, b: F64, ib: number, f: F64): void {
+  const a0 = p[iw], a1 = p[iw + 1], a2 = p[iw + 2];
+  const x = b[ib] - p[P.UR], y = b[ib + 1] - p[P.UR + 1], z = b[ib + 2] - p[P.UR + 2];
+  const s = x * a0 + y * a1 + z * a2;
+  const rx = x - s * a0, ry = y - s * a1, rz = z - s * a2, n = Math.sqrt(rx * rx + ry * ry + rz * rz);
+  f[0] = rx / n; f[1] = ry / n; f[2] = rz / n;
+  f[3] = a1 * f[2] - a2 * f[1]; f[4] = a2 * f[0] - a0 * f[2]; f[5] = a0 * f[1] - a1 * f[0];
+}
+
 /** Stage a pad (body kind, chassis end, static moving end) for `finishCorner`. */
 function stagePad(p: F64, at: number, pad: PadDef | undefined): void {
   if (!pad) { p[at + PAD_KIND] = KIND_NONE; return; }
-  p[at + PAD_KIND] = pad.body === 'lowerArm' ? KIND_ARM : KIND_UPRIGHT;
+  p[at + PAD_KIND] = pad.body === 'lowerArm' ? KIND_ARM : pad.body === 'upperArm' ? KIND_UPPER : KIND_UPRIGHT;
   put(p, at + PAD_CH, pad.chassis);
   put(p, at + PAD_PT, pad.point);
 }
 
 /** Map a STATIC upright point (program slot `ip`) through the upright motion of record `o` into o[io]. */
 function carry(p: F64, ip: number, o: F64, io: number): void {
-  toLocal(o, O.TMP, o, O.FSTATIC, p, P.LBJ0, p, ip);
+  for (let i = 0; i < 3; i++) o[O.TMP + i] = p[ip + i] - p[P.LBJ0 + i];
   toWorld(o, io, o, O.FRAME, o, O.LBJ, o, O.TMP);
+}
+
+/** O.FRAME from the frame on the upright's three solved points and the same frame on their static places (O.FSTATIC):
+ *  row j = Σ_i static_i[j] · moved_i, the static axis j carried by the upright. */
+function attitude(o: F64): void {
+  const S = O.FSTATIC, F = O.FRAME;
+  for (let c = 0; c < 3; c++) {
+    const a = o[F + c], b = o[F + 3 + c], d = o[F + 6 + c];
+    for (let j = 0; j < 3; j++) o[F + 3 * j + c] = o[S + j] * a + o[S + 3 + j] * b + o[S + 6 + j] * d;
+  }
 }
 
 function placePad(p: F64, at: number, o: F64, io: number, theta: number): number {
@@ -244,7 +289,17 @@ function placePad(p: F64, at: number, o: F64, io: number, theta: number): number
     return NaN;
   }
   if (kind === KIND_ARM) circlePoint(o, io, p, at + PAD_C, p, at + PAD_W, p, at + PAD_V, 1, theta);
-  else carry(p, at + PAD_PT, o, io);
+  else if (kind === KIND_UPPER) {
+    // p = UR + s a + r e + q (a × e), e = the UBJ's current radial direction (as `upperArmFrame`)
+    const w = at + PAD_W, c = at + PAD_C, a0 = p[w], a1 = p[w + 1], a2 = p[w + 2];
+    const x = o[O.TOP] - p[P.UR], y = o[O.TOP + 1] - p[P.UR + 1], z = o[O.TOP + 2] - p[P.UR + 2];
+    const s = x * a0 + y * a1 + z * a2;
+    const rx = x - s * a0, ry = y - s * a1, rz = z - s * a2, n = Math.sqrt(rx * rx + ry * ry + rz * rz);
+    const e0 = rx / n, e1 = ry / n, e2 = rz / n;
+    o[io] = p[P.UR] + p[c] * a0 + p[c + 1] * e0 + p[c + 2] * (a1 * e2 - a2 * e1);
+    o[io + 1] = p[P.UR + 1] + p[c] * a1 + p[c + 1] * e1 + p[c + 2] * (a2 * e0 - a0 * e2);
+    o[io + 2] = p[P.UR + 2] + p[c] * a2 + p[c + 1] * e2 + p[c + 2] * (a0 * e1 - a1 * e0);
+  } else carry(p, at + PAD_PT, o, io);
   const dx = o[io] - p[at + PAD_CH], dy = o[io + 1] - p[at + PAD_CH + 1], dz = o[io + 2] - p[at + PAD_CH + 2];
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 }
@@ -293,6 +348,7 @@ export function cornerFrame(p: F64, theta: number, rack: number, o: F64): number
   if (!frame3(o, O.FSTATIC, p, P.LBJ0, o, O.QS, p, P.TRO0) || !frame3(o, O.FRAME, o, O.LBJ, o, O.TOP, o, O.TRO)) {
     if (status === CORNER_OK) status = CORNER_DEGENERATE;
   }
+  attitude(o);
   carry(p, P.HUB0, o, O.HUB);
   carry(p, P.AXE0, o, O.AXIS);
   for (let i = 0; i < 3; i++) o[O.AXIS + i] -= o[O.HUB + i];

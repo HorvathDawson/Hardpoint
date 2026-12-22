@@ -6,7 +6,7 @@
  * which unit each cell is in comes from its quantity kind (units/catalog.ts), converted physically
  * (units/quantities.ts).
  */
-import { HeaderSection, type End, type SuspensionFile } from '../saFile';
+import { DYNAMICS_KEYS, HeaderSection, type End, type SuspensionFile } from '../saFile';
 import { decodeRearType } from '../rear/rearType';
 import { rowLayout, type RowLayout, type RowLayoutOpts } from '../format/rowLayout';
 import { convertQuantity, nativeUnits, type QuantityKind } from '../units/quantities';
@@ -76,9 +76,10 @@ export function copySide(f: SuspensionFile, end: End, toLeft: boolean, opts: Row
 /** Multiply every numeric grid cell of an end whose quantity is `kind` by `k` (blank cells stay blank). */
 function scaleGrid(d: FileDraft, f: SuspensionFile, end: End, k: (kind: QuantityKind) => number, opts: RowLayoutOpts): void {
   for (const l of rowLayout(f, end, opts)) {
-    if (l.unused) continue;
+    // a point row holds lengths whether or not this suspension type names it
+    if (l.unused && !l.point) continue;
     for (let c = 0; c < 6; c++) {
-      const m = k(l.cells[c % 3]);
+      const m = k(l.point ? 'length' : l.cells[c % 3]);
       if (m === 1) continue;
       const v = readNum(d.get(end, l.row - 1, c));
       if (v !== null) d.set(end, l.row - 1, c, cellText(v * m));
@@ -113,7 +114,7 @@ export const inFileUnits = (f: SuspensionFile, metric: boolean): SuspensionFile 
 
 /**
  * Edit > Convert to Metric / Convert to English: every vehicle spec and grid cell with a unit (lengths, spring
- * rates, weights), both ends, converted between the file's imperial (in, lb/in, lb) and metric (cm, kgf/cm, kgf)
+ * rates, weights), both ends, the tire and damper properties the .sa format has no field for, converted between the file's imperial (in, lb/in, lb) and metric (cm, kgf/cm, kgf)
  * units; the file's metric flag is set accordingly.
  */
 export function convertUnits(f: SuspensionFile, toMetric: boolean, opts: RowLayoutOpts = {}): SuspensionFile {
@@ -129,5 +130,24 @@ export function convertUnits(f: SuspensionFile, toMetric: boolean, opts: RowLayo
   }
   const unitOpts = { ...opts, metric: toMetric };
   for (const end of ['front', 'rear'] as const) if (f.grid[endIndex(end)].length) scaleGrid(d, f, end, k, unitOpts);
-  return { ...d.done(), metric: toMetric };
+  const mul = (v: number | null | undefined, m: number) => (typeof v === 'number' ? v * m : v);
+  const out: SuspensionFile = { ...d.done(), metric: toMetric };
+  if (f.tires) {
+    const t = f.tires, rate = k('springRate'), len = k('length');
+    out.tires = {
+      ...t, rateFront: mul(t.rateFront, rate) ?? null, rateRear: mul(t.rateRear, rate) ?? null,
+      freeDiameterFront: mul(t.freeDiameterFront, len), freeDiameterRear: mul(t.freeDiameterRear, len),
+    };
+  }
+  if (f.dynamics) {
+    const g = { ...f.dynamics };
+    // damping ratios have no unit; damper slopes are file force per (file length / s), as a spring rate is per length
+    const damper = g.mode === 'coefficient' ? k('springRate') : 1;
+    for (const key of DYNAMICS_KEYS) {
+      const m = key.endsWith('Gyration') || key.endsWith('Knee') ? k('length') : damper;
+      g[key] = mul(g[key], m) ?? null;
+    }
+    out.dynamics = g;
+  }
+  return out;
 }

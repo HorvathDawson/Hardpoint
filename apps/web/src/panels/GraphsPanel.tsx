@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
-  GRAPH_SWEEPS, defaultGraphQuantities, defaultGraphRange, defaultGraphSettings, graphMarkersInUnits, graphPanelCsv, graphQuantityOptionsFor, graphSweep, graphSweepAvailable,
+  GRAPH_SWEEPS, defaultGraphQuantities, defaultGraphRange, defaultGraphSettings, graphMarkersInUnits, graphPanelCsv, graphQuantityOptionsFor, graphRangeInUnits, graphSweep, graphSweepAvailable,
   graphView, inFileUnits, motionAtGraphX, parsePlainNumber, plainQuantityName, rangeFromDisplay, rangeToDisplay, runGraph, formatFixed,
   type GraphSettings, type GraphSweepId, type SuspensionFile,
 } from '@sa/core';
@@ -25,6 +25,13 @@ export function GraphsPanel() {
   const [big, setBig] = useState(false);
   const [rangeOpen, setRangeOpen] = useState(false);
   const [rangeText, setRangeText] = useState<Record<'start' | 'goingTo' | 'step', string> | null>(null);
+  // the range is in the file's length unit: carry it over when a file in the other unit is opened, or this one is converted
+  const [rangeMetric, setRangeMetric] = useState(metric);
+  if (f && rangeMetric !== metric) {
+    setRangeMetric(metric);
+    setS({ ...s, range: graphRangeInUnits(s.sweep, s.range, metric) });
+    setRangeText(null);
+  }
   const [baseline, setBaseline] = useState<{ file: SuspensionFile; label: string } | null>(null);
   const [hoverX, setHoverX] = useState<number | null>(null);
   // Escape closes the large view wherever the focus is, before the workbench's own Escape clears the selection

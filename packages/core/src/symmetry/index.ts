@@ -8,7 +8,7 @@
  * means "write the same value into the other side's cell".
  *
  * Rows that are inherently one-sided or cross-car (steering rack / center-link linkage, steering
- * sensors, data-logger sensors, Panhard / Watts / Jacobs-ladder locators, torque arm / beam, the
+ * sensors, data-logger sensors, Panhard / Watts / Jacobs-ladder locators, torque arm / tube / beam, the
  * single top link of a 3-link) are excluded by default; the list is configurable.
  */
 import { draft } from '../adjust/fileEdit';
@@ -25,7 +25,7 @@ export const DEFAULT_SYMMETRY_EXCLUDE: readonly RegExp[] = [
   /pan ?hard/i,
   /watt.?s link/i,
   /ladder/i,
-  /torque (arm|beam)/i,
+  /torque (arm|tube|beam)/i,
 ];
 
 export interface SymmetryOptions {

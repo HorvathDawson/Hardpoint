@@ -28,7 +28,7 @@ export interface FrontState extends MotionState {
 export type RcPrefs = Pick<CalcPrefs, 'rollCenterMethod' | 'fbWeight'>;
 
 export interface FrontPrefs extends CalcPrefs {
-  /** "Curb to curb" turn radius (adds the full track). Default false. */
+  /** "Curb to curb" turn radius (to the outer front wheel). Default false. */
   curbToCurb?: boolean;
 }
 

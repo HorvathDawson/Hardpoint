@@ -25,7 +25,8 @@ import { DEFAULT_PREFS } from '../frontAArm';
 import { hardpointRows } from '../format/fields';
 import type { End } from '../saFile';
 import { tireRadii } from '../geometry/tireRadius';
-import type { OnshapeLink, OnshapeVariable } from './link';
+import { effectiveWheelbase } from '../datum/frame';
+import { linkFrame, type OnshapeLink, type OnshapeVariable } from './link';
 
 const MM_PER = { mm: 1, cm: 10, in: 25.4 } as const;
 
@@ -56,7 +57,12 @@ export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelE
   };
   // link units -> file units
   const f = (v: number) => v / toLink;
-  const wb = link.wheelbase ?? (doc.vehicle.wheelbase === null ? null : doc.vehicle.wheelbase * toLink);
+  const frame = linkFrame(doc, link);
+  const sceneWb = effectiveWheelbase(file.vehicle.wheelbase);
+  // scene (x = the car's right, y up from the ground with the body moved, z rearward from the front axle, file units) ->
+  // the link's frame, with the body's heave (link units) undone
+  const place = (end: End, p: readonly number[], heave: number): [number, number, number] =>
+    [-p[0] * toLink, ...frame.toYz(end, (end === 'front' ? p[2] : sceneWb - p[2]) * toLink, p[1] * toLink + heave)];
 
   for (const end of ['front', 'rear'] as End[]) {
     const e = end[0];
@@ -85,10 +91,9 @@ export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelE
       size ??= { d: 2 * (tireRadii(file, end).free ?? w.radius) * toLink, w: w.width * toLink };
       // scene: x = car's right, y = up from the ground with the body moved, z = rearward from the front axle.
       // Body frame: undo the body's heave. Link frame: x left, y rearward, z up from the datum.
-      const yLink = w.center[2] * toLink;
-      const ground = wb ? link.ground.front + ((link.ground.rear - link.ground.front) * yLink) / wb : link.ground.front;
-      const c = [-w.center[0] * toLink, yLink, (w.center[1] + f(h)) * toLink + ground];
-      const ax = [-w.axis[0], w.axis[2], w.axis[1]];
+      const c = place(end, w.center, h);
+      const o = place(end, [0, 0, 0], 0), t = place(end, w.axis, 0);
+      const ax = t.map((v, i) => (v - o[i]) / toLink);
       const name = `${e}w${k}`;
       variables.push(
         { name: `${name}_x`, value: round(c[0]) }, { name: `${name}_y`, value: round(c[1]) }, { name: `${name}_z`, value: round(c[2]) },
@@ -130,9 +135,7 @@ export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelE
           const stem = stemOfRow.get(p.ref.row);
           if (!stem || seen.has(stem)) continue;
           seen.add(stem);
-          const yLink = p.pos[2] * toLink;
-          const ground = wb ? link.ground.front + ((link.ground.rear - link.ground.front) * yLink) / wb : link.ground.front;
-          const c = [-p.pos[0] * toLink, yLink, (p.pos[1] + f(h)) * toLink + ground];
+          const c = place(end, p.pos, h);
           const list = track.get(stem) ?? [];
           list[pk] = c;
           track.set(stem, list);

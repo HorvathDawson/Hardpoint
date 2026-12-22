@@ -3,7 +3,7 @@
  * the native format. Vehicle specs are named after their captions, grid rows by the frozen
  * HARDPOINT_IDS table. Anything not listed here is kept verbatim in the `legacy` block.
  */
-import { rowNames, SUSPENSION_TYPE_NAMES, type End, type Side } from '../saFile';
+import { decodeSuspensionType, rowNames, SUSPENSION_TYPE_NAMES, type End, type Side } from '../saFile';
 import { cleanTitle } from '../session/rows';
 import { familyOfTable, rowTitlesKey } from '../measure';
 import type { QuantityKind } from '../units/quantities';
@@ -151,7 +151,10 @@ const HARDPOINT_IDS: Readonly<Record<string, Readonly<Record<number, string>>>> 
 export function hardpointRows(end: End, code: number, locator: number): HardpointRow[] {
   const titles = rowNames(code, { end, lateralLocator: locator });
   const key = rowTitlesKey(code, end, locator);
-  const ids = HARDPOINT_IDS[key] ?? {};
+  const t = decodeSuspensionType(code).t;
+  const ids: Record<number, string> = { ...HARDPOINT_IDS[key] };
+  // the torque arm / tube front mount, on top of the 4-link layouts those types share
+  if (end === 'rear' && (t === 11 || t === 12)) ids[2] = 'torqueArmFrameMount';
   const strut = familyOfTable(key, code) === 'strut';
   const out: HardpointRow[] = [];
   const seen = new Set<string>();
