@@ -42,7 +42,7 @@
  */
 import { solveDense } from '../math/solve';
 import {
-  EquilibriumWorkspace, finiteOr0, normalLoadsAt, POSE_D, poseJacobian, poseResidual, tireForcesAt, tireRateOf, unsprungOf,
+  elasticStiffness, EquilibriumWorkspace, finiteOr0, normalLoadsAt, POSE_D, poseJacobian, poseResidual, tireForcesAt, tireRateOf, unsprungOf,
   type DamperCurve, type EquilibriumModel, type LoadCase, type PoseSnap, type TireForceState,
 } from './equilibrium';
 
@@ -165,6 +165,18 @@ export interface TransientOptions {
   every?: number;
 }
 
+/** Per end [K_RR, K_LL, K_RL] (N/m): how much a wheel's load falls per metre that wheel (or the other one, through
+ *  the bar) drops with the body held, at the design pose. */
+function wheelStiffness(model: EquilibriumModel): [number, number, number][] {
+  const s = elasticStiffness(model);
+  return [0, 1].map((e) => {
+    const kb = model.v.ends[e].barRate, a = 2 * e;
+    const w = (i: number) => (s.ok ? Math.max(0, finiteOr0(s.wheelRate[i])) : 0);
+    const b = (i: number) => (s.ok && kb > 0 ? finiteOr0(s.barTravel[3 * i]) : 0);
+    return [w(a) + kb * b(a) ** 2, w(a + 1) + kb * b(a + 1) ** 2, -kb * b(a) * b(a + 1)];
+  });
+}
+
 /**
  * Simulate the body from rest at the design pose (the static equilibrium) under the load case `loadAt(t)`.
  * The load case's `fxAtHub` may change with time (brake vs drive); its accelerations should start at 0.
@@ -190,6 +202,7 @@ export function simulateTransient(model: EquilibriumModel, loadAt: (t: number) =
   const qe = [0, 0, 0];
   const P = c.plus[0], Mn = c.minus[0];
   let why = '';
+  const tireK = [0, 1, 2, 3].some((i) => tireRateOf(v, i) > 0) ? wheelStiffness(model) : null;
 
   /** κ at (q, q̇) by a second difference along q̇ (before `derivatives`, which leaves the ends at the center). */
   const centripetal = (q: readonly number[], qd: readonly number[], fxAtHub: readonly boolean[]): boolean => {
@@ -271,15 +284,25 @@ export function simulateTransient(model: EquilibriumModel, loadAt: (t: number) =
     if (fz.some((x) => x < 0)) { why = 'a wheel lifts off the ground (negative normal load)'; return done(false, n); }
     if (n === steps) break;
     for (let i = 0; i < 4; i++) fzSplit[i] = fz[i];
-    // compliant tires: the deflection for this instant's load (massless tire), then the step's start re-evaluated
-    let sank = false;
-    for (let i = 0; i < 4; i++) {
-      const kt = tireRateOf(v, i);
-      if (!kt) continue;
-      c.sink[i] = (fz[i] - v.cornerLoads[i]) / kt;
-      sank = true;
+    // compliant tires: the deflection for this instant's load (massless tire), then the step's start re-evaluated.
+    // A wheel that drops by ds unloads by (wheel rate + bar) ds, so the deflections of an axle solve
+    // (k_t + K) Δs = F_z - F_z,static - k_t s: without K the steps grow when the wheel end is stiffer than the tire.
+    if (tireK) {
+      for (let e = 0; e < 2; e++) {
+        const a = 2 * e, kR = tireRateOf(v, a), kL = tireRateOf(v, a + 1);
+        const bR = kR ? fz[a] - v.cornerLoads[a] - kR * c.sink[a] : 0, bL = kL ? fz[a + 1] - v.cornerLoads[a + 1] - kL * c.sink[a + 1] : 0;
+        const [kRR, kLL, kRL] = tireK[e];
+        const A = kR + kRR, D = kL + kLL;
+        // a rigid tire keeps its deflection of 0
+        if (kR && kL) {
+          const det = A * D - kRL * kRL;
+          c.sink[a] += (D * bR - kRL * bL) / det;
+          c.sink[a + 1] += (A * bL - kRL * bR) / det;
+        } else if (kR) c.sink[a] += bR / A;
+        else if (kL) c.sink[a + 1] += bL / D;
+      }
     }
-    if (sank && !accel(t, q, qd, k1a)) return done(false, n);
+    if (tireK && !accel(t, q, qd, k1a)) return done(false, n);
     // classical RK4 on (q, q̇)
     const h = dt, h2 = dt / 2;
     for (let j = 0; j < 3; j++) { qs[j] = q[j] + h2 * qd[j]; vs[j] = qd[j] + h2 * k1a[j]; k2v[j] = vs[j]; }
