@@ -339,7 +339,7 @@ function rollCenterMarker(acc: Acc, end: End, height: number | undefined, latera
 
 export function buildScene(input: SceneInput): Scene {
   const { file: f, front, rear, motion } = input;
-  const wb = effectiveWheelbase(f.vehicle.wheelbase);
+  const wb = effectiveWheelbase(f.vehicle.wheelbase, f.metric);
   const acc: Acc = { points: [], links: [], faces: [], wheels: [], markers: [], guides: [], warnings: [] };
   const ends = (input.ends ?? (['front', 'rear'] as const)).filter((e) => hasPoints(f, e));
 

@@ -115,3 +115,11 @@ it('a push-rod car says its rocker is not solved, in the results and on the repo
   expect(reportFromAnalysis(g, a, ZERO_MOTION).warnings.join(' ')).toMatch(/Front: Push-rod/);
   expect(resultsModel(analyze(f, ZERO_MOTION, DEFAULT_PREFS), 'in')[0].notes).toEqual([]);
 });
+
+it('a blank wheelbase is the same guess in inches and centimetres, and the results say so', () => {
+  const blank = (f: SuspensionFile): SuspensionFile => ({ ...f, vehicle: { ...f.vehicle, wheelbase: null }, header: f.header.map((h, i) => (i === 32 ? '' : h)) });
+  const a = blank(load('1968 Mustang')), b = blank(convertUnits(load('1968 Mustang'), true));
+  const [p, q] = [a, b].map((f) => analyze(f, ZERO_MOTION, { ...DEFAULT_PREFS, metric: f.metric }));
+  expect(q.front!.L.outputs.antiDive.current).toBeCloseTo(p.front!.L.outputs.antiDive.current!, 3);
+  expect(p.limits.front.join(' ')).toMatch(/wheelbase is blank/);
+});

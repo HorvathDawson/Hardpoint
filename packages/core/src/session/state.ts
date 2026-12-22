@@ -200,7 +200,7 @@ export function datumContext(s: SessionState): DatumBuildContext {
 }
 
 function buildContext(f: SuspensionFile | null): DatumBuildContext {
-  const wheelbase = effectiveWheelbase(f?.vehicle.wheelbase);
+  const wheelbase = effectiveWheelbase(f?.vehicle.wheelbase, f?.metric);
   return {
     wheelbase,
     fileUnit: fileLengthUnit(f?.metric ?? false),

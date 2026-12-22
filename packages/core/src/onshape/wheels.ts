@@ -58,7 +58,7 @@ export function onshapeWheelVariables(doc: NativeDoc, link: OnshapeLink): WheelE
   // link units -> file units
   const f = (v: number) => v / toLink;
   const frame = linkFrame(doc, link);
-  const sceneWb = effectiveWheelbase(file.vehicle.wheelbase);
+  const sceneWb = effectiveWheelbase(file.vehicle.wheelbase, file.metric);
   // scene (x = the car's right, y up from the ground with the body moved, z rearward from the front axle, file units) ->
   // the link's frame, with the body's heave (link units) undone
   const place = (end: End, p: readonly number[], heave: number): [number, number, number] =>

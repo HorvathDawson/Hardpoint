@@ -37,7 +37,7 @@ import {
 import { strutInputs, type StrutInputs, type StrutSolve } from '../frontStrut';
 import { SuspensionType, frontSuspensionType } from '../frontType';
 import { aArmInputs, type AArmInputs } from '../frontAArm';
-import { FrontRow as F, applySteeringBoxRows, scalar, type Side, type SuspensionFile } from '../saFile';
+import { FrontRow as F, applySteeringBoxRows, scalar, wheelbaseOf, type Side, type SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
 import { cross, dist, norm, sub, type Vec3 } from '../vec3';
 import {
@@ -460,7 +460,7 @@ export function computeFrontEngine(
   const k = model.k;
   const dynamic = state.dynamic ?? true;
   const gainsDive = gainsDiveOf(!!prefs.metric);
-  const WB = f.vehicle.wheelbase || 100;
+  const WB = wheelbaseOf(f);
   const cgH = f.vehicle.cgHeight ?? 0;
   const brakePct = f.vehicle.frontBrakePct ?? 0;
   const zero = { dive: 0, roll: 0, steer: 0 };

@@ -28,7 +28,7 @@ import { computeFront } from '../frontCompute';
 import { solveFrontAtPose } from '../engineBridge/frontEngine';
 import { SuspensionType, frontSuspensionType } from '../frontType';
 import { computeRear } from '../rear';
-import { FrontRow as F, scalar, typeCode, type End, type Side, type SuspensionFile, type TireSpecs } from '../saFile';
+import { FrontRow as F, scalar, typeCode, wheelbaseOf, type End, type Side, type SuspensionFile, type TireSpecs } from '../saFile';
 import { tireRadii } from '../geometry/tireRadius';
 import { halfTrackForHub } from '../geometry/wheel';
 import type { Vec3 } from '../vec3';
@@ -408,7 +408,7 @@ export function shiftForeAft(f: SuspensionFile, e: { axle: AxleSel; delta: numbe
  */
 export function rake(f: SuspensionFile, e: { angleDeg: number; pivot: End }): GlobalEditResult {
   const c = ctxOf(f);
-  const WB = f.vehicle.wheelbase || 100;
+  const WB = wheelbaseOf(f);
   const zPivot = e.pivot === 'front' ? 0 : WB;
   const th = (e.angleDeg * Math.PI) / 180;
   const cs = Math.cos(th);

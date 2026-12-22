@@ -36,6 +36,8 @@ export function fileEnds(f: SuspensionFile): End[] {
 export const FB_LOAD_ITERATIONS = 8;
 const FB_LOAD_TOL = 1e-7;
 
+const NO_WHEELBASE = 'The wheelbase is blank: 100 in (254 cm) is used, so anti-dive, anti-squat and turn radius are only as good as that guess.';
+
 type EndsSolved = Omit<Analysis, 'ends' | 'fbWeights' | 'limits'>;
 
 function solveEnds(f: SuspensionFile, motion: Motion, prefs: CalcPrefs, w: { front: number; rear: number }, ends: End[]): EndsSolved {
@@ -87,7 +89,7 @@ export function analyze(f: SuspensionFile, motion: Motion, prefs: CalcPrefs): An
   // a solid axle's roll center comes from the axle's roll twist (rear/solidAxle.ts): no tire weights
   const rearUsesWeight = !!r.rear && !decodeRearType(f).solidAxle;
   overlayWheelRates(f, r);
-  const limits = (end: End, solved: boolean) => [solved ? rockerNote(f, end) : null].filter((x) => x !== null);
+  const limits = (end: End, solved: boolean) => [solved ? rockerNote(f, end) : null, solved && !f.vehicle.wheelbase ? NO_WHEELBASE : null].filter((x) => x !== null);
   return { ...r, limits: { front: limits('front', !!r.front), rear: limits('rear', !!r.rear) }, ends, fbWeights: { ...w, fromLoads, rearUsesWeight } };
 }
 

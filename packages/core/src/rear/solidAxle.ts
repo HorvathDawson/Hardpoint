@@ -23,7 +23,7 @@ import { AX, AXLE_OK, axleDesignState, axleToBody, axleWheel, crankPoint, ground
 import { bodyToGround, type EnginePose } from '../engineBridge/frontEngine';
 import { gainsDiveOf } from '../frontAArm';
 import { toeLength } from '../geometry/wheel';
-import type { Side, SuspensionFile } from '../saFile';
+import { wheelbaseOf, type Side, type SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
 import { engineFormat, REAR_SIDES, fixedSigned } from './independent';
 import type { SolidRearType } from './rearType';
@@ -265,7 +265,7 @@ export function computeSolidAxle(file: SuspensionFile, type: SolidRearType, stat
   const circ = [rearCell(file, SOLID_ROW.tireCirc, 0), rearCell(file, SOLID_ROW.tireCirc, 3)];
   const sgnToe = toeOut ? -1 : 1;
   const cgH = file.vehicle.cgHeight ?? 0;
-  const wb = file.vehicle.wheelbase || 100;
+  const wb = wheelbaseOf(file);
   const deDion = type.t604 === 16;
   const clamp999 = (v: number) => Math.max(-999, Math.min(999, v));
 

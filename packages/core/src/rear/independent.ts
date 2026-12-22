@@ -32,7 +32,7 @@ import { compileCorner, type Pt } from '../engine/corner/kernel';
 import { cgLateral, springAngleFront, springAngleSide } from '../geometry/chassis';
 import { toeLength } from '../geometry/wheel';
 import { DEFAULT_PREFS, gainsDiveOf, type AArmInputs, type CalcPrefs, type CornerSolve } from '../frontAArm';
-import { FrontRow as F, point, rearTypeInfo, scalar, type Side, type SuspensionFile } from '../saFile';
+import { FrontRow as F, point, rearTypeInfo, scalar, wheelbaseOf, type Side, type SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
 import { springBodyOf } from '../vehicle/springBody';
 import type { StrutSolve } from '../frontStrut';
@@ -195,7 +195,7 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
   const k = model.k;
   const strut = model.defs.R.kind === 'strut';
   const cgH = file.vehicle.cgHeight ?? 0;
-  const wb = file.vehicle.wheelbase || 100;
+  const wb = wheelbaseOf(file);
   const ws = gainsWorkspace();
   const moved = state.squat !== 0 || state.roll !== 0;
   const poseS = rearPose(model, { squat: 0, roll: 0 });

@@ -16,7 +16,7 @@ import { strutInputs, type StrutInputs } from '../frontStrut';
 import { SuspensionType, frontSuspensionType } from '../frontType';
 import { vehicleEquilibriumModel } from '../engineBridge/vehicleEquilibrium';
 import { aArmInputs } from '../frontAArm';
-import { FrontRow as F, scalar, type Side, type SuspensionFile } from '../saFile';
+import { FrontRow as F, scalar, wheelbaseOf, type Side, type SuspensionFile } from '../saFile';
 import type { Vec3 } from '../vec3';
 import {
   HARDPOINT_LABELS, PARAMS_PER_DESIGN, PARAM_STRIDE, P_CAMBER, P_HAS_SPRING, P_TIRE_CIRC, P_TOE, P_TRACK,
@@ -491,7 +491,7 @@ export function compileProblem(f: SuspensionFile, problem: OptimizationProblem):
     nSteps: st.length,
     vehicle: {
       cgH: f.vehicle.cgHeight ?? 0,
-      WB: f.vehicle.wheelbase || 100,
+      WB: wheelbaseOf(f),
       brakePct: f.vehicle.frontBrakePct ?? 0,
       weights: f.vehicle.cornerWeights.map((w) => w ?? 0),
       rearT1: rT('R'),

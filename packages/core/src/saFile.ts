@@ -77,6 +77,12 @@ export const FrontRow = {
 export type Side = 'L' | 'R';
 export type End = 'front' | 'rear';
 
+/** Wheelbase used when the file leaves it blank: 100 in, in the file's length unit. */
+export const defaultWheelbase = (metric: boolean): number => (metric ? 254 : 100);
+
+/** The file's wheelbase, or the default when it is blank (the results then say so, session/analysis.ts). */
+export const wheelbaseOf = (f: Pick<SuspensionFile, 'vehicle' | 'metric'>): number => f.vehicle.wheelbase || defaultWheelbase(f.metric);
+
 export interface GridRow {
   R: [number | null, number | null, number | null];
   L: [number | null, number | null, number | null];

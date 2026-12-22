@@ -8,7 +8,7 @@ import {
   lowerBody, rake, renderLengths, rideHeightKinematic, scaleGeometry, setWheelbase, shiftForeAft, widenTrack, type AxleSel, type GlobalEditResult,
   type OutputDelta,
 } from '../globalEdit';
-import type { End, SuspensionFile } from '../saFile';
+import { wheelbaseOf, type End, type SuspensionFile } from '../saFile';
 import { FRONT_OUTPUT_QUANTITIES, rearValueLabel, rearValueQuantity } from '../units/catalog';
 import { displayUnitLabel, formatInUnits, parseInUnits, toDisplayUnits, type QuantityKind, type UnitContext } from '../units/quantities';
 import { formatFixed, parsePlainNumber } from '../datum/units';
@@ -51,7 +51,7 @@ export const LOWERING_MODES_EXPLAINED = {
 } as const;
 
 export function globalEditDefs(f: SuspensionFile | null): GlobalEditDef[] {
-  const wb = f?.vehicle.wheelbase ?? 100;
+  const wb = f ? wheelbaseOf(f) : 100;
   return [
     {
       id: 'widenTrack', label: 'Widen / narrow track',

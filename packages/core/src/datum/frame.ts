@@ -11,7 +11,7 @@
  *   x = lateral, + toward side 'R'; y = up from the ground; z = rearward from the front axle line,
  *   so the rear axle line is at z = wheelbase. Same length unit as the file.
  */
-import type { End, Side } from '../saFile';
+import { defaultWheelbase, type End, type Side } from '../saFile';
 import type { Vec3 } from '../vec3';
 
 /** A hardpoint in the file: grid row (1-based X-layout row) of one end and side. */
@@ -67,5 +67,5 @@ export const canonicalDeltaToVehicle = (d: Vec3, side: Side, end: End): Vec3 => 
   end === 'front' ? d[2] : -d[2],
 ];
 
-/** Wheelbase used to place the rear end: the file's value, or a default of 100. */
-export const effectiveWheelbase = (wb: number | null | undefined): number => (wb ? wb : 100);
+/** Wheelbase used to place the rear end: the file's value, or the default (100 in). */
+export const effectiveWheelbase = (wb: number | null | undefined, metric = false): number => wb || defaultWheelbase(metric);
