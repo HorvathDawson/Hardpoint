@@ -9,6 +9,10 @@ import { Dock } from './layout/Dock';
 import { MenuBar } from './layout/MenuBar';
 import { Toolbar } from './layout/Toolbar';
 import { StatusBar } from './layout/StatusBar';
+import { PanelRail } from './layout/PanelRail';
+import { Toasts } from './layout/Toasts';
+import { DropFile } from './layout/DropFile';
+import { Palette } from './layout/Palette';
 import { SharedGlProvider } from './viewport/SharedGl';
 
 // Dialogs and the theory drawer (with KaTeX) load on demand, outside the startup bundle; they are prefetched once the
@@ -28,12 +32,13 @@ function usePrefetchOverlays() {
 }
 
 function Overlays() {
-  const { theory, dialog } = useWorkbench();
+  const { theory, dialog, paletteOpen } = useWorkbench();
   usePrefetchOverlays();
   return (
     <Suspense fallback={null}>
       {theory.length > 0 && <TheoryDrawer />}
       {dialog && <Dialogs />}
+      {paletteOpen && <Palette />}
     </Suspense>
   );
 }
@@ -67,9 +72,14 @@ function Shell() {
       <div className="shell">
         <MenuBar />
         <Toolbar />
-        <Dock />
+        <div className="workarea">
+          <Dock />
+          <PanelRail />
+          <Toasts />
+        </div>
         <StatusBar />
         <Overlays />
+        <DropFile />
       </div>
     </SharedGlProvider>
   );

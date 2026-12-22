@@ -407,7 +407,7 @@ const LABELS: Readonly<Record<string, string>> = {
 export const normalizeLabel = (s: string): string =>
   s
     .replace(/\([^)]*\)/g, ' ')
-    .replace(/,[^,]*$/, (m) => (/^,\s*(in|cm|deg|lb|%|cps)(?![a-z])/i.test(m) ? ' ' : m))
+    .replace(/,[^,]*$/, (m) => (/^,\s*(in|cm|deg|lb|kg|%|cps)(?![a-z])/i.test(m) ? ' ' : m))
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();

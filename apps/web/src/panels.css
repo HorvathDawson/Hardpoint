@@ -1208,14 +1208,15 @@ td.band-bad,
 /* simple motion player */
 .simple-player { display: flex; gap: 10px; align-items: center; padding-bottom: 8px; }
 .play-big {
-  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; border: none; cursor: pointer;
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
   background: var(--accent); color: #0b0d11; font-size: 18px; line-height: 1;
 }
 .play-big.on { background: var(--bg-3); color: var(--text); border: 1px solid var(--accent); }
 .play-big:disabled { opacity: 0.5; cursor: default; }
-.moves { display: flex; flex-wrap: wrap; gap: 6px; }
+.player-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.moves { display: flex; flex-wrap: wrap; gap: 4px; }
 .move {
-  height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line-2);
+  height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--line-2);
   background: var(--bg-2); color: var(--text); cursor: pointer; font: inherit; font-size: 13px;
   display: inline-flex; align-items: center; gap: 4px;
 }
@@ -1223,10 +1224,13 @@ td.band-bad,
 .move.on { color: #0b0d11; background: var(--accent); border-color: var(--accent); }
 .move.custom { cursor: default; }
 .move:disabled { opacity: 0.5; cursor: default; }
-.player-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-bottom: 6px; }
-.how-far { display: flex; gap: 6px; align-items: center; }
-.how-far input { width: 140px; }
+.player-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-bottom: 6px; }
+.ride-height { margin-left: auto; }
+.how-far { flex: 0 1 165px; display: flex; gap: 6px; align-items: center; }
+.how-far span { white-space: nowrap; }
+.how-far input { flex: 1; width: 50px; min-width: 50px; }
 .how-far .num { min-width: 3.2em; }
+.timeline { display: flex; gap: 10px; align-items: center; }
 .timeline input { flex: 1; min-width: 120px; }
 .manual { border-top: 1px solid var(--line); padding-top: 6px; }
 .manual > summary { cursor: pointer; color: var(--text-2); padding: 2px 0 6px; }

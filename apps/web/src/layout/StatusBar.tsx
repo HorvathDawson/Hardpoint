@@ -1,7 +1,7 @@
-/** Status bar: notices, datum, motion, symmetric state and a clickable units chip (presets popover). */
+/** Status bar: the last notice (Toasts shows it first), datum, motion, symmetric state and a clickable units chip (presets popover). */
 import { useEffect, useRef, useState } from 'react';
 import {
-  UNIT_PRESETS, COMMAND_IDS, datumAxes, datumPresetInfo, formatInUnits, isDirty, unitChipText, withUnitPreset, type CommandId, type UnitPresetId,
+  UNIT_PRESETS, datumAxes, datumPresetInfo, formatInUnits, isDirty, unitChipText, withUnitPreset, type UnitPresetId,
 } from '@sa/core';
 import { useStore } from '../app/store';
 import { useWorkbench } from '../app/workbench';
@@ -25,18 +25,6 @@ export function StatusBar() {
   return (
     <footer className="statusbar">
       {state.notice ? <span className={`notice ${state.notice.kind}`}>{state.notice.text}</span> : <span>Ready</span>}
-      {state.notice?.action && (COMMAND_IDS as readonly string[]).includes(state.notice.action.command) && (
-        <button
-          className="btn small notice-action"
-          onClick={() => {
-            const act = state.notice!.action!;
-            dispatch({ type: 'dismissNotice' });
-            run(act.command as CommandId, act.arg);
-          }}
-        >
-          {state.notice.action.label}
-        </button>
-      )}
       <span className="spacer" />
       {state.symmetric && (
         <button className="sb-chip on" onClick={() => run('edit.symmetric')} title="Symmetric editing is on (S to turn off)">

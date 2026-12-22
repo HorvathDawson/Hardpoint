@@ -74,7 +74,7 @@ function PaneControls({ ortho, orbit }: { ortho: boolean; orbit: OrbitEvents }) 
 
 export function Viewport({ viewId, visible = true }: { viewId: ViewId; visible?: boolean }) {
   const { state, dispatch, derived } = useStore();
-  const { fitToken, fitAll } = useWorkbench();
+  const { fitToken, fitAll, run, maximized } = useWorkbench();
   const [hoverId, setHoverId] = useState<string | null>(null);
   const labelRefs = useRef(new Map<string, HTMLDivElement>());
   const leaderRefs = useRef(new Map<string, SVGLineElement>());
@@ -145,6 +145,16 @@ export function Viewport({ viewId, visible = true }: { viewId: ViewId; visible?:
           </span>
         )}
       </div>
+      <button
+        className="vp-max"
+        onClick={() => run(maximized === viewId ? 'view.quad' : `view.${viewId}`)}
+        aria-label={maximized === viewId ? 'Show all views' : `Maximize the ${v.label} view`}
+        title={maximized === viewId ? 'Show all views (0)' : `Maximize (${v.key})`}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden>
+          <path d={maximized === viewId ? 'M6.5 2v4.5H2M9.5 14V9.5H14M6.5 6.5L2 2M9.5 9.5L14 14' : 'M9.5 2H14v4.5M6.5 14H2V9.5M14 2L9.5 6.5M2 14l4.5-4.5'} />
+        </svg>
+      </button>
       {edges.left && <div className="vp-edge l">{edges.left}</div>}
       {edges.right && <div className="vp-edge r">{edges.right}</div>}
       <div className="vp-legend">

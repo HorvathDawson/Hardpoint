@@ -90,6 +90,9 @@ export const MAIN_ROW_TITLES: Readonly<Record<number, string>> = {
   70: 'Ride frequency, rear, cps',
 };
 
+/** A row label naming the file's units: the titles above are written for inch / pound files, metric files are in cm and kg. */
+const inUnit = (title: string, metric: boolean) => (metric ? title.replace(/, in$/, ', cm').replace(/, lb$/, ', kg') : title);
+
 const fmt = (v: number | null | undefined, d: number) => (v === null || v === undefined ? '' : formatNumber(v, d));
 const cellOf = (c: Cell, d: number): ReportCell => ({ static: fmt(c.static, d), current: fmt(c.current, d), change: fmt(c.change, d) });
 const staticOnly = (s: string): ReportCell => ({ static: s, current: '', change: '' });
@@ -157,19 +160,19 @@ function frontSection(fr: FrontResult, v: VehicleResult | null, metric: boolean)
     const [title, pick] = swapped[row] ?? [MAIN_ROW_TITLES[row], get];
     const b = swapped[row] ? undefined : FRONT_ROW_BANDS[row];
     const band = b ? sidesMark(FRONT_BANDS[b[0]], b[1](fr.L.outputs), b[1](fr.R.outputs), bc) : undefined;
-    return { row, title, L: pick(fr.L.outputs), R: pick(fr.R.outputs), ...(band ? { band } : {}) };
+    return { row, title: inUnit(title, metric), L: pick(fr.L.outputs), R: pick(fr.R.outputs), ...(band ? { band } : {}) };
   });
   // Rows 52/53 are one value for the axle (shown in the first column group).
   const rc = (h: number) => fmt(h, DISPLAY_DECIMALS.rollCenter);
   const st = fr.rollCenter.static;
   const cu = fr.rollCenter.current;
   rows.push({
-    row: 52, title: MAIN_ROW_TITLES[52],
+    row: 52, title: inUnit(MAIN_ROW_TITLES[52], metric),
     values: { left: rc(st.height), right: '', currentLeft: rc(cu.height), change: rc(cu.height - st.height) },
     band: valueMark(FRONT_BANDS.rollCenterHeight, cu.height, bc),
   });
   rows.push({
-    row: 53, title: MAIN_ROW_TITLES[53],
+    row: 53, title: inUnit(MAIN_ROW_TITLES[53], metric),
     values: { left: `${rc(Math.abs(st.lateral))} ${st.label}`, right: '', currentLeft: `${rc(Math.abs(cu.lateral))} ${cu.label}` },
     band: valueMark(FRONT_BANDS.rollCenterLateral, cu.lateral, bc),
   });
@@ -207,7 +210,7 @@ function row54(v: VehicleResult, end: 'front' | 'rear'): ReportRow {
 const vfmt = (x: number | undefined, d: number) => (x !== undefined && Number.isFinite(x) ? formatNumber(x, d) : '');
 
 /** Rows 64..70 from the engine vehicle model (left / right = the report's two column groups). */
-function vehicleSection(v: VehicleResult): ReportSection | null {
+function vehicleSection(v: VehicleResult, metric: boolean): ReportSection | null {
   const s = v.static;
   if (!s || v.nominal) return null;
   const c = v.current;
@@ -233,7 +236,7 @@ function vehicleSection(v: VehicleResult): ReportSection | null {
     const [l, r] = cells[row](s, false);
     const [cl, cr] = c ? cells[row](c, true) : ['', ''];
     const band = bands[row];
-    return { row, title: MAIN_ROW_TITLES[row], values: { left: l, right: r, currentLeft: cl, currentRight: cr }, unverified: true, ...(band ? { band } : {}) };
+    return { row, title: inUnit(MAIN_ROW_TITLES[row], metric), values: { left: l, right: r, currentLeft: cl, currentRight: cr }, unverified: true, ...(band ? { band } : {}) };
   });
   if (v.balance) {
     rows.push({ row: null, title: 'FLLD comment', values: { left: v.balance.comment, right: '' }, unverified: true });
@@ -242,10 +245,10 @@ function vehicleSection(v: VehicleResult): ReportSection | null {
   return { id: 'vehicle', title: 'Vehicle', rows };
 }
 
-function weightsSection(v: VehicleResult): ReportSection {
+function weightsSection(v: VehicleResult, metric: boolean): ReportSection {
   const w = v.weightCaptions;
   const c = v.weights.corner;
-  const r = (title: string, left: string): ReportRow => ({ row: null, title, values: { left, right: '' } });
+  const r = (title: string, left: string): ReportRow => ({ row: null, title: inUnit(title, metric), values: { left, right: '' } });
   return {
     id: 'weights',
     title: 'Weights (Vehicle Specs)',
@@ -281,9 +284,9 @@ export function mainScreenReport(src: MainScreenInputs): MainScreenReport {
     warnings.push(...src.rear.warnings);
   }
   if (v) {
-    const vs = vehicleSection(v);
+    const vs = vehicleSection(v, metric);
     if (vs) sections.push(vs);
-    sections.push(weightsSection(v));
+    sections.push(weightsSection(v, metric));
     warnings.push(...v.warnings);
   }
   return { title: 'Calculated Suspension Results', comment: src.comment ?? '', sections, warnings, unverified: true };

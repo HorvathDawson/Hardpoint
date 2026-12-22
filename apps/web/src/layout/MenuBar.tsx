@@ -2,16 +2,11 @@
  * Menu bar: renders core `menuBar(ctx)` as a real menubar (role=menubar) with hover-to-switch,
  * keyboard navigation (core `menuNav`), Alt+mnemonic, shortcuts and check marks.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ADJUST_TOOLS, MENU_CLOSED, bumpSteerSupport, canRedo, canUndo, fileEnds, frontSuspensionType, isDirty, menuBar, menuNav,
-  recentMenuEntries, SuspensionType, type MenuEntry, type MenuItemView, type MenuNavState,
-} from '@sa/core';
+import { useEffect, useRef, useState } from 'react';
+import { MENU_CLOSED, commandShortcut, isDirty, menuNav, type MenuEntry, type MenuItemView, type MenuNavState } from '@sa/core';
 import { useStore } from '../app/store';
 import { useWorkbench } from '../app/workbench';
-import { examples } from '../app/io';
-
-const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
+import { isMac, useMenus } from './useMenus';
 
 function Entry({ e, active, onRun, onHover, subOpen, subActive }: {
   e: MenuEntry;
@@ -61,18 +56,7 @@ export function MenuBar() {
   const wb = useWorkbench();
   const [nav, setNav] = useState<MenuNavState>(MENU_CLOSED);
   const ref = useRef<HTMLDivElement>(null);
-  const f = state.doc?.file ?? null;
-  const menus = useMemo(() => {
-    const t = f ? frontSuspensionType(f) : null;
-    return menuBar({
-      hasDoc: !!f, canUndo: canUndo(state), canRedo: canRedo(state), dirty: isDirty(state), symmetric: state.symmetric,
-      labelDensity: state.labelDensity, overlays: state.overlays, unitPreset: state.units.preset, maximized: wb.maximized,
-      activeEnd: state.activeEnd, ends: f ? fileEnds(f) : [], recent: recentMenuEntries(wb.recent, Date.now()),
-      examples: examples.map((e) => e.name), hasCompare: !!state.compare,
-      frontKinematic: t === SuspensionType.DoubleAArm || t === SuspensionType.McPherson, bumpSteer: bumpSteerSupport(f).ok,
-      adjustTools: ADJUST_TOOLS.map((a) => ({ id: a.id, label: a.label, hint: a.description })), layout: wb.layout, mac: isMac,
-    });
-  }, [state, wb.maximized, wb.recent, wb.layout, f]);
+  const menus = useMenus();
 
   const open = nav.menu >= 0;
   const run = (it: MenuItemView) => {
@@ -149,6 +133,11 @@ export function MenuBar() {
           </div>
         ))}
       </nav>
+      <button className="search-btn" onClick={() => wb.run('tools.search')} title="Find a panel, command or hardpoint">
+        <svg viewBox="0 0 16 16" aria-hidden><path d="M7 2.5a4.5 4.5 0 1 0 .01 0M10.5 10.5L14 14" /></svg>
+        <span>Search</span>
+        <span className="kbd">{commandShortcut('tools.search', isMac)}</span>
+      </button>
       <div className="doc-title" title={state.doc?.name}>
         <span className="doc-name">{state.doc?.name ?? 'No file'}</span>
         {isDirty(state) ? (

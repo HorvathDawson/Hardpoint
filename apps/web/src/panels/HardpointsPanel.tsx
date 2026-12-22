@@ -159,7 +159,7 @@ export function HardpointsPanel() {
           </thead>
           <tbody>
             <tr className="group">
-              <td colSpan={span}>Hardpoints <span className="muted">(hover a name for where to measure)</span></td>
+              <td colSpan={span}>Hardpoints <span className="muted">(↑ ↓ move, Alt+↑ ↓ step a value)</span></td>
             </tr>
             {points.map(row)}
             <tr className="group">

@@ -80,6 +80,16 @@ export async function openFileDialog(accept = '.susp,.sa,.SUSP,.SA'): Promise<Op
   });
 }
 
+/** The first file dropped on the page, with its handle where the browser gives one (so Save can write back to it). */
+export async function droppedFile(dt: DataTransfer): Promise<OpenedFile | null> {
+  const f = dt.files[0];
+  if (!f) return null;
+  const item = [...dt.items].find((i) => i.kind === 'file') as (DataTransferItem & { getAsFileSystemHandle?: () => Promise<FsHandle | null> }) | undefined;
+  // both must be asked for before the first await: the drop's data is gone after the event
+  const handle = item?.getAsFileSystemHandle ? item.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null);
+  return { name: f.name, text: await readFileText(f), handle: await handle };
+}
+
 /** Write text to a handle (asking for write permission when needed). */
 export async function writeHandle(h: FileHandle, text: string): Promise<boolean> {
   try {

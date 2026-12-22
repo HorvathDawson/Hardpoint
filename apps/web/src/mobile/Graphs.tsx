@@ -1,9 +1,9 @@
 /**
- * Graphs for the phone: one sweep at a time, one card per quantity. Drag a finger along a graph and the car on the
- * stage moves to that point of the sweep. Sweeps, quantities and units are core (panels/graphs, workbench/graphView);
+ * Graphs for the phone: one sweep at a time, one card per quantity. A sideways drag (or a tap) on a graph moves the car
+ * on the stage to that point of the sweep; an up-down swipe that starts on a graph scrolls the list as usual. Sweeps, quantities and units are core (panels/graphs, workbench/graphView);
  * the drawing here is a small SVG of its own.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   GRAPH_SWEEPS, defaultGraphQuantities, defaultGraphRange, graphMarkersInUnits, graphQuantityOptionsFor, graphSweep, graphSweepAvailable, graphView,
   motionAtGraphX, plainQuantityName, runGraph, formatFixed, type GraphPanel, type GraphSweepId,
@@ -11,9 +11,12 @@ import {
 import { useStore } from '../app/store';
 import { PAUSE_EVENT } from './Player';
 
-/** Motion sweeps only: load and transient sweeps take seconds on a phone and need settings this viewer leaves out. */
-const PHONE_SWEEPS: GraphSweepId[] = ['dive', 'roll', 'steer', 'rearSquat', 'rearRoll'];
-const SWEEP_LABEL: Partial<Record<GraphSweepId, string>> = { dive: 'Bump', roll: 'Roll', steer: 'Steer', rearSquat: 'Bump', rearRoll: 'Roll' };
+/** Load and time-response sweeps are about the whole car, so they are offered at both ends. */
+const wholeCar = (id: GraphSweepId) => !!(graphSweep(id).load || graphSweep(id).transient);
+const SWEEP_LABEL: Partial<Record<GraphSweepId, string>> = {
+  dive: 'Bump', roll: 'Roll', steer: 'Steer', rearSquat: 'Bump', rearRoll: 'Roll', lateralG: 'Cornering', longitudinalG: 'Braking / power',
+  stepSteer: 'Step steer', brakeStep: 'Brake step',
+};
 const HUES = ['#2f6fdb', '#e2457b', '#139a74', '#e2781c', '#8a5cf0', '#c99a12'];
 const W = 340, H = 168, PAD = { l: 40, r: 10, t: 12, b: 24 };
 
@@ -28,13 +31,26 @@ function niceTicks(lo: number, hi: number, n = 4): number[] {
 }
 
 const fmt = (v: number) => {
+  if (Math.abs(v) < 5e-7) return '0';
   const a = Math.abs(v);
   return formatFixed(v, a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3);
 };
 
-function Chart({ panel, hue, marks, onPick, xUnit }: { panel: GraphPanel; hue: string; marks: { id: string; x: number }[]; onPick: (x: number) => void; xUnit: string }) {
+/** Sideways finger travel, px, that makes a touch a drag along the graph instead of a scroll. */
+const DRAG_START = 6;
+
+function Chart({ panel, hue, liveX, onPick, xUnit }: {
+  panel: GraphPanel;
+  hue: string;
+  /** Where the car is now on this graph's x axis. */
+  liveX: number;
+  onPick: (x: number) => void;
+  xUnit: string;
+}) {
   const ref = useRef<SVGSVGElement>(null);
-  const [touchX, setTouchX] = useState<number | null>(null);
+  const touch = useRef<{ id: number; x: number; y: number; on: boolean } | null>(null);
+  const frame = useRef(0);
+  const [dragging, setDragging] = useState(false);
   const m = useMemo(() => {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const s of panel.series)
@@ -63,49 +79,68 @@ function Chart({ panel, hue, marks, onPick, xUnit }: { panel: GraphPanel; hue: s
     return { x0, x1, y0, y1, px, py, paths, xt: niceTicks(x0, x1), yt: niceTicks(y0, y1, 3) };
   }, [panel]);
   if (!m) return <div className="m-chart-empty">No values to plot.</div>;
+  /** Each line's value at x, straight between the two sweep points around it. */
   const valueAt = (x: number) =>
     panel.series.map((s) => {
-      let best = -1, bd = Infinity;
-      s.x.forEach((sx, i) => {
-        if (sx === null || s.y[i] === null) return;
-        const d = Math.abs(sx - x);
-        if (d < bd) { bd = d; best = i; }
-      });
-      return best >= 0 ? (s.y[best] as number) : null;
+      for (let i = 1; i < s.x.length; i++) {
+        const xa = s.x[i - 1], xb = s.x[i], ya = s.y[i - 1], yb = s.y[i];
+        if (xa === null || xb === null || ya === null || yb === null || (x - xa) * (x - xb) > 0) continue;
+        return xa === xb ? ya : ya + ((yb - ya) * (x - xa)) / (xb - xa);
+      }
+      return null;
     });
-  const toData = (clientX: number) => {
+  const pickAt = (clientX: number) => {
     const r = ref.current!.getBoundingClientRect();
-    const sx = ((clientX - r.left) / r.width) * W;
-    const u = Math.min(1, Math.max(0, (sx - PAD.l) / (W - PAD.l - PAD.r)));
-    return m.x0 + u * (m.x1 - m.x0);
+    const u = (((clientX - r.left) / r.width) * W - PAD.l) / (W - PAD.l - PAD.r);
+    const x = m.x0 + Math.min(1, Math.max(0, u)) * (m.x1 - m.x0);
+    // one car solve per drawn frame, however fast the finger reports
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => onPick(x));
   };
-  const move = (clientX: number) => {
-    const x = toData(clientX);
-    setTouchX(x);
-    onPick(x);
+  // touch-action: pan-y (mobile.css) leaves up-down swipes to the browser, which then cancels this pointer
+  const down = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!e.isPrimary) return;
+    touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
   };
-  const read = touchX !== null ? valueAt(touchX) : null;
-  const live = marks.find((k) => k.id !== 'static');
+  const move = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const t = touch.current;
+    if (!t || t.id !== e.pointerId) return;
+    if (!t.on) {
+      const dx = Math.abs(e.clientX - t.x);
+      if (dx < DRAG_START || dx < Math.abs(e.clientY - t.y)) return;
+      t.on = true;
+      setDragging(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    pickAt(e.clientX);
+  };
+  const up = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const t = touch.current;
+    touch.current = null;
+    setDragging(false);
+    if (t && !t.on && Math.hypot(e.clientX - t.x, e.clientY - t.y) < DRAG_START) pickAt(e.clientX);
+  };
+  const cancel = () => {
+    touch.current = null;
+    setDragging(false);
+  };
+  const read = valueAt(liveX);
+  const inside = liveX >= m.x0 && liveX <= m.x1;
   return (
     <div className="m-chart">
       <div className="m-chart-head">
         <span className="m-chart-title">{panel.title}</span>
         <span className="m-chart-unit">{panel.unit}</span>
-        <span className="m-chart-read">
-          {read
-            ? read.map((v, i) => (v === null ? null : <span key={i}>{panel.series[i]?.dashed ? 'R ' : panel.series.length > 1 ? 'L ' : ''}{fmt(v)}</span>))
-            : <span className="m-muted">drag to read</span>}
-        </span>
       </div>
-      <svg
-        ref={ref}
-        viewBox={`0 0 ${W} ${H}`}
-        className="m-chart-svg"
-        onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); move(e.clientX); }}
-        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') move(e.clientX); }}
-        onPointerUp={() => setTouchX(null)}
-        onPointerCancel={() => setTouchX(null)}
-      >
+      <div className="m-chart-read">
+        <span className="m-muted">at {fmt(liveX)} {xUnit}</span>
+        {read.map((v, i) => (
+          <span key={panel.series[i].key}>
+            <em>{panel.series[i].label}</em> {v === null ? '–' : fmt(v)}
+          </span>
+        ))}
+      </div>
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="m-chart-svg" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
         {m.yt.map((v) => (
           <g key={`y${v}`}>
             <line x1={PAD.l} x2={W - PAD.r} y1={m.py(v)} y2={m.py(v)} className={v === 0 ? 'zero' : 'grid'} />
@@ -121,9 +156,8 @@ function Chart({ panel, hue, marks, onPick, xUnit }: { panel: GraphPanel; hue: s
         {m.paths.map((p) => (
           <path key={p.key} d={p.d} fill="none" stroke={hue} strokeWidth={2.4} strokeDasharray={p.dashed ? '6 5' : undefined} strokeLinecap="round" />
         ))}
-        {live && live.x >= m.x0 && live.x <= m.x1 && <line x1={m.px(live.x)} x2={m.px(live.x)} y1={PAD.t} y2={H - PAD.b} className="now" />}
-        {touchX !== null && <line x1={m.px(touchX)} x2={m.px(touchX)} y1={PAD.t} y2={H - PAD.b} className="finger" />}
-        <text x={W - PAD.r} y={H - 8 - 12} textAnchor="end" className="axis">{xUnit}</text>
+        {inside && <line x1={m.px(liveX)} x2={m.px(liveX)} y1={PAD.t} y2={H - PAD.b} className={dragging ? 'finger' : 'now'} />}
+        {inside && read.map((v, i) => v !== null && <circle key={panel.series[i].key} cx={m.px(liveX)} cy={m.py(v)} r={4.5} fill="#fffdf8" stroke={hue} strokeWidth={2.4} />)}
       </svg>
       {panel.note && <div className="m-chart-note">{panel.note}</div>}
     </div>
@@ -134,10 +168,12 @@ export function Graphs() {
   const { state, dispatch, derived } = useStore();
   const f = state.doc?.file ?? null;
   const metric = f?.metric ?? false;
-  const sweeps = useMemo(() => PHONE_SWEEPS.filter((id) => f && graphSweepAvailable(f, id).ok), [f]);
-  const preferred = sweeps.find((id) => graphSweep(id).end === state.activeEnd) ?? sweeps[0] ?? 'dive';
+  const sweeps = useMemo(() => GRAPH_SWEEPS.map((g) => g.id).filter((id) => f && graphSweepAvailable(f, id).ok), [f]);
+  const here = (id: GraphSweepId) => wholeCar(id) || graphSweep(id).end === state.activeEnd;
+  const preferred = sweeps.find((id) => !wholeCar(id) && here(id)) ?? sweeps[0] ?? 'dive';
   const [chosen, setChosen] = useState<GraphSweepId | null>(null);
-  const sweep = chosen && sweeps.includes(chosen) && graphSweep(chosen).end === state.activeEnd ? chosen : preferred;
+  const sweep = chosen && sweeps.includes(chosen) && here(chosen) ? chosen : preferred;
+  const [held, setHeld] = useState<{ sweep: GraphSweepId | null; x: number }>({ sweep: null, x: 0 });
   const [extra, setExtra] = useState<Record<string, number[]>>({});
   const options = useMemo(() => (f ? graphQuantityOptionsFor(f, sweep, state.prefs).filter((o) => o.available) : []), [f, sweep, state.prefs]);
   const quantities = useMemo(() => {
@@ -151,9 +187,12 @@ export function Graphs() {
   }, [f, sweep, quantities, metric, state.prefs, derived.uc]);
   const marks = useMemo(() => graphMarkersInUnits(sweep, state.motion, derived.uc), [sweep, state.motion, derived.uc]);
   if (!f || !view) return <div className="m-empty">Open a design to see its graphs.</div>;
-  const endSweeps = sweeps.filter((id) => graphSweep(id).end === state.activeEnd);
+  // a load or time sweep has no slider of its own to read back, so its last picked x is kept here
+  const own = wholeCar(sweep);
+  const liveX = own ? (held.sweep === sweep ? held.x : 0) : (marks.find((k) => k.id !== 'static')?.x ?? 0);
   const pick = (x: number) => {
-    const patch = motionAtGraphX(sweep, x, derived.uc, f);
+    setHeld({ sweep, x });
+    const patch = motionAtGraphX(sweep, x, derived.uc, f, defaultGraphRange(sweep, metric));
     if (!Object.keys(patch).length) return;
     // the graph is a sweep of one motion from rest: pose the car the same way
     window.dispatchEvent(new Event(PAUSE_EVENT));
@@ -163,20 +202,28 @@ export function Graphs() {
   const setQ = (qs: number[]) => setExtra({ ...extra, [sweep]: qs });
   return (
     <div className="m-graphs">
-      <div className="m-seg" role="group" aria-label="Sweep">
-        {endSweeps.map((id) => (
+      <div className="m-seg scroll" role="group" aria-label="Sweep">
+        {sweeps.filter(here).map((id) => (
           <button key={id} className={id === sweep ? 'on' : ''} onClick={() => setChosen(id)}>
             {SWEEP_LABEL[id] ?? graphSweep(id).label}
           </button>
         ))}
       </div>
-      <div className="m-caption">{view.xLabel}. Solid = left, dashed = right. Drag a graph to move the car.</div>
+      <div className="m-caption">{view.xLabel}. Tap a graph, or drag along it, to move the car.</div>
       {view.errors.map((e, i) => (
         <div className="m-banner" key={i}>{e}</div>
       ))}
+      {view.notes.length > 0 && (
+        <details className="m-notes">
+          <summary>Notes on this run</summary>
+          {view.notes.map((n, i) => (
+            <p key={i}>{n}</p>
+          ))}
+        </details>
+      )}
       {view.panels.map((p, i) => (
         <div key={p.quantity} className="m-chart-wrap">
-          <Chart panel={p} hue={HUES[i % HUES.length]} marks={marks} onPick={pick} xUnit={view.xUnit} />
+          <Chart panel={p} hue={HUES[i % HUES.length]} liveX={liveX} onPick={pick} xUnit={view.xUnit} />
           <button className="m-chart-x" onClick={() => setQ(quantities.filter((q) => q !== p.quantity))} aria-label={`Remove ${p.title}`}>×</button>
         </div>
       ))}
@@ -188,7 +235,6 @@ export function Graphs() {
           </option>
         ))}
       </select>
-      {GRAPH_SWEEPS.length > PHONE_SWEEPS.length && <div className="m-muted m-small">Cornering g, braking g and step responses are in the full workbench.</div>}
     </div>
   );
 }
