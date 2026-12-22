@@ -124,7 +124,7 @@ body {
 
 /* ---------- shell ---------- */
 .shell {
-  grid-template-rows: 28px 36px 1fr 24px;
+  grid-template-rows: 36px 1fr 24px;
 }
 
 .menubar {
@@ -140,11 +140,10 @@ body {
 }
 
 .menubar .brand-mark {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  font-size: 9.5px;
-  background: linear-gradient(135deg, #8f9cff, #4d5bd6);
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: none;
 }
 
 .mb-bar {
@@ -280,62 +279,6 @@ body {
   color: var(--select);
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  background: var(--bg-1);
-  border-bottom: 1px solid var(--line);
-  min-width: 0;
-  overflow: visible;
-  position: relative;
-  z-index: 110;
-}
-
-.tb-slot {
-  display: flex;
-  align-items: center;
-  flex: none;
-  padding-right: 6px;
-  border-right: 1px solid var(--line);
-}
-
-.tb-slot.push {
-  margin-left: auto;
-  border-left: 1px solid var(--line);
-  padding-left: 8px;
-}
-
-.tb-slot:last-of-type {
-  border-right: 0;
-}
-
-.toolbar .btn {
-  height: 26px;
-}
-
-.seg-cap {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  padding: 0 6px 0 8px;
-  align-self: center;
-}
-
-.seg .seg-cap {
-  border-right: 1px solid var(--line-2);
-}
-
-.tb-units {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.tb-units .select {
-  height: 26px;
-}
-
 .sym-toggle {
   font-weight: 600;
 }
@@ -344,27 +287,6 @@ body {
   border-color: var(--accent);
   background: var(--accent-2);
   color: #fff;
-}
-
-.sym-icon {
-  font-size: 14px;
-}
-
-.caret {
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.tb-more .menu {
-  left: auto;
-  right: 0;
-}
-
-.more-pop {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px;
 }
 
 .menu.up {
@@ -1227,7 +1149,6 @@ body {
 }
 
 @container (max-width: 560px) {
-  .vp-hud .proj,
   .vp-legend {
     display: none;
   }
@@ -1245,12 +1166,6 @@ body {
 @container (max-width: 900px) {
   .vp-legend {
     display: none;
-  }
-}
-
-@container (min-width: 901px) {
-  .viewport:hover .vp-hud {
-    right: 480px;
   }
 }
 
@@ -1358,7 +1273,7 @@ body {
   position: absolute;
   left: 50%;
   /* top: the bottom of the work area is where Motion's controls and the value tables usually are */
-  top: 44px;
+  top: 70px; /* under a view's tab and buttons */
   transform: translateX(-50%);
   width: max-content;
   max-width: min(640px, 80%);
@@ -1522,12 +1437,16 @@ body {
   pointer-events: none;
 }
 
-/* maximize button of each view, in the HUD line */
-.vp-max {
+/* fit, what is shown, and maximize: each view's own buttons, in the HUD line */
+.vp-tools {
   position: absolute;
   top: 3px;
   right: 4px;
   z-index: 4;
+  display: flex;
+}
+
+.vp-tools button {
   width: 26px;
   height: 26px;
   padding: 5px;
@@ -1538,12 +1457,14 @@ body {
   cursor: pointer;
 }
 
-.vp-max:hover {
+.vp-tools button:hover,
+.vp-tools button.on {
   background: var(--bg-3);
   color: #fff;
 }
 
-.vp-max svg {
+.vp-tools svg,
+.bar-btn svg {
   display: block;
   width: 16px;
   height: 16px;
@@ -1554,12 +1475,109 @@ body {
   stroke-linejoin: round;
 }
 
+.view-menu {
+  position: fixed;
+  z-index: 170;
+}
+
+.view-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 6px 10px;
+}
+
 .vp-hud {
-  right: 34px;
+  top: 4px;
+  right: 88px;
+}
+
+.vp-hud .seg {
+  flex: none;
+  pointer-events: auto;
+}
+
+.vp-hud .seg button {
+  height: 22px;
+  font-size: var(--fs-sm);
 }
 
 .vp-legend {
-  right: 36px;
+  top: auto;
+  bottom: 4px;
+}
+
+/* file and undo buttons in the menu bar */
+.bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line-2);
+}
+
+.bar-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bar-btn:hover:not(:disabled) {
+  background: var(--bg-3);
+}
+
+.bar-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bar-btn.attn {
+  border-color: var(--select);
+}
+
+.bar-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line-2);
+}
+
+.doc-title .doc-name {
+  min-width: 0;
+}
+
+/* narrower windows: icons only, then no search hint */
+@media (max-width: 1100px) {
+  .bar-btn span,
+  .search-btn .kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .search-btn span {
+    display: none;
+  }
+  .search-btn {
+    padding: 0 7px;
+  }
+}
+
+/* half a small screen: Open and Save stay in the File menu, the file name in the window title */
+@media (max-width: 700px) {
+  .bar-tools > :nth-child(-n + 3),
+  .doc-title {
+    display: none;
+  }
 }
 
 @media (max-width: 760px) {

@@ -575,7 +575,7 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
     apiRef.current = api;
     setDock(api);
   }, []);
-  // a maximized view can also be put back by opening a panel or dragging a tab: keep the toolbar in step
+  // a maximized view can also be put back by opening a panel or dragging a tab: keep the view buttons in step
   useEffect(() => {
     const d = dock?.onDidMaximizedGroupChange((e) => !e.isMaximized && setMaximized(null));
     return () => d?.dispose();

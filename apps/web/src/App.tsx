@@ -1,4 +1,4 @@
-/** App shell: menu bar, toolbar, dock, status bar, dialogs and keyboard shortcuts (matching in core). */
+/** App shell: menu bar, dock, status bar, dialogs and keyboard shortcuts (matching in core). */
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { applySettings, findExample, matchShortcut, restoreAction, sessionReducer } from '@sa/core';
 import { StoreProvider } from './app/store';
@@ -7,7 +7,6 @@ import { currentExampleFile, examples } from './app/io';
 import { loadAutosave, loadSettings } from './app/platform';
 import { Dock } from './layout/Dock';
 import { MenuBar } from './layout/MenuBar';
-import { Toolbar } from './layout/Toolbar';
 import { StatusBar } from './layout/StatusBar';
 import { PanelRail } from './layout/PanelRail';
 import { Toasts } from './layout/Toasts';
@@ -72,7 +71,6 @@ function Shell() {
     <SharedGlProvider>
       <div className="shell">
         <MenuBar />
-        <Toolbar />
         <div className="workarea">
           <Dock />
           <PanelRail />

@@ -122,9 +122,7 @@ export function HardpointsPanel() {
           <button className="link-btn small" onClick={() => run('edit.asymmetry')} title="Left and right differ only at points that symmetric editing leaves per side (steering rack, sensors): open the report">
             {perSidePoints} per-side point{perSidePoints === 1 ? ' differs' : 's differ'}
           </button>
-        ) : (
-          <span className="muted small" title="Left and right match">symmetric car</span>
-        )}
+        ) : null}
         <span className="spacer" />
         <label className="datum-pick" title="Where measurements are taken from (Datum tab for options)">
           <span className="muted small">Measure from</span>

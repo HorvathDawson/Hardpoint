@@ -1,6 +1,6 @@
 /** Keyboard shortcuts: a pure table and matcher. The UI forwards key events and runs the command. */
 
-/** Every command the workbench can run (menu bar, toolbar, shortcuts). */
+/** Every command the workbench can run (menu bar, panels, shortcuts). */
 export const COMMAND_IDS = [
   // File
   'file.new', 'file.open', 'file.save', 'file.saveAs', 'file.openRecent', 'file.openExample', 'file.clearRecent',

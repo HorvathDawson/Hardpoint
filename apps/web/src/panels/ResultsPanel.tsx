@@ -51,7 +51,6 @@ export function ResultsPanel() {
   return (
     <div className="panel">
       <div className="panel-head">
-        <span className="panel-title">Results</span>
         <span className="muted small" style={{ whiteSpace: 'nowrap' }}>{state.motion.dive || state.motion.roll || state.motion.steer || state.motion.squat ? 'at current motion' : 'static'}</span>
         <span className="spacer" />
         <select className="select" style={{ height: 24 }} value={state.prefs.rollCenterMethod} onChange={(e) => dispatch({ type: 'setPrefs', patch: { rollCenterMethod: e.target.value } })}>
