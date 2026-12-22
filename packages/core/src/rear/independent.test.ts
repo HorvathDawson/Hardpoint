@@ -32,8 +32,8 @@ describe('independent rear, front to back', () => {
     const m = rearEngineModel(f, { R: rearInputs(f, 'R').inp!, L: rearInputs(f, 'L').inp! });
     for (const s of ['R', 'L'] as const) {
       const d = m.defs[s];
-      expect(d.lowerFront[0]).toBeCloseTo(0.1588, 4);
-      expect(d.lowerRear[0]).toBeCloseTo(-0.1619, 4);
+      expect(d.lowerFront[0]).toBeCloseTo(0.1589, 4);
+      expect(d.lowerRear[0]).toBeCloseTo(-0.1618, 4);
       expect(d.upperFront![0]).toBeGreaterThan(d.upperRear![0]);
     }
   });

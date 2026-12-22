@@ -9,7 +9,7 @@ import type { FrontResult, MotionState } from '../frontCompute';
 import { frontChassisMover } from '../engineBridge/frontEngine';
 import { tireDiameter } from '../geometry/wheel';
 import type { RearResult } from '../rear/types';
-import { FrontRow as F, point, scalar, type End, type Side, type SuspensionFile } from '../saFile';
+import { FrontRow as F, point, rearTypeInfo, scalar, type End, type Side, type SuspensionFile } from '../saFile';
 import { add, norm, scale, sub, type Vec3 } from '../vec3';
 import {
   canonicalDeltaToVehicle, canonicalToVehicle, effectiveWheelbase, pointKey, sideSign, type PointRef,
@@ -73,6 +73,12 @@ const AARM_LINKS: readonly LinkDef[] = [
   [5, 1, 'upright'], [1, 10, 'upright'], [5, 10, 'upright'], [17, 18, 'spring'], [19, 20, 'shock'],
   [21, 22, 'sensor'], [27, 28, 'rollBar'], [23, 24, 'bellcrank'], [25, 26, 'bellcrank'],
 ];
+/** Five links, each to its own joint on the upright. */
+const FIVE_LINKS: readonly LinkDef[] = [
+  [3, 1, 'upperArm'], [4, 2, 'upperArm'], [7, 5, 'lowerArm'], [8, 6, 'lowerArm'],
+  [1, 2, 'upright'], [5, 6, 'upright'], [2, 6, 'upright'],
+  ...AARM_LINKS.filter(([, , kind]) => kind !== 'upperArm' && kind !== 'lowerArm'),
+];
 const STRUT_LINKS: readonly LinkDef[] = [
   [1, 3, 'strut'], [7, 5, 'lowerArm'], [8, 5, 'lowerArm'], [9, 10, 'tieRod'], [3, 5, 'upright'],
   [3, 10, 'upright'], [5, 10, 'upright'], [17, 18, 'spring'], [21, 22, 'sensor'], [27, 28, 'rollBar'],
@@ -83,6 +89,7 @@ const SOLID_LINKS: readonly LinkDef[] = [
 
 /** Rows carried by the wheel side (arm, upright or axle) rather than the chassis. */
 const WHEEL_ROWS_AARM = new Set([1, 5, 10, 18, 20, 22, 27]);
+const WHEEL_ROWS_FIVE = new Set([...WHEEL_ROWS_AARM, 2, 6]);
 const WHEEL_ROWS_STRUT = new Set([3, 5, 10, 18, 20, 22, 27]);
 const WHEEL_ROWS_SOLID = new Set([4, 8, 18, 20, 22, 27]);
 
@@ -197,13 +204,14 @@ function makePoint(f: SuspensionFile, ref: PointRef, role: ScenePoint['role'], c
 // Rear
 
 const IND_SLOTS: Record<string, number> = {
-  ubj: 1, ufpf: 3, ufpr: 4, lbj: 5, lfpf: 7, lfpr: 8, trRack: 9, trSpindle: 10,
+  ubj: 1, ubjRear: 2, ufpf: 3, ufpr: 4, lbj: 5, lbjRear: 6, lfpf: 7, lfpr: 8, trRack: 9, trSpindle: 10,
   upperSpring: 17, lowerSpring: 18, upperShock: 19, lowerShock: 20, rollBarOnArm: 27,
 };
 
 function rearIndependent(acc: Acc, f: SuspensionFile, rr: RearResult | null, wb: number) {
   const end: End = 'rear';
   const strut = rr?.kind === 'strut';
+  const five = rearTypeInfo(f).decoded.fiveLink;
   for (const side of SIDES) {
     const grid = gridPoints(f, end, side);
     const cur = (slotRow: number): Vec3 | null => {
@@ -212,15 +220,15 @@ function rearIndependent(acc: Acc, f: SuspensionFile, rr: RearResult | null, wb:
       const p = slot ? rr.pointsCurrent[`${slot}_${side}`] : undefined;
       return p ? [p[0], p[1], p[2]] : null;
     };
-    const wheelRows = strut ? WHEEL_ROWS_STRUT : WHEEL_ROWS_AARM;
+    const wheelRows = strut ? WHEEL_ROWS_STRUT : five ? WHEEL_ROWS_FIVE : WHEEL_ROWS_AARM;
     const pts = new Map<number, ScenePoint>();
     for (const [row, p0] of grid) {
       const c = cur(row);
       pts.set(row, makePoint(f, { end, row, side }, wheelRows.has(row) ? 'wheel' : 'chassis', c ?? p0, p0, !!c || !rr, wb));
     }
     acc.points.push(...pts.values());
-    addLinks(acc, end, side, strut ? STRUT_LINKS : AARM_LINKS, pts);
-    addArmFaces(acc, end, side, pts, strut);
+    addLinks(acc, end, side, strut ? STRUT_LINKS : five ? FIVE_LINKS : AARM_LINKS, pts);
+    if (!five) addArmFaces(acc, end, side, pts, strut);
     const hub = rr?.pointsCurrent[`hub_${side}`];
     const track = scalar(f, F.Track, side, end) ?? 0;
     const circ = scalar(f, F.TireCircumference, side, end) ?? 0;
@@ -339,7 +347,7 @@ function rollCenterMarker(acc: Acc, end: End, height: number | undefined, latera
 
 export function buildScene(input: SceneInput): Scene {
   const { file: f, front, rear, motion } = input;
-  const wb = effectiveWheelbase(f.vehicle.wheelbase);
+  const wb = effectiveWheelbase(f.vehicle.wheelbase, f.metric);
   const acc: Acc = { points: [], links: [], faces: [], wheels: [], markers: [], guides: [], warnings: [] };
   const ends = (input.ends ?? (['front', 'rear'] as const)).filter((e) => hasPoints(f, e));
 

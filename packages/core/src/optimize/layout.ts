@@ -21,7 +21,7 @@ export const HARDPOINTS = [
   'trSpindle', // pt22 Tie Rod on Spindle
   'ubj', // pt23 Upper Ball Joint
   'upperSpring', // pt6  Upper Spring Pad (chassis)
-  'lowerSpring', // pt8  Lower Spring Pad (on lower arm)
+  'lowerSpring', // pt8  Lower Spring Pad (on the body P_HAS_SPRING names)
 ] as const;
 /** A double A-arm hard point. */
 export type AArmHardpointId = (typeof HARDPOINTS)[number];
@@ -72,6 +72,7 @@ export const P_TRACK = 30;
 export const P_TIRE_CIRC = 31;
 export const P_CAMBER = 32;
 export const P_TOE = 33;
+/** 0 = no spring; else what its lower end moves with, a `PAD_LAYOUT` body kind (1 lower arm, 2 upright, 3 upper arm). */
 export const P_HAS_SPRING = 34;
 export const PARAM_STRIDE = 36;
 export const PARAMS_PER_DESIGN = 2 * PARAM_STRIDE;

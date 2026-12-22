@@ -26,19 +26,36 @@ describe('Onshape link', () => {
 
   it('maps the end frames into one car frame: +x left, +y rearward, z from the ground plane', () => {
     const doc = native('Lefthander 2002.sa');
-    const link: OnshapeLink = { ...defaultOnshapeLink(doc), ground: { front: -100, rear: -120 } };
+    const link: OnshapeLink = { ...defaultOnshapeLink(doc), ground: { front: -100, rear: -100 } };
     const vars = asMap(onshapeVariables(doc, link).variables);
     const [x, y, z] = doc.front.hardpoints.upperBallJoint.L as number[];
     expect(vars.get('fuo_x')).toBeCloseTo(x * 25.4, 1);
     expect(vars.get('fuo_y')).toBeCloseTo(z * 25.4, 1);
+    expect(vars.get('fuo_z')).toBeCloseTo(y * 25.4 - 100, 1);
     const wb = vars.get('wb')!;
     expect(wb).toBeCloseTo(doc.vehicle.wheelbase! * 25.4, 1);
-    const groundAt = -100 + (-20 * vars.get('fuo_y')!) / wb;
-    expect(vars.get('fuo_z')).toBeCloseTo(y * 25.4 + groundAt, 1);
     // rear: fore-aft measured forward from the rear axle
     const rid = Object.keys(link.names.rear)[0];
     const r = doc.rear.hardpoints[rid].L;
     if (r.every((c) => c !== null)) expect(vars.get(`${link.names.rear[rid]}_y`)).toBeCloseTo(wb - (r[2] as number) * 25.4, 1);
+  });
+
+  it('a raked car is turned, not sheared: lengths hold, and heights are square to the sloping ground', () => {
+    const doc = native('Lefthander 2002.sa');
+    const link: OnshapeLink = { ...defaultOnshapeLink(doc), ground: { front: -80, rear: -180 } };
+    const vars = asMap(onshapeVariables(doc, link).variables);
+    const wb = vars.get('wb')!, rake = Math.atan2(-100, wb);
+    const P = (n: string) => ['x', 'y', 'z'].map((a) => vars.get(`${n}_${a}`)!);
+    const D = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const at = (id: string) => (doc.front.hardpoints[id].L as number[]).map((v) => v * 25.4);
+    expect(D(P('fuo'), P('flo'))).toBeCloseTo(D(at('upperBallJoint'), at('lowerBallJoint')), 1);
+    expect(D(P('fu1'), P('fl2'))).toBeCloseTo(D(at('upperFramePivotFront'), at('lowerFramePivotRear')), 1);
+    const [, y, z] = P('fuo');
+    expect((z + 80) * Math.cos(rake) - y * Math.sin(rake)).toBeCloseTo(at('upperBallJoint')[1], 1);
+    // caster read in the CAD differs from the car's by the rake (the kingpin leans with the ground)
+    const lean = (u: number[], l: number[]) => Math.atan2(u[1] - l[1], u[2] - l[2]);
+    const car = lean([0, at('upperBallJoint')[2], at('upperBallJoint')[1]], [0, at('lowerBallJoint')[2], at('lowerBallJoint')[1]]);
+    expect(car - lean(P('fuo'), P('flo'))).toBeCloseTo(rake, 3);
   });
 
   it.each(FIXTURES)('%s: export then import gives the same hardpoints (both sides, not mirrored)', (name) => {
@@ -127,6 +144,15 @@ describe('onshapeWheelVariables (Austin Miat-A40)', () => {
     expect(vars.get('fuo_5_z')! - vars.get('fuo_0_z')!).toBeLessThan(-30);
     // the outer tie rod end moves with the rack at ride height
     expect(Math.abs(vars.get('fto_4_y')! - vars.get('fto_0_y')!)).toBeGreaterThan(10);
+  });
+
+  it('keeps every arm its length at every pose, also on a raked car', () => {
+    const raked = { ...link, ground: { front: link.ground.front, rear: link.ground.front - 60 } };
+    const v = new Map([...onshapeVariables(doc, raked).variables, ...onshapeWheelVariables(doc, raked).variables].map((x) => [x.name, x.value]));
+    const P = (n: string) => ['x', 'y', 'z'].map((a) => v.get(`${n}_${a}`)!);
+    const D = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    for (const [pivot, ball, n] of [['fu1', 'fuo', 45], ['fu2', 'fuo', 45], ['fl1', 'flo', 45], ['fl2', 'flo', 45], ['ru1', 'ruo', 9]] as const)
+      for (let k = 0; k < n; k++) expect(Math.abs(D(P(pivot), P(`${ball}_${k}`)) - D(P(pivot), P(ball)))).toBeLessThan(0.03);
   });
 
   it('moves the wheel up in bump and turns it at lock', () => {

@@ -1,6 +1,7 @@
 /** Results panel model: labelled, formatted front/rear outputs. The UI renders these strings only. */
 import type { Cell, FrontResult } from '../frontCompute';
 import { SuspensionType } from '../frontType';
+import { gainsDiveOf } from '../frontAArm';
 import type { RearResult } from '../rear/types';
 import { formatFixed } from '../datum/units';
 import type { Analysis } from './analysis';
@@ -78,6 +79,9 @@ export function gainsDiveText(dive: number, uc?: UnitContext, fileUnit = 'in'): 
   if (!uc) return `${dive} ${fileUnit}`;
   return `${formatInUnits(dive, 'length', uc).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')} ${displayUnitLabel('length', uc)}`;
 }
+
+/** A rear or front output quoted per gains step (camber gain, axle steer gain, ...). */
+export const isGainKey = (key: string): boolean => /Gain(_[RL])?$/.test(key);
 
 /** Longer than this, m, a turn is as good as straight, and a side-view swing arm as good as endless. */
 const STRAIGHT_M = 1000;
@@ -190,7 +194,7 @@ function decimalsFromText(t: string): number {
 }
 
 function rearSection(r: RearResult, lu: string, F: Fmt): Omit<ResultSection, 'error' | 'notes' | 'id' | 'title'> {
-  const bc: BandContext = { metric: lu === 'cm', gainsDive: 1 };
+  const bc: BandContext = { metric: lu === 'cm', gainsDive: gainsDiveOf(lu === 'cm') };
   const rows = new Map<string, ResultRow>();
   const summary: ResultValue[] = [];
   for (const [key, dv] of Object.entries(r.values)) {
@@ -198,7 +202,8 @@ function rearSection(r: RearResult, lu: string, F: Fmt): Omit<ResultSection, 'er
     const m = /^(.*)_(R|L)$/.exec(key);
     const kind = rearValueQuantity(key).kind;
     const u = UNIT_TOKEN[kind] ?? '';
-    const unit = F.u(kind, u === 'L' ? lu : u);
+    const plain = F.u(kind, u === 'L' ? lu : u);
+    const unit = isGainKey(key) ? `${plain} / ${gainsDiveText(bc.gainsDive, F.uc, lu)}` : plain;
     const val = kind === 'length' && fileLengthToMm(Math.abs(dv.value ?? 0), bc.metric) / 1000 > STRAIGHT_M ? '∞' : F.v(dv.value, kind, decimalsFromText(dv.text));
     if (m) {
       const row = rows.get(m[1]) ?? { label: rearValueLabel(m[1]), unit, R: '—', L: '—' };
@@ -226,11 +231,11 @@ function rearSection(r: RearResult, lu: string, F: Fmt): Omit<ResultSection, 'er
 export function resultsModel(a: Analysis, lengthUnit: string, units?: UnitContext): ResultSection[] {
   const F = fmtOf(units);
   const front: ResultSection = {
-    id: 'front', title: 'Front', error: a.frontError, notes: [],
+    id: 'front', title: 'Front', error: a.frontError, notes: [...a.limits.front],
     ...(a.front ? frontSection(a.front, lengthUnit, F) : { summary: [], groups: [] }),
   };
   const rear: ResultSection = {
-    id: 'rear', title: 'Rear', error: a.rearError, notes: a.rear ? [...a.rear.warnings] : [],
+    id: 'rear', title: 'Rear', error: a.rearError, notes: a.rear ? [...a.limits.rear, ...a.rear.warnings] : [],
     ...(a.rear ? rearSection(a.rear, lengthUnit, F) : { summary: [], groups: [] }),
   };
   if (a.rear && Object.values(a.rear.values).some((v) => v.unverified)) rear.notes.unshift('Rear values are not yet independently verified.');

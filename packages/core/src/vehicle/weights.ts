@@ -3,7 +3,7 @@
  * ratio, front / left weight, CG-to-rear-axle distance, and the Vehicle Specs captions (total, rear %, left %,
  * cross %). Vehicle spec n is header line 30 + n of the file.
  */
-import { HeaderSection, readNumber, type SuspensionFile } from '../saFile';
+import { HeaderSection, defaultWheelbase, readNumber, type SuspensionFile } from '../saFile';
 
 /** `x` with at most `decimals` decimals, trailing zeros dropped ("3000", "1520.5"). */
 const trimmed = (x: number, decimals: number): string => String(Number(x.toFixed(decimals)));
@@ -54,7 +54,7 @@ export interface VehicleWeights {
   /** Closed-form CG lateral offset from the left-side weight share and the half tracks (the engine uses
    *  geometry/chassis.ts `cgLateral`). */
   cgLateral: number;
-  /** Wheelbase, 100 when 0. */
+  /** Wheelbase, 100 in when 0. */
   wheelbase: number;
 }
 
@@ -96,7 +96,7 @@ export function vehicleWeights(f: SuspensionFile, programLevel = 3): VehicleWeig
   const fullF = tF1 + tF2;
   const fullR = tR1 + tR2;
   const avgFull = programLevel < 2 ? fullF : 0.5 * (fullF + fullR);
-  const wheelbase = vehicleSpec(f, VehicleSpec.wheelbase) || 100;
+  const wheelbase = vehicleSpec(f, VehicleSpec.wheelbase) || defaultWheelbase(f.metric);
   let cgToRearAxle = 0;
   let cgLateral = 0;
   if (total > 0) {

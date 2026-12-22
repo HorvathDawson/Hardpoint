@@ -28,7 +28,7 @@ import { rearEngineModel, rearInputs, REAR_SIDES } from '../rear/independent';
 import { solidAxleCarrier, SolidAxleEngine, type AxleAt, type V3 } from '../rear/solidAxle';
 import { rearCell, solidAxleModel } from '../rear/solidAxleModel';
 import { SPRING_ROW } from '../rear/solidSprings';
-import { applySteeringBoxRows, type Side, type SuspensionFile } from '../saFile';
+import { applySteeringBoxRows, wheelbaseOf, type Side, type SuspensionFile } from '../saFile';
 import { gridCellText, vehicleSpec, VehicleSpec, vehicleWeights } from '../vehicle/weights';
 import { fileLengthScale } from './frontCorner';
 import { cachedFrontEngineModel, cornerRack, steeringAt, type AxleEngineModel } from './frontEngine';
@@ -347,7 +347,7 @@ function buildModel(file: SuspensionFile, nominal = false): Built {
   const k = front ? front.k : fileLengthScale(file);
   const force = file.metric ? G0 : LBF;
   const rate = force / k;
-  const wheelbase = (file.vehicle.wheelbase || 100) * k;
+  const wheelbase = wheelbaseOf(file) * k;
   const cgGiven = (file.vehicle.cgHeight ?? 0) * k;
   const cgHeight = nominal && !(cgGiven > 0) ? 0.5 : cgGiven;
   if (!(cgHeight > 0)) return { vm: null, reason: 'the CG height is not given' };

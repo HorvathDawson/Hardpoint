@@ -6,6 +6,9 @@
  * Frame: ground fixed. Coordinates [x, y, z] = [outboard, up, fore-aft]; each side is mirrored so +x is outboard on
  * both sides.
  */
+import type { ToeReading } from './geometry/wheel';
+import type { CornerBody } from './engine/corner/kernel';
+import { springBodyOf } from './vehicle/springBody';
 import { add, cross, dist, dot, norm, scale, sub, type Vec3 } from './vec3';
 import { FrontRow as F, point, scalar, type Side, type SuspensionFile } from './saFile';
 
@@ -19,13 +22,20 @@ export interface AArmInputs {
   lbj: Vec3; // lower ball joint
   trSpindle: Vec3; // outer tie-rod end
   ubj: Vec3; // upper ball joint
+  /** Five-link rear: the upright ends of the rear upper and rear lower link (`ubj` and `lbj` are the front links'). */
+  ubjRear?: Vec3;
+  lbjRear?: Vec3;
   upperSpring?: Vec3 | null; // spring pad on the chassis
-  lowerSpring?: Vec3 | null; // spring pad on the lower arm
+  lowerSpring?: Vec3 | null; // moving end of the spring, on `springBody`
   upperShock?: Vec3 | null;
   lowerShock?: Vec3 | null;
   upperSensor?: Vec3 | null;
-  lowerSensor?: Vec3 | null; // on the lower arm
+  lowerSensor?: Vec3 | null; // on `springBody`
+  /** What the lower spring, shock and sensor ends move with (vehicle/springBody.ts; the lower arm when absent). */
+  springBody?: CornerBody;
   rollBarOnArm?: Vec3 | null;
+  /** What the anti-roll bar's link moves with (the lower arm when absent). */
+  barBody?: CornerBody;
   /** Half track: contact patch lateral position from the centerline. */
   track: number;
   tireCircumference: number;
@@ -57,6 +67,7 @@ export function aArmInputs(f: SuspensionFile, s: Side): AArmInputs {
     lowerShock: point(f, F.LowerShockMount, s),
     upperSensor: point(f, F.UpperSensorMount, s),
     lowerSensor: point(f, F.LowerSensorMount, s),
+    springBody: springBodyOf(f, 'front'),
     rollBarOnArm: point(f, F.RollBarOnArms, s),
     track: scalar(f, F.Track, s) ?? 0,
     tireCircumference: scalar(f, F.TireCircumference, s) ?? 0,
@@ -71,6 +82,8 @@ export interface CalcPrefs {
    *  ((9 + n) * 5 cm metric). Kept for file compatibility; the app measures toe on the actual tire
    *  (geometry/wheel.ts `toeLength`). Default 4. */
   toeTireSize: number;
+  /** How toe is given as a length (geometry/wheel.ts `toeLength`). Default 'radius'. */
+  toeReading?: ToeReading;
   /** Roll-center method: 'FB' = Force Based (recommended, default) or 'K' = kinematic. */
   rollCenterMethod: 'FB' | 'K';
   /** F.B. roll-center weight on the outside tire. Default 0.70. */
@@ -139,6 +152,9 @@ export interface CornerSolve {
   /** Chassis points after the dive/roll/steer motion (absent only in strut solves). */
   chassis?: MovedChassis;
 }
+
+/** The body travel every gain (camber, caster, toe, axle steer, pinion) is quoted for, file units: 1 in, or 2.5 cm. */
+export const gainsDiveOf = (metric: boolean): number => (metric ? 2.5 : 1);
 
 /** Rates of change of a corner over the gains step (1 in, or 2.5 cm metric) and its motion ratios. */
 export interface CornerGains {

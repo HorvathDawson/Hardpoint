@@ -23,7 +23,9 @@
  * response this short they do not slip sideways, so the vehicle moves under the body to keep each axle's mean patch
  * where it was. The kinetic energy therefore uses every point's position less that rigid lateral slide and yaw
  * (p' = p - u, u: the translation + yaw that puts both axles' mean patch positions back), and the body swings about
- * its roll axis (I_xx + m (h - h_rc)², not I_xx + m h²). The potential terms are unchanged: with the tire forces
+ * its roll axis (I_xx + m (h - h_rc)², not I_xx + m h²). Fore-aft it is the other way round: a rolling wheel holds
+ * nothing back (the brakes and the engine set the tire's force, not its place), so the wheels roll under a pitching body
+ * and the car's mass center keeps its speed: the pitch inertia is I_yy about the CG, with no m h². The potential terms are unchanged: with the tire forces
  * balancing the lateral and yaw equations the slide does no net virtual work, so `r` is the same in either
  * description. The tire
  * forces are the load case's at every instant (no tire lag: a ramp stands in for the build-up), split as in
@@ -62,9 +64,17 @@ const damperOf = (m: EquilibriumModel, i: number): DamperCurve | null => m.v.end
 const NP = 5;
 const massOf = (m: EquilibriumModel, p: number) => (p === 0 ? m.sprungMass : unsprungOf(m.v, p - 1));
 
+/** Take the mass-weighted mean fore-aft value off the 15 numbers at `o` (positions, or one column of the Jacobian). */
+function centerForeAft(m: EquilibriumModel, a: Float64Array, o: number): void {
+  let mx = 0, mt = 0;
+  for (let p = 0; p < NP; p++) { const w = massOf(m, p); mx += w * a[o + 3 * p]; mt += w; }
+  for (let p = 0; p < NP; p++) a[o + 3 * p] -= mx / mt;
+}
+
 /** The tire-held positions of a snapshot's mass points into `out` (15): each ground position less the rigid lateral
- *  slide + yaw (linearised) that puts both axles' mean contact patches on y = 0. */
-function heldPositions(s: PoseSnap, out: Float64Array): void {
+ *  slide + yaw (linearised) that puts both axles' mean contact patches on y = 0, and less the fore-aft roll of the
+ *  wheels that leaves the car's mass center where it was. */
+function heldPositions(m: EquilibriumModel, s: PoseSnap, out: Float64Array): void {
   const xf = (s.cp[0] + s.cp[3]) / 2, yf = (s.cp[1] + s.cp[4]) / 2;
   const xr = (s.cp[6] + s.cp[9]) / 2, yr = (s.cp[7] + s.cp[10]) / 2;
   const psi = (yr - yf) / (xr - xf);
@@ -75,10 +85,11 @@ function heldPositions(s: PoseSnap, out: Float64Array): void {
     out[3 * p + 1] = y - yf - psi * (x - xf);
     out[3 * p + 2] = src[at + 2];
   }
+  centerForeAft(m, out, 0);
 }
 
 /** The tire-held Jacobian at the workspace's center sample (after `derivatives`): J[15 j + 3 p + k] = ∂p'_k/∂q_j. */
-function heldJacobian(c: EquilibriumWorkspace, J: Float64Array): void {
+function heldJacobian(m: EquilibriumModel, c: EquilibriumWorkspace, J: Float64Array): void {
   const s = c.center;
   const xf = (s.cp[0] + s.cp[3]) / 2, yf = (s.cp[1] + s.cp[4]) / 2, xr = (s.cp[6] + s.cp[9]) / 2;
   for (let j = 0; j < 3; j++) {
@@ -93,6 +104,7 @@ function heldJacobian(c: EquilibriumWorkspace, J: Float64Array): void {
       J[o + 1] = d[at + 1] - dyf - dpsi * (src[sa] - xf);
       J[o + 2] = d[at + 2];
     }
+    centerForeAft(m, J, 15 * j);
   }
 }
 
@@ -189,7 +201,7 @@ export function simulateTransient(model: EquilibriumModel, loadAt: (t: number) =
     for (let j = 0; j < 3; j++) qe[j] = q[j] - e * qd[j];
     if (!c.snap(qe, Mn, false, fxAtHub)) return false;
     if (!c.snap(q, c.center, false, fxAtHub)) return false;
-    heldPositions(P, hp); heldPositions(c.center, hc); heldPositions(Mn, hm);
+    heldPositions(model, P, hp); heldPositions(model, c.center, hc); heldPositions(model, Mn, hm);
     const k = 1 / (e * e);
     for (let a = 0; a < 15; a++) kap[a] = (hp[a] - 2 * hc[a] + hm[a]) * k;
     return true;
@@ -210,7 +222,7 @@ export function simulateTransient(model: EquilibriumModel, loadAt: (t: number) =
       r[0] += fd[i] * d0; r[1] += fd[i] * d1; r[2] += fd[i] * d2;
     }
     // velocity terms: Σ m Jᵀ κ
-    heldJacobian(c, J);
+    heldJacobian(model, c, J);
     for (let j = 0; j < 3; j++) {
       let s = 0;
       for (let p = 0; p < NP; p++) {
@@ -290,7 +302,7 @@ export function simulateTransient(model: EquilibriumModel, loadAt: (t: number) =
 export type ModeName = 'heave' | 'roll' | 'pitch';
 
 export interface BodyMode {
-  /** The coordinate the mode's kinetic energy is mostly in. */
+  /** The coordinate the mode's kinetic energy is mostly in, each name used once. */
   name: ModeName;
   /** Undamped natural frequency (Hz; NaN when the pose is unstable in that mode). */
   frequency: number;
@@ -356,7 +368,7 @@ export function bodyModes(model: EquilibriumModel): BodyModes {
   const c = new EquilibriumWorkspace(model);
   if (!c.derivatives([0, 0, 0], [false, false, false, false])) return { ...out, reason: 'the design position does not assemble' };
   const Jh = new Float64Array(45);
-  heldJacobian(c, Jh);
+  heldJacobian(model, c, Jh);
   massMatrix(model, Jh, M);
   for (let i = 0; i < 4; i++) {
     const cv = damperOf(model, i);
@@ -404,13 +416,17 @@ export function bodyModes(model: EquilibriumModel): BodyModes {
     const phi = solveLT([V[m], V[3 + m], V[6 + m]]) as [number, number, number];
     const Mphi = [0, 1, 2].map((j) => M[3 * j] * phi[0] + M[3 * j + 1] * phi[1] + M[3 * j + 2] * phi[2]);
     const energy = phi.map((p, j) => p * Mphi[j]) as [number, number, number];
-    let best = 0;
-    for (let j = 1; j < 3; j++) if (Math.abs(energy[j]) > Math.abs(energy[best])) best = j;
     const om = w[m] > 0 ? Math.sqrt(w[m]) : NaN;
     let cc = 0;
     for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) cc += phi[j] * C[3 * j + k] * phi[k];
-    return { name: names[best], frequency: om / (2 * Math.PI), dampingRatio: cc / (2 * om), shape: phi, energy };
+    return { name: names[m], frequency: om / (2 * Math.PI), dampingRatio: cc / (2 * om), shape: phi, energy };
   });
+  // each name once: a coupled car can have most of two modes' energy in one coordinate
+  const share = (m: BodyMode, j: number) => Math.abs(m.energy[j]) / (Math.abs(m.energy[0]) + Math.abs(m.energy[1]) + Math.abs(m.energy[2]));
+  const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  const fit = (o: number[]) => modes.reduce((sum, m, i) => sum + share(m, o[i]), 0);
+  const pick = orders.reduce((x, o) => (fit(o) > fit(x) ? o : x));
+  modes.forEach((m, i) => { m.name = names[pick[i]]; });
   modes.sort((a, b) => (Number.isNaN(a.frequency) ? -1 : Number.isNaN(b.frequency) ? 1 : a.frequency - b.frequency));
   return { ...out, ok: true, modes };
 }

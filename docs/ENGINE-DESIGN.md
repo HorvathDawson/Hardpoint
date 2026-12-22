@@ -68,6 +68,8 @@ This generalises what `aArmKernel.loadSide` already does, and makes it the only 
 4. Upright pose: a rigid frame from the three points; all upright points are mapped through it.
 5. **Exact contact patch.** The lowest point of the tire on the ground is the hub minus R times the unit vector in the wheel plane that is perpendicular to the spin axis and points down. With a loaded radius when the tire model supplies one.
 
+**Five separate links** (5-link rear) have no revolute arm, so there is no closed form. θ is the angle of the lower front outer joint about the line through the lower inner pivots. The upright's six coordinates come from five link lengths and that angle by Newton with an analytic Jacobian, stepped out from the design position so the solve stays on its branch. Instant centers come from the upright's twist (the same Jacobian). CPU only: the GPU optimizer covers fronts.
+
 **Two input modes.**
 - *Travel mode*: given a wheel travel z_w (contact-patch height relative to the body), solve θ by a safeguarded Newton step on a 1-D residual. Use the analytic dθ from the circle, or a secant step. Expect 2-4 iterations.
 - *Pose mode*: given the body pose, the residual is "contact patch on the ground plane". This is the exact replacement for the dive translation plus the two-pass ground hold.

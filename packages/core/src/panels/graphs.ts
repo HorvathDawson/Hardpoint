@@ -2,7 +2,7 @@
  * Graphs panel model: which sweeps and quantities can be plotted, running them through the
  * sweep (series/sweep.ts) and the static / current markers.
  */
-import type { CalcPrefs } from '../frontAArm';
+import { DEFAULT_PREFS, type CalcPrefs } from '../frontAArm';
 import type { End, SuspensionFile } from '../saFile';
 import { ALL_QUANTITY_COUNT, quantityName, sweepQuantities } from '../series/quantities';
 import { runSweep, type SweepRange } from '../series/sweep';
@@ -10,7 +10,7 @@ import { LOAD_QUANTITIES, runLoadSweep, type LoadAxis, type LoadSweepBase } from
 import { vehicleEquilibriumModel } from '../engineBridge/vehicleEquilibrium';
 import { transientModel, type Maneuver, type TransientInput } from '../engineBridge/vehicleTransient';
 import { runTransientSweep, TRANSIENT_QUANTITIES } from '../series/transientSweep';
-import { fileEnds } from '../session/analysis';
+import { fileEnds, sweepPrefs } from '../session/analysis';
 import type { Motion, MotionKey } from '../session/motion';
 import type { ChartSeries } from './chart';
 
@@ -77,6 +77,13 @@ export const defaultGraphQuantities = (id: GraphSweepId): number[] =>
 
 export const graphSweep = (id: GraphSweepId): GraphSweepDef => GRAPH_SWEEPS.find((s) => s.id === id)!;
 
+/** A sweep's range carried to a file in the other length unit (2.5 cm for 1 in, as the defaults; angles and g stay). */
+export function graphRangeInUnits(id: GraphSweepId, r: SweepRange, metric: boolean): SweepRange {
+  if (!graphSweep(id).length) return r;
+  const k = metric ? 2.5 : 1 / 2.5, by = (v: number) => Number((v * k).toPrecision(12));
+  return { start: by(r.start), goingTo: by(r.goingTo), step: by(r.step) };
+}
+
 /** Default sweep range (a line holds at most MAX_SWEEP_POINTS points). */
 export function defaultGraphRange(id: GraphSweepId, metric: boolean): SweepRange {
   const L = metric ? 2.5 : 1;
@@ -127,7 +134,7 @@ export function graphQuantityOptionsFor(f: SuspensionFile, id: GraphSweepId, pre
 export function graphQuantityOptions(f: SuspensionFile, end: End, prefs?: CalcPrefs): QuantityOption[] {
   let tab: ReturnType<typeof sweepQuantities> | null = null;
   try {
-    tab = sweepQuantities(f, end, { dive: 0, roll: 0, steer: 0 }, { metric: f.metric, prefs, rearPrefs: {} });
+    tab = sweepQuantities(f, end, { dive: 0, roll: 0, steer: 0 }, { metric: f.metric, ...sweepPrefs(f, prefs ?? DEFAULT_PREFS) });
   } catch {
     tab = null;
   }
@@ -171,6 +178,7 @@ export function runGraph(f: SuspensionFile, s: GraphSettings, prefs?: CalcPrefs)
   if (def.load) return runLoadGraph(f, s, def);
   const unit = def.length ? (f.metric ? 'cm' : 'in') : 'deg';
   const errors: string[] = [];
+  const own = sweepPrefs(f, prefs ?? DEFAULT_PREFS);
   const series: GraphResult['series'] = [];
   const titles: string[] = [];
   for (const q of s.quantities) {
@@ -178,7 +186,7 @@ export function runGraph(f: SuspensionFile, s: GraphSettings, prefs?: CalcPrefs)
       const r = runSweep(
         f,
         { kind: 'graph', graphType: 0, side: s.side, primaryType: def.primaryType, primary: s.range, secondaryType: 0, quantities: [q] },
-        { end: def.end, metric: f.metric, prefs, rearPrefs: {} },
+        { end: def.end, metric: f.metric, ...own },
       );
       titles.push(quantityName(q, { metric: f.metric }).trim());
       for (const line of r.series) {

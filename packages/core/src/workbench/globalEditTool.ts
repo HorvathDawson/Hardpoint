@@ -3,15 +3,16 @@
  * running the edit, and the before / after preview table in plain language and display units.
  */
 import { SuspensionType, frontSuspensionType } from '../frontType';
+import { gainsDiveOf } from '../frontAArm';
 import {
   lowerBody, rake, renderLengths, rideHeightKinematic, scaleGeometry, setWheelbase, shiftForeAft, widenTrack, type AxleSel, type GlobalEditResult,
   type OutputDelta,
 } from '../globalEdit';
-import type { End, SuspensionFile } from '../saFile';
+import { wheelbaseOf, type End, type SuspensionFile } from '../saFile';
 import { FRONT_OUTPUT_QUANTITIES, rearValueLabel, rearValueQuantity } from '../units/catalog';
 import { displayUnitLabel, formatInUnits, parseInUnits, toDisplayUnits, type QuantityKind, type UnitContext } from '../units/quantities';
 import { formatFixed, parsePlainNumber } from '../datum/units';
-import { gainsDiveText } from '../session/results';
+import { gainsDiveText, isGainKey } from '../session/results';
 
 export type GlobalEditId = 'widenTrack' | 'lowerBody' | 'rideHeightKinematic' | 'setWheelbase' | 'shiftForeAft' | 'rake' | 'scaleGeometry';
 
@@ -35,6 +36,9 @@ const AXLE_OPTS = [
   { value: 'rear', label: 'Rear only' },
 ];
 
+/** Said by every tool that moves the body up or down. */
+export const CG_NOT_MOVED = 'The C.G. height is your own measured number, so it is left alone: change it in the vehicle specs too.';
+
 /** Rigid vs kinematic lowering, in plain words. */
 export const LOWERING_MODES_EXPLAINED = {
   rigid:
@@ -47,7 +51,7 @@ export const LOWERING_MODES_EXPLAINED = {
 } as const;
 
 export function globalEditDefs(f: SuspensionFile | null): GlobalEditDef[] {
-  const wb = f?.vehicle.wheelbase ?? 100;
+  const wb = f ? wheelbaseOf(f) : 100;
   return [
     {
       id: 'widenTrack', label: 'Widen / narrow track',
@@ -62,7 +66,7 @@ export function globalEditDefs(f: SuspensionFile | null): GlobalEditDef[] {
     {
       id: 'lowerBody', label: 'Lower / raise body (rigid)',
       summary: 'Drop the body and suspension together.',
-      explain: LOWERING_MODES_EXPLAINED.rigid,
+      explain: `${LOWERING_MODES_EXPLAINED.rigid} ${CG_NOT_MOVED}`,
       fields: [
         { key: 'axle', label: 'Which end', kind: 'choice', initial: 'both', options: AXLE_OPTS },
         { key: 'delta', label: 'Lower by (+ lower, − raise)', kind: 'length', initial: 0.5 },
@@ -71,7 +75,7 @@ export function globalEditDefs(f: SuspensionFile | null): GlobalEditDef[] {
     {
       id: 'rideHeightKinematic', label: 'Ride height on the springs (front)',
       summary: 'Drop the body with the wheels on the ground; arms swing.',
-      explain: LOWERING_MODES_EXPLAINED.kinematic + ' Front double A-arm and McPherson only.',
+      explain: LOWERING_MODES_EXPLAINED.kinematic + ` Front double A-arm and McPherson only. ${CG_NOT_MOVED}`,
       fields: [{ key: 'delta', label: 'Lower by (+ lower, − raise)', kind: 'length', initial: 0.5 }],
     },
     {
@@ -92,7 +96,7 @@ export function globalEditDefs(f: SuspensionFile | null): GlobalEditDef[] {
     {
       id: 'rake', label: 'Rake',
       summary: 'Tilt the whole car nose down / up about one axle.',
-      explain: 'The body and all suspension rotate together in side view about the ground line under the chosen axle (rigid). Caster, anti-dive / anti-squat and roll-center heights change.',
+      explain: 'The body and all suspension rotate together in side view about the ground line under the chosen axle (rigid). Caster, anti-dive / anti-squat and roll-center heights change. ' + CG_NOT_MOVED,
       fields: [
         { key: 'angle', label: 'Rake angle (+ nose down)', kind: 'angle', initial: 0.5 },
         { key: 'pivot', label: 'Pivot about', kind: 'choice', initial: 'rear', options: [{ value: 'rear', label: 'Rear axle' }, { value: 'front', label: 'Front axle' }] },
@@ -247,7 +251,7 @@ export function previewRows(deltas: readonly OutputDelta[], uc: UnitContext): Pr
     const id = `${d.end}:${base}`;
     const label = previewLabel(d.end, base);
     const plainUnit = kind === 'none' || kind === 'ratio' ? '' : kind === 'percent' ? '%' : displayUnitLabel(kind, uc);
-    const unit = d.end === 'front' && (base === 'camberGain' || base === 'toeGain') ? `${plainUnit} / ${gainsDiveText(uc.metric ? 2.5 : 1, uc)}` : plainUnit;
+    const unit = isGainKey(base) ? `${plainUnit} / ${gainsDiveText(gainsDiveOf(uc.metric), uc)}` : plainUnit;
     const deltaDisp = kind === 'none' || kind === 'ratio' || kind === 'percent' ? d.delta : toDisplayUnits(d.after, kind, uc) - toDisplayUnits(d.before, kind, uc);
     const after = fmt(d.after);
     const cell: PreviewCell = { before: fmt(d.before), after, delta: signed(deltaDisp, (after.split('.')[1] ?? '').length), changed: fmt(d.before) !== after };

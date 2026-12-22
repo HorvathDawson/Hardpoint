@@ -29,7 +29,7 @@ import { linkageAt, type LinkageState, type SteeringLinkageDef } from '../engine
 import { PL, groundPlane } from '../engine/vehicle/pose';
 import { cgLateral, springAngleFront, springAngleSide, turnRadius, turnRadiusLabel } from '../geometry/chassis';
 import { halfTrackForHub, toeLength } from '../geometry/wheel';
-import { DEFAULT_PREFS, type CornerGains, type CornerSolve, type MovedChassis, type RollCenter } from '../frontAArm';
+import { DEFAULT_PREFS, gainsDiveOf, type CornerGains, type CornerSolve, type MovedChassis, type RollCenter } from '../frontAArm';
 import {
   ROW_DECIMALS, rcFormat, type ArmLengths, type Cell, type FrontPrefs, type FrontResult, type FrontSideOutputs,
   type FrontSideResult, type FrontState,
@@ -37,7 +37,7 @@ import {
 import { strutInputs, type StrutInputs, type StrutSolve } from '../frontStrut';
 import { SuspensionType, frontSuspensionType } from '../frontType';
 import { aArmInputs, type AArmInputs } from '../frontAArm';
-import { FrontRow as F, applySteeringBoxRows, scalar, type Side, type SuspensionFile } from '../saFile';
+import { FrontRow as F, applySteeringBoxRows, scalar, wheelbaseOf, type Side, type SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
 import { cross, dist, norm, sub, type Vec3 } from '../vec3';
 import {
@@ -240,6 +240,14 @@ export const frontChassisMover = (file: SuspensionFile, st: { dive: number; roll
   const m = cachedFrontEngineModel(file);
   return chassisMover(m, spinnerPose(m, st));
 };
+
+/** Where a STATIC file-frame point of side `s` that is fixed to the upright sits in a solved state (ground-fixed file frame). */
+export function uprightToFile(model: AxleEngineModel, s: Side, cs: EngineCornerState, p: Vec3): Vec3 {
+  const q = toIso(model.zForward ? [p[0], p[1], -p[2]] : p, s, model.k), l = model.defs[s].lbj, o = cs.o, f = O.FRAME;
+  const d = [q[0] - l[0], q[1] - l[1], q[2] - l[2]];
+  const at = (i: number) => o[O.LBJ + i] + d[0] * o[f + i] + d[1] * o[f + 3 + i] + d[2] * o[f + 6 + i];
+  return modelToFile(model, bodyToGround(cs.pose, [at(0), at(1), at(2)]), s);
+}
 
 /** Front-view IC (at the axle line, body x = 0) and side-view IC (in the vertical plane through the contact
  *  patch), both in the file frame. Null when the arm planes are parallel in that view. */
@@ -459,8 +467,8 @@ export function computeFrontEngine(
   const f = model.file;
   const k = model.k;
   const dynamic = state.dynamic ?? true;
-  const gainsDive = prefs.metric ? 2.5 : 1;
-  const WB = f.vehicle.wheelbase || 100;
+  const gainsDive = gainsDiveOf(!!prefs.metric);
+  const WB = wheelbaseOf(f);
   const cgH = f.vehicle.cgHeight ?? 0;
   const brakePct = f.vehicle.frontBrakePct ?? 0;
   const zero = { dive: 0, roll: 0, steer: 0 };
@@ -531,7 +539,7 @@ export function computeFrontEngine(
     const gains: CornerGains & { motionRatioSensor?: number | null } = {
       camberGain: g[M.CAMBER] * gd * DEG,
       casterGain: g[M.CASTER] * gd * DEG,
-      toeInGain: toeLength(g[M.TOE] * gd * DEG, inp.tireCircumference),
+      toeInGain: toeLength(g[M.TOE] * gd * DEG, inp.tireCircumference, prefs.toeReading),
       motionRatioSpring: mr(-g[M.SPRING]),
       // a strut is its own shock (its shock ratio is the strut length rate)
       motionRatioShock: mr(-g[strut ? M.STRUT : M.SHOCK]),
@@ -602,7 +610,7 @@ export function computeFrontEngine(
         caster: c('caster', deg(st, M.CASTER), deg(cu, M.CASTER)),
         casterTrail: c('casterTrail', len(st, M.TRAIL), len(cu, M.TRAIL)),
         toeInDeg: c('toeInDeg', toeDeg(st), toeDeg(cu)),
-        toeInIn: c('toeInIn', toeLength(toeDeg(st), inp.tireCircumference), toeLength(toeDeg(cu), inp.tireCircumference)),
+        toeInIn: c('toeInIn', toeLength(toeDeg(st), inp.tireCircumference, prefs.toeReading), toeLength(toeDeg(cu), inp.tireCircumference, prefs.toeReading)),
         idealAckermannToeIn: c('idealAckermannToeIn', 0, turn.ideal[n]),
         ackermannError: c('ackermannError', toeDeg(st), turn.error[n]),
         kingPinAngle: c('kingPinAngle', kpiS, deg(cu, M.KPI)),

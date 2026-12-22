@@ -21,9 +21,9 @@ export const WATTS_TOP_ARM_OPTIONS = ['Right', 'Left'];
 
 /** Grid rows written (rear end rows, before the end's row offset). */
 export const WATTS_ROWS = [
-  { key: 'frameMount', row: 6, title: 'Watts Link Mounts on Frame' },
-  { key: 'barOnAxle', row: 7, title: 'Watts Link Pivot Bar on Axle' },
-  { key: 'barPivot', row: 8, title: 'Watts Link Pivot Bar Pivot' },
+  { key: 'frameMount', row: 9, title: 'Watts Link Mounts on Frame' },
+  { key: 'barOnAxle', row: 10, title: 'Watts Link Pivot Bar on Axle' },
+  { key: 'barPivot', row: 11, title: 'Watts Link Pivot Bar Pivot' },
 ] as const;
 
 const COORDS = ['X', 'Y', 'Z'] as const;
@@ -63,7 +63,7 @@ const gridOutputs = WATTS_ROWS.flatMap((r) =>
     COORDS.map((coord, i) => ({
       key: `${r.key}${coord}${side}`,
       label: `${r.title} (grid row ${r.row}), side ${side} ${coord} [col ${(side - 1) * 3 + i}]`,
-      decimals: coord === 'Y' && r.row !== 8 ? 4 : 3,
+      decimals: coord === 'Y' && r.row !== 11 ? 4 : 3,
     })),
   ),
 );

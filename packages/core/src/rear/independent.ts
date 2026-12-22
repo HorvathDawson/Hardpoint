@@ -1,12 +1,14 @@
 /**
  * Rear INDEPENDENT suspensions on the engine (docs/ENGINE-DESIGN.md): IRS (type 9, irs layout),
  * C3 Corvette / transverse leaf (type 8, c3 layout), C3 semi-trailing arm (type 8 with the semi-trailing flag,
- * semiTrailing layout), the "5 Link Independent" (code 2) and rear codes 0 / 1 read through the A-arm grid.
+ * semiTrailing layout), the "5 Link Independent" (code 2), and rear codes 0 (double A-arm) and 1 (strut) on the front's grid.
  *
  * The rear grid uses the front's double-A-arm row slots (UBJ = row 1, UFP front/rear = rows 3/4, LBJ = row 5, LFP
  * front/rear = rows 7/8, tie rod rack/spindle = rows 9/10); only the labels differ. Every constraint of those layouts
  * is a fixed distance between two of those points, so the engine's double-wishbone corner (engine/corner/kernel.ts)
- * is the exact model for all of them:
+ * is the exact model for all of them but two. The strut (code 1) is the engine's strut corner: row 1 = strut top, row 3 =
+ * strut bottom, no row 4. The 5-link (code 2) is the engine's five-link corner: links 3-1, 4-2, 7-5, 8-6 and the toe link
+ * 9-10, each with its own outer joint.
  *  - C3: outer U-joint in the UBJ slot, inner U-joint in the UFP-rear slot (the half shaft is the fixed-length
  *    "upper arm" link), trailing-arm front mount in the UFP-front, LFP-front and rack slots (spherical pivot of the
  *    rigid trailing arm), camber strut in the LBJ / LFP-rear slots;
@@ -14,7 +16,7 @@
  *
  * Modelling choices, as at the front:
  * Squat / Roll impose the body pose exactly with the tires on the ground (no ground-sphere passes), gains are
- * derivatives at ride height per file unit of travel, the roll center is the engine's (F.B. on the virtual-work force
+ * derivatives at ride height per gains step (1 in, 2.5 cm metric), the roll center is the engine's (F.B. on the virtual-work force
  * lines, K. on the contact patch -> IC lines), and anti-squat runs from the solved hub to the side-view IC (the
  * simple model would put the hub at the unloaded tire radius, straight above the axle line).
  */
@@ -23,15 +25,18 @@ import { gainsWorkspace } from '../engine/corner/travel';
 import { M } from '../engine/measures/corner';
 import { endSpringFlags, fileLengthScale, frontCornerDefOf } from '../engineBridge/frontCorner';
 import {
-  bodyToGround, engineCornerSolve, engineRollCenter, instantCenters, modelToFile, slot, solveFrontCorner,
+  bodyToGround, chassisMover, engineCornerSolve, engineRollCenter, instantCenters, modelToFile, slot, solveFrontCorner, uprightToFile,
   type AxleEngineModel, type EngineCornerState, type EnginePose,
 } from '../engineBridge/frontEngine';
 import { compileCorner, type Pt } from '../engine/corner/kernel';
 import { cgLateral, springAngleFront, springAngleSide } from '../geometry/chassis';
 import { toeLength } from '../geometry/wheel';
-import { DEFAULT_PREFS, type AArmInputs, type CalcPrefs, type CornerSolve } from '../frontAArm';
-import { FrontRow as F, point, scalar, type Side, type SuspensionFile } from '../saFile';
+import { DEFAULT_PREFS, gainsDiveOf, type AArmInputs, type CalcPrefs, type CornerSolve } from '../frontAArm';
+import { FrontRow as F, point, rearTypeInfo, scalar, wheelbaseOf, type Side, type SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
+import { springBodyOf } from '../vehicle/springBody';
+import type { StrutSolve } from '../frontStrut';
+import { SuspensionType } from '../frontType';
 import type { Vec3 } from '../vec3';
 import type { DisplayValue, P3, RearKind, RearPrefs, RearResult, RearState } from './types';
 
@@ -53,30 +58,47 @@ export function engineFormat(v: number, decimals: number): string {
 /** An engine value as displayed (not marked unverified: it is the app's own model). */
 const dv = (value: number, decimals: number, text?: string): DisplayValue => ({ value, text: text ?? engineFormat(value, decimals) });
 
-/** The A-arm-slot inputs of one rear corner (file frame, file units), with the missing rows named. */
+/** 5-link rows: the upright ends of the rear upper and rear lower link. */
+const UPPER_REAR_OUTER = 2, LOWER_REAR_OUTER = 6;
+
+/** The A-arm-slot inputs of one rear corner (file frame, file units), with the missing rows named.
+ *
+ *  A trailing arm (C3, semi-trailing) is one rigid body on its front pivot (row 3): the slots of the lower arm's front
+ *  leg and of the toe link both start at that same pivot, and the toe link's outer end is any point fixed to the arm.
+ *  The grid does not show those rows (7, 9, 10), so they are built here from the points it does show: a file whose
+ *  pivot was moved, or that never had them, still describes one arm. */
 export function rearInputs(f: SuspensionFile, s: Side): { inp: AArmInputs | null; missing: string[] } {
+  const { t, fiveLink } = rearTypeInfo(f).decoded;
+  const trailing = t === 8, strut = t === SuspensionType.McPherson;
+  const onArm = f.metric ? 7.62 : 3; // toe-link end: 3 in out, up and ahead of the outer U-joint
   const missing: string[] = [];
   const P = (r: number, name: string): Vec3 => {
     const p = point(f, r, s, 'rear');
     if (!p) { missing.push(`${name} (rear row ${r}, ${s})`); return [0, 0, 0]; }
     return p;
   };
+  const ubj = P(F.UpperBallJoint, strut ? 'Strut Top' : 'Upper Arm Pivot on Spindle / Outer U Joint');
+  const ufpf = P(F.UpperFramePivotFront, strut ? 'Strut Bottom' : 'Upper Arm Pivot on Frame / Trailing Arm Front Mount');
+  const lbj = P(F.LowerBallJoint, 'Lower H Arm on Spindle Front / Camber Strut on Control Arm');
   const inp: AArmInputs = {
-    ubj: P(F.UpperBallJoint, 'Upper Arm Pivot on Spindle / Outer U Joint'),
-    ufpf: P(F.UpperFramePivotFront, 'Upper Arm Pivot on Frame / Trailing Arm Front Mount'),
-    ufpr: P(F.UpperFramePivotRear, 'Upper Frame Pivot Rear / Inner U Joint'),
-    lbj: P(F.LowerBallJoint, 'Lower H Arm on Spindle Front / Camber Strut on Control Arm'),
-    lfpf: P(F.LowerFramePivotFront, 'Lower H Arm on Frame Front'),
+    ubj,
+    ufpf,
+    ufpr: strut ? [...ufpf] : P(F.UpperFramePivotRear, 'Upper Frame Pivot Rear / Inner U Joint'),
+    lbj,
+    lfpf: trailing ? [...ufpf] : P(F.LowerFramePivotFront, 'Lower H Arm on Frame Front'),
     lfpr: P(F.LowerFramePivotRear, 'Lower H Arm on Frame Rear / Camber Strut on Frame'),
-    trRack: P(F.TieRodOnRack, 'Tie Rod on Rack'),
-    trSpindle: P(F.TieRodOnSpindle, 'Lower H Arm on Spindle Rear'),
+    ...(fiveLink ? { ubjRear: point(f, UPPER_REAR_OUTER, s, 'rear') ?? ubj, lbjRear: point(f, LOWER_REAR_OUTER, s, 'rear') ?? lbj } : {}),
+    trRack: trailing ? [...ufpf] : P(F.TieRodOnRack, 'Tie Rod on Rack'),
+    trSpindle: trailing ? [ubj[0] + onArm, ubj[1] + onArm, ubj[2] + onArm] : P(F.TieRodOnSpindle, 'Lower H Arm on Spindle Rear'),
     upperSpring: point(f, F.UpperSpringPad, s, 'rear'),
     lowerSpring: point(f, F.LowerSpringPad, s, 'rear'),
     upperShock: point(f, F.UpperShockMount, s, 'rear'),
     lowerShock: point(f, F.LowerShockMount, s, 'rear'),
     upperSensor: point(f, F.UpperSensorMount, s, 'rear'),
     lowerSensor: point(f, F.LowerSensorMount, s, 'rear'),
+    springBody: springBodyOf(f, 'rear'),
     rollBarOnArm: point(f, F.RollBarOnArms, s, 'rear'),
+    ...(trailing ? { barBody: 'upright' as const } : {}),
     track: scalar(f, F.Track, s, 'rear') ?? 0,
     tireCircumference: scalar(f, F.TireCircumference, s, 'rear') ?? 0,
     camber: scalar(f, F.Camber, s, 'rear') ?? 0,
@@ -92,6 +114,7 @@ export function rearCalcPrefs(p: RearPrefs): CalcPrefs {
   const m = p.rollCenterMethod as unknown;
   return {
     toeTireSize: typeof p.toeTireSize === 'number' ? p.toeTireSize : DEFAULT_PREFS.toeTireSize,
+    toeReading: p.toeReading === 'plates' ? 'plates' : 'radius',
     // Prefs combo 45: 0/undefined/'FB' = "Force Based (recommended)" (shipped default), else kinematic.
     rollCenterMethod: m === undefined || m === 0 || m === 'FB' ? 'FB' : 'K',
     fbWeight: typeof p.fbWeight === 'number' ? p.fbWeight : DEFAULT_PREFS.fbWeight,
@@ -124,7 +147,14 @@ function rearwardZ(a: AArmInputs): AArmInputs {
  *  under the rear axle centerline, as the rear grid; `rearwardZ`). Throws if a corner does not assemble at its design position. */
 export function rearEngineModel(file: SuspensionFile, inputs: Record<Side, AArmInputs>): RearEngineModel {
   const k = fileLengthScale(file);
-  const part = (s: Side) => frontCornerDefOf('doubleWishbone', rearwardZ(inputs[s]), s, k, NO_RACK);
+  const five = rearTypeInfo(file).decoded.fiveLink;
+  const strut = rearTypeInfo(file).decoded.t === SuspensionType.McPherson;
+  const part = (s: Side) => {
+    const a = rearwardZ(inputs[s]);
+    return strut
+      ? frontCornerDefOf('strut', { ...a, strutTop: a.ubj, strutBottom: a.ufpf }, s, k, NO_RACK)
+      : frontCornerDefOf(five ? 'fiveLink' : 'doubleWishbone', a, s, k, NO_RACK);
+  };
   const R = part('R'), L = part('L');
   return {
     k, inputs, zForward: true,
@@ -170,8 +200,9 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
   }
 
   const k = model.k;
+  const strut = model.defs.R.kind === 'strut';
   const cgH = file.vehicle.cgHeight ?? 0;
-  const wb = file.vehicle.wheelbase || 100;
+  const wb = wheelbaseOf(file);
   const ws = gainsWorkspace();
   const moved = state.squat !== 0 || state.roll !== 0;
   const poseS = rearPose(model, { squat: 0, roll: 0 });
@@ -188,13 +219,18 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
     const inp = ins[s]!;
     const S = st[s], C = cu[s];
     const sS = solS[s], sC = solC[s];
+    if (model.defs[s].kind === 'fiveLink') {
+      const blank = [UPPER_REAR_OUTER, LOWER_REAR_OUTER].filter((r) => !point(file, r, s, 'rear'));
+      if (blank.length) res.warnings.push(`Rear ${s}: row ${blank.join(' and ')} is blank, so that rear link is taken to share the front link's outer joint`);
+    }
     if (C.status !== CORNER_OK) res.warnings.push(`Rear ${s}: the tire cannot reach the ground at this pose`);
 
-    // ---- gains: derivatives at ride height per file unit of travel (1 in, or 1 cm metric)
+    // ---- gains: derivatives at ride height per gains step (1 in, or 2.5 cm metric), as the front
     const g = S.g;
-    res.values[`camberGain_${s}`] = dv(g[M.CAMBER] * k * DEG, 2);
-    res.values[`toeInGain_${s}`] = dv(toeLength(g[M.TOE] * k * DEG, inp.tireCircumference), 2);
-    res.values[`casterGain_${s}`] = dv(g[M.CASTER] * k * DEG, 2);
+    const gd = gainsDiveOf(file.metric) * k;
+    res.values[`camberGain_${s}`] = dv(g[M.CAMBER] * gd * DEG, 2);
+    res.values[`toeInGain_${s}`] = dv(toeLength(g[M.TOE] * gd * DEG, inp.tireCircumference, cp.toeReading), 2);
+    res.values[`casterGain_${s}`] = dv(g[M.CASTER] * gd * DEG, 2);
     const mrSpring = -g[M.SPRING], mrShock = -g[M.SHOCK], mrBar = g[M.BAR_Z];
     if (fin(mrSpring)) res.values[`motionRatioSpring_${s}`] = dv(mrSpring, 3);
     if (fin(mrShock)) res.values[`motionRatioShock_${s}`] = dv(mrShock, 3);
@@ -207,7 +243,11 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
         res.values[`${key}Static_${s}`] = dv(S.m[i] / k, 2);
         res.values[`${key}_${s}`] = dv(C.m[i] / k, 2);
       };
-      if (fl.shock && model.defs[s].shock) lens('shockLength', M.SHOCK);
+      if (strut) {
+        // the strut is the shock
+        res.values[`shockLengthStatic_${s}`] = dv((sS as StrutSolve).strut.strutLength, 2);
+        res.values[`shockLength_${s}`] = dv((sC as StrutSolve).strut.strutLength, 2);
+      } else if (fl.shock && model.defs[s].shock) lens('shockLength', M.SHOCK);
       if (fl.sensor && model.defs[s].sensor) lens('sensorLength', M.SENSOR);
     }
     const rate = scalar(file, F.SpringRate, s, 'rear');
@@ -218,8 +258,11 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
     // track change: the contact patch's lateral move on the ground (graph sweep id 6; the solid axle's key)
     res.values[`trackChange_${s}`] = { ...dv(T.current[s] - T.static[s], 2), sweepOnly: true };
     // spring angles from the front / side (as the front's and the solid axle's rows; graph sweep ids 11 / 12)
-    const spS = sS.chassis?.upperSpring && sS.lowerSpring ? [sS.chassis.upperSpring, sS.lowerSpring] as const : null;
-    const spC = sC.chassis?.upperSpring && sC.lowerSpring ? [sC.chassis.upperSpring, sC.lowerSpring] as const : null;
+    const move = { S: chassisMover(model, poseS), C: chassisMover(model, poseC) };
+    const body = (w: 'S' | 'C', p: Vec3 | null | undefined) => (p ? move[w](s, p) : null);
+    const upS = body('S', inp.upperSpring), upC = body('C', inp.upperSpring);
+    const spS = upS && sS.lowerSpring ? [upS, sS.lowerSpring] as const : null;
+    const spC = upC && sC.lowerSpring ? [upC, sC.lowerSpring] as const : null;
     if (spS && spC) {
       res.values[`springAngleFromFrontStatic_${s}`] = dv(springAngleFront(...spS), 2);
       res.values[`springAngleFromFront_${s}`] = dv(springAngleFront(...spC), 2);
@@ -229,7 +272,7 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
     const camberS = S.m[M.CAMBER] * DEG, camberC = C.m[M.CAMBER] * DEG;
     res.values[`camber_${s}`] = dv(camberC, 2);
     res.values[`camberChange_${s}`] = dv(camberC - camberS, 2);
-    res.values[`toeInChange_${s}`] = dv(toeLength((C.m[M.TOE] - S.m[M.TOE]) * DEG, inp.tireCircumference), 2); // roll / bump steer, file units
+    res.values[`toeInChange_${s}`] = dv(toeLength((C.m[M.TOE] - S.m[M.TOE]) * DEG, inp.tireCircumference, cp.toeReading), 2); // roll / bump steer, file units
     // current toe-in (deg; the file's toe row at ride height). Like the rest of the independent rear it ignores the
     // Prefs "Toe Out" option (toe sign fixed at +1), which the app never sets.
     res.values[`toeIn_${s}`] = dv(C.m[M.TOE] * DEG, 2);
@@ -248,18 +291,25 @@ export function computeRearIndependent(file: SuspensionFile, state: RearState, p
     }
 
     // ---- points (ground-fixed file frame: the body moves, the tires stay on the ground)
-    const pts = (sol: CornerSolve): Record<(typeof POINT_SLOTS)[number], Vec3> => ({
-      ubj: sol.ubj, ufpf: sol.chassis!.ufpf, ufpr: sol.chassis!.ufpr, lbj: sol.lbj, lfpf: sol.chassis!.lfpf,
-      lfpr: sol.chassis!.lfpr, trRack: sol.chassis!.trRack, trSpindle: sol.trSpindle,
-    });
-    const pS = pts(sS), pC = pts(sC);
+    // (strut: row 1 = its top, on the body; row 3 = its bottom, on the upright)
+    const pts = (w: 'S' | 'C', sol: CornerSolve): Record<(typeof POINT_SLOTS)[number], Vec3> => {
+      const b = (p: Vec3) => move[w](s, p);
+      return {
+        ubj: strut ? b(inp.ubj) : sol.ubj, ufpf: strut ? sol.ubj : b(inp.ufpf), ufpr: b(inp.ufpr), lbj: sol.lbj,
+        lfpf: b(inp.lfpf), lfpr: b(inp.lfpr), trRack: b(inp.trRack), trSpindle: sol.trSpindle,
+      };
+    };
+    const pS = pts('S', sS), pC = pts('C', sC);
     for (const key of POINT_SLOTS) {
+      if (strut && key === 'ufpr') continue;
       res.pointsStatic[`${key}_${s}`] = [...pS[key]] as P3;
       res.pointsCurrent[`${key}_${s}`] = [...pC[key]] as P3;
     }
+    const link = (w: EngineCornerState, p: Vec3 | undefined) => (p ? uprightToFile(model, s, w, p) : null);
     const opt = [
-      ['upperSpring', sS.chassis!.upperSpring, sC.chassis!.upperSpring], ['lowerSpring', sS.lowerSpring, sC.lowerSpring],
-      ['upperShock', sS.chassis!.upperShock, sC.chassis!.upperShock], ['lowerShock', sS.lowerShock, sC.lowerShock],
+      ['ubjRear', link(S, inp.ubjRear), link(C, inp.ubjRear)], ['lbjRear', link(S, inp.lbjRear), link(C, inp.lbjRear)],
+      ['upperSpring', upS, upC], ['lowerSpring', sS.lowerSpring, sC.lowerSpring],
+      ['upperShock', body('S', inp.upperShock), body('C', inp.upperShock)], ['lowerShock', sS.lowerShock, sC.lowerShock],
       ['rollBarOnArm', sS.rollBarOnArm, sC.rollBarOnArm],
     ] as const;
     for (const [key, a, b] of opt) if (a && b) { res.pointsStatic[`${key}_${s}`] = [...a] as P3; res.pointsCurrent[`${key}_${s}`] = [...b] as P3; }

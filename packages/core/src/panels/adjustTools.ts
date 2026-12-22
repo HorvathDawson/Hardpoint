@@ -36,7 +36,7 @@ export const ADJUST_TOOLS: readonly AdjustToolDef[] = [
   { id: 'shims', label: 'Shims…', title: 'Upper A-arm pivot shims', description: 'Move the upper frame pivots of one side (In/Out or Up/Down) and re-solve camber, caster and toe (front double A-arm).' },
   { id: 'strut', label: 'Strut adjust…', title: 'Strut top adjust', description: 'Move the McPherson strut top in/out and fore/aft and re-solve the corner (front strut only).' },
   { id: 'offset', label: 'Wheel offset / track…', title: 'Wheel offset (track)', description: 'Set a new half-track for one side (moves the tire contact patch).' },
-  { id: 'rideHeight', label: 'Ride height…', title: 'Adjust ride height', description: 'Change tire size or spindle drop and re-level all points (rotation about the ground origin), or jack the springs and re-solve the front with the wheels on the ground.' },
+  { id: 'rideHeight', label: 'Ride height…', title: 'Adjust ride height', description: 'Change tire size or spindle drop and re-level all points (rotation about the ground origin), or jack the springs and re-solve the front with the wheels on the ground. The C.G. height is left alone: change it in the vehicle specs too.' },
   { id: 'flipZ', label: 'Flip Z direction', title: 'Flip Z direction', description: 'Negate every non-zero fore/aft (Z) value of the hard points of one end.' },
   { id: 'moveGroup', label: 'Move group…', title: 'Move groups of measurements', description: 'Move all points, one side or the steering system by an amount, or center the car on its tire tracks.' },
   { id: 'convertUnits', label: 'Convert units…', title: 'Convert units', description: 'Convert the whole file (both ends and the vehicle specs) between inches/lb and cm/kg.' },
@@ -81,8 +81,8 @@ export function adjustToolFields(f: SuspensionFile, id: AdjustToolId, end: End):
         endField,
         { key: 'change', label: 'Change', kind: 'choice', initial: ADJUST_CHANGE_OPTIONS[3], options: opt(ADJUST_CHANGE_OPTIONS) },
         { key: 'sides', label: 'Sides', kind: 'choice', initial: ADJUST_SIDE_OPTIONS[0], options: opt(ADJUST_SIDE_OPTIONS) },
-        { key: 'right', label: 'Right: new size / drop / jack', kind: 'number', initial: '0', unit: u, hint: 'spindle drop / jacking: + raises the car' },
-        { key: 'left', label: 'Left: new size / drop / jack', kind: 'number', initial: '0', unit: u },
+        { key: 'right', label: 'Right: new size, or how far to lower', kind: 'number', initial: '0', unit: u, hint: 'spindle drop / springs: + lowers the car, − raises it' },
+        { key: 'left', label: 'Left: new size, or how far to lower', kind: 'number', initial: '0', unit: u },
       ];
     case 'flipZ':
       return [endField];
@@ -136,12 +136,12 @@ export function rideHeightPreview(f: SuspensionFile, values: Values): RideHeight
   const circ = (col: number) => (readNum(gridCellText(f, e, 36, col)) ?? 0);
   const size = (c: number) => (change === 0 ? c : change === 1 ? c / Math.PI : c / Math.PI / 2);
   const o = e * 30;
-  // spindle drop / jacking: "Up/Down" combo -> signed amount (positive = up)
+  // spindle drop / jacking: + = lower, as every other lowering tool and the Dive of the Motion panel
   const updown = change >= 3;
   return previewRideHeight({
     change, sideText, side,
-    rtDir: updown && v.right < 0 ? 1 : 0,
-    ltDir: updown && v.left < 0 ? 1 : 0,
+    rtDir: updown && v.right > 0 ? 1 : 0,
+    ltDir: updown && v.left > 0 ? 1 : 0,
     rtAmount: updown ? Math.abs(v.right) : v.right,
     ltAmount: updown ? Math.abs(v.left) : v.left,
     rtCurrent: size(circ(0)),

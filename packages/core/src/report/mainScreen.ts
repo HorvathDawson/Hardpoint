@@ -11,7 +11,11 @@
 import { DISPLAY_DECIMALS, NO_VALUE, formatNumber } from '../display';
 import type { Cell, FrontResult } from '../frontCompute';
 import { SuspensionType } from '../frontType';
-import type { RearResult } from '../rear/types';
+import { gainsDiveOf } from '../frontAArm';
+import type { DisplayValue, RearResult } from '../rear/types';
+import { engineFormat } from '../rear/independent';
+import { rearValueLabel, rearValueQuantity } from '../units/catalog';
+import type { QuantityKind } from '../units/quantities';
 import type { Side } from '../saFile';
 import type { EngineVehicle as VehicleResult } from '../engineBridge/vehicleModel';
 import { FRONT_BANDS, REAR_BANDS, directMark, sidesMark, valueMark, type BandContext } from '../ranges/bands';
@@ -183,20 +187,44 @@ function frontSection(fr: FrontResult, v: VehicleResult | null, metric: boolean)
   return { id: 'front', title: 'Front Suspension', rows };
 }
 
-function rearSection(rr: RearResult, v: VehicleResult | null, metric: boolean): ReportSection {
-  const bc: BandContext = { metric, gainsDive: 1 };
-  const rows: ReportRow[] = Object.entries(rr.values).filter(([, dv]) => !dv.sweepOnly).map(([key, dv]) => {
-    const rule = REAR_BANDS[key.replace(/_(R|L)$/, '')];
-    return {
-      row: null,
-      title: key,
-      values: { left: dv.text, right: '' },
-      unverified: dv.unverified,
-      ...(rule ? { band: valueMark(rule, dv.value, bc) } : {}),
+/** Rear values that belong to ride height whatever the pose: they fill the Static column. */
+const RIDE_HEIGHT_ONLY = /(Gain|^motionRatio.*|^wheelRate.*)$/;
+const UNIT_SUFFIX: Partial<Record<QuantityKind, string>> = { length: ', in', angle: ', deg', percent: ', %' };
+
+/** Rear rows: one per quantity, left and right side by side; a value with an `xStatic` partner fills both columns. */
+function rearSection(rr: RearResult, v: VehicleResult | null, metric: boolean, moved: boolean): ReportSection {
+  const bc: BandContext = { metric, gainsDive: gainsDiveOf(metric) };
+  const text = (dv: DisplayValue | undefined): string => {
+    if (!dv || !Number.isFinite(dv.value)) return '';
+    const d = /^-?\d*\.(\d+)$/.exec(dv.text.trim());
+    return engineFormat(dv.value, d ? d[1].length : 2);
+  };
+  const rows: ReportRow[] = [];
+  const seen = new Set<string>();
+  for (const [key, dv] of Object.entries(rr.values)) {
+    if (dv.sweepOnly) continue;
+    const [, base, side] = /^(.*?)(?:Static)?(_[RL])?$/.exec(key)!;
+    if (seen.has(base)) continue;
+    seen.add(base);
+    const cell = (s: string): ReportCell => {
+      const now = rr.values[base + s], still = rr.values[`${base}Static${s}`] ?? (moved && !RIDE_HEIGHT_ONLY.test(base) ? undefined : now);
+      const current = moved && !RIDE_HEIGHT_ONLY.test(base) ? text(now) : '';
+      const change = current && still && Number.isFinite(still.value) && now ? engineFormat(now.value - still.value, 2) : '';
+      return { static: text(still), current, change };
     };
-  });
+    const gain = base.endsWith('Gain') ? ` per ${metric ? '2.5 cm' : '1 in'}` : '';
+    const row = { row: null, title: inUnit(`${rearValueLabel(base)}${UNIT_SUFFIX[rearValueQuantity(base).kind] ?? ''}`, metric) + gain, unverified: dv.unverified };
+    const rule = REAR_BANDS[base];
+    const value = (s: string) => (rr.values[base + s] ?? rr.values[`${base}Static${s}`])?.value;
+    if (side) {
+      rows.push({ ...row, L: cell('_L'), R: cell('_R'), ...(rule ? { band: sidesMark(rule, value('_L'), value('_R'), bc) } : {}) });
+    } else {
+      const c = cell('');
+      rows.push({ ...row, values: { left: c.static, right: '', currentLeft: c.current, change: c.change }, ...(rule ? { band: valueMark(rule, value(''), bc) } : {}) });
+    }
+  }
   if (v?.static && Number.isFinite(v.static.rear.rollStiffness)) rows.push(row54(v, 'rear'));
-  return { id: 'rear', title: `Rear Suspension (${rr.kind})`, rows };
+  return { id: 'rear', title: 'Rear Suspension', rows };
 }
 
 /** Row 54 "Roll Stiffness" of one end (engine vehicle model). */
@@ -272,6 +300,8 @@ export interface MainScreenInputs {
   comment?: string;
   /** File is metric (cm): needed to band length outputs. Default false (inches). */
   metric?: boolean;
+  /** The rear was solved at a moved pose (its values then go in the Current column). Default false. */
+  moved?: boolean;
 }
 
 /** Build the "Print Main Screen" report from already-computed results. */
@@ -282,7 +312,7 @@ export function mainScreenReport(src: MainScreenInputs): MainScreenReport {
   const metric = !!src.metric;
   if (src.front) sections.push(frontSection(src.front, v, metric));
   if (src.rear) {
-    sections.push(rearSection(src.rear, v, metric));
+    sections.push(rearSection(src.rear, v, metric, !!src.moved));
     warnings.push(...src.rear.warnings);
   }
   if (v) {

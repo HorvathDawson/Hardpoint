@@ -27,9 +27,13 @@ const DEG = Math.PI / 180;
 /** Rolling diameter from the tire's circumference. */
 export const tireDiameter = (circumference: number): number => circumference / Math.PI;
 
-/** Toe of one wheel as a length: the toe angle times the tire radius, as a toe plate on the car's own tire
- *  reads it (file length units). */
-export const toeLength = (toeDeg: number, circumference: number): number => toeDeg * DEG * tireDiameter(circumference) / 2;
+/** How toe is given as a length: 'radius' = the toe angle over the tire's radius (wheel center to tread), 'plates' = the
+ *  front of the tire against its rear, over the whole tire diameter, as toe plates and a tape measure read it. */
+export type ToeReading = 'radius' | 'plates';
+
+/** Toe of ONE wheel as a length on the car's own tire (file length units). 'plates' is twice 'radius'. */
+export const toeLength = (toeDeg: number, circumference: number, reading: ToeReading = 'radius'): number =>
+  reading === 'plates' ? tireDiameter(circumference) * Math.sin(toeDeg * DEG) : toeDeg * DEG * tireDiameter(circumference) / 2;
 
 /** Unit spin axis (outboard) for camber and toe-in in degrees. */
 export function spinAxis(camberDeg: number, toeInDeg: number): Vec3 {

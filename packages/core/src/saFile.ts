@@ -77,6 +77,12 @@ export const FrontRow = {
 export type Side = 'L' | 'R';
 export type End = 'front' | 'rear';
 
+/** Wheelbase used when the file leaves it blank: 100 in, in the file's length unit. */
+export const defaultWheelbase = (metric: boolean): number => (metric ? 254 : 100);
+
+/** The file's wheelbase, or the default when it is blank (the results then say so, session/analysis.ts). */
+export const wheelbaseOf = (f: Pick<SuspensionFile, 'vehicle' | 'metric'>): number => f.vehicle.wheelbase || defaultWheelbase(f.metric);
+
 export interface GridRow {
   R: [number | null, number | null, number | null];
   L: [number | null, number | null, number | null];
@@ -570,7 +576,8 @@ export function effectiveLateralLocator(code: number, locator: number): number {
 
 /** Key of the grid row layout an end uses (labels, output flags, hardpoint ids). Solid axles pick
  *  by lateral locator (Panhard/none, Watt's link, Jacob's ladder) and bird cage, with a front
- *  variant; torque arm, torque tube and De Dion share the 4-link layouts. Combinations without a
+ *  variant; torque arm, torque tube and De Dion share the 4-link layouts, with their own rows named by
+ *  `rowNames`. Combinations without a
  *  layout of their own give a key with no table (no labels). */
 export function rowLayoutKey(code: number, end: End, locatorIn: number): string {
   const locator = effectiveLateralLocator(code, locatorIn);
@@ -671,8 +678,24 @@ export function rearTypeInfo(f: SuspensionFile): RearTypeInfo {
  * relabels Bellcrank rows for some spring types — not applied here.
  */
 export function rowNames(code: number, opts: { end?: End; lateralLocator?: number } = {}): readonly string[] {
-  return ROW_TITLES[rowLayoutKey(code, opts.end ?? 'rear', opts.lateralLocator ?? 0)] ?? [];
+  const end = opts.end ?? 'rear';
+  const titles = ROW_TITLES[rowLayoutKey(code, end, opts.lateralLocator ?? 0)] ?? [];
+  const own = end === 'rear' && titles.length ? REAR_TYPE_ROWS[decodeSuspensionType(code).t] : undefined;
+  return own ? titles.map((t, row) => own[row] ?? t) : titles;
 }
+
+/**
+ * Rear layouts that share a table but not all of its points, by internal type: the rows that differ. A torque arm or
+ * tube is described by its front mount (row 2), not by upper links; a ladder bar / truck arm has no upper link; a leaf
+ * spring has no arms. A row the type does not have is blank, so it is not offered for editing.
+ */
+const REAR_TYPE_ROWS: Readonly<Record<number, Readonly<Record<number, string>>>> = {
+  6: { 3: '', 4: '' },
+  7: { 3: '', 4: '' },
+  10: { 1: '', 3: '', 4: '', 5: '', 7: '', 8: '' },
+  11: { 2: 'Torque arm, frame mount, in', 3: '', 4: '' },
+  12: { 2: 'Torque tube, front ball joint, in', 3: '', 4: '', 7: '', 8: '' },
+};
 
 /** Row labels of the rear grid of a loaded file. */
 export const rearRowNames = (f: SuspensionFile): readonly string[] =>

@@ -61,7 +61,7 @@ The app reads camber from the solved spin axis. At the front and at an independe
     title: 'Toe, bump steer and roll steer',
     category: 'alignment',
     summary: 'Toe is the steer angle of a wheel relative to the car; bump and roll steer are toe changes caused by suspension travel.',
-    explanation: tex`Toe-in means the front of the wheel points towards the centerline. Toe is often quoted as a length: the difference between the front and rear of the wheel rim, which for a small angle $\theta_t$ is about $D\,\theta_t$ for a whole car, or $\tfrac{D}{2}\,\theta_t$ for one wheel.
+    explanation: tex`Toe-in means the front of the wheel points towards the centerline. Toe is often quoted as a length. Toe plates and a tape measure read the front of the tires against the rear, so one wheel adds $D\,\sin\theta_t$ and an axle the sum of its two wheels. The other convention takes the angle over the tire radius, $\tfrac{D}{2}\,\theta_t$ for one wheel, half as much. The Results panel lets you pick; the angle in degrees is the same either way.
 
 Bump steer is the toe change as the wheel moves vertically. It comes from the tie rod not swinging in the same arc as the steering arm's attachment on the upright: if the rack end, the tie-rod length or its angle is mismatched with the arms' instant center, the wheel steers itself over bumps. Roll steer is the same effect when the body rolls. The bump-steer optimiser moves the rack ends and outer tie-rod end to flatten this curve.
 
@@ -73,9 +73,14 @@ At the front the app measures toe as SAE J670 defines it: the wheel heading (whe
         text: 'toeIn = -asin((z48 - z49) / L)',
       },
       {
-        label: 'Toe as a length at one wheel',
+        label: 'Toe as a length at one wheel, over the tire radius',
         tex: tex`t = \frac{\theta_t}{57.2958}\cdot\frac{D_{\mathrm{toe}}}{2}`,
         text: 'toe_in_inches = toe_deg / 57.2958 * D_toe / 2',
+      },
+      {
+        label: 'Toe as a length at one wheel, as toe plates read',
+        tex: tex`t = D_{\mathrm{toe}}\,\sin\theta_t`,
+        text: 'toe_in_inches = D_toe * sin(toe_deg / 57.2958)',
       },
       {
         label: 'Bump steer (toe gain)',
@@ -265,12 +270,12 @@ At the front the app measures scrub to the true contact patch, across the wheel'
     title: 'Ackermann steering and turn radius',
     category: 'alignment',
     summary: 'With perfect Ackermann the inside wheel steers more so both front wheels turn about one point on the rear-axle line.',
-    explanation: tex`For low-speed turning without tire slip, both front wheels must be perpendicular to lines from a common turn center on the extension of the rear axle. The inside wheel therefore needs more steer than the outside one. The app works out the turn radius from the average steer angle of the two front wheels, then the ideal (Ackermann) angles for that radius, and reports the error between ideal and actual toe for each wheel.`,
+    explanation: tex`For low-speed turning without tire slip, both front wheels must be perpendicular to lines from a common turn center on the extension of the rear axle. The inside wheel therefore needs more steer than the outside one. Each wheel alone would turn the car about the point where its own axle line meets the rear axle line. The app averages the two curvatures those points give (they agree with perfect Ackermann) to get the turn radius, then the ideal (Ackermann) angles for that radius, and reports the error between ideal and actual toe for each wheel.`,
     formulas: [
       {
-        label: 'Turn radius from the average steer angle',
-        tex: tex`\delta = \frac{\theta_{t,1} - \theta_{t,2}}{2}, \qquad R = \frac{\ell}{\tan\delta}`,
-        text: 'delta = (toe_1 - toe_2) / 2; R = WB / tan(delta)',
+        label: 'Turn radius from the two wheels',
+        tex: tex`\frac{1}{R} = \frac{1}{2}\left(\frac{\tan\delta_1}{\ell + \bar{T}\tan\delta_1} + \frac{\tan\delta_2}{\ell - \bar{T}\tan\delta_2}\right), \qquad \delta_1 = -\theta_{t,1},\ \delta_2 = \theta_{t,2}`,
+        text: '1/R = (tan(d1) / (WB + Tavg tan(d1)) + tan(d2) / (WB - Tavg tan(d2))) / 2; d1 = -toe_1, d2 = toe_2 (steer to the right)',
       },
       {
         label: 'Ideal Ackermann angles',
@@ -279,15 +284,15 @@ At the front the app measures scrub to the true contact patch, across the wheel'
       },
       {
         label: 'Ackermann error',
-        tex: tex`e_{A,s} = -\left(\delta_{\mathrm{ideal},s} + \theta_{t,s}^{\mathrm{int}}\right)`,
-        text: 'error_s = -(ideal_s + toeInternal_s)',
+        tex: tex`e_{A,s} = \theta_{t,s} - \theta_{\mathrm{ideal},s}`,
+        text: 'error_s = toe_s - idealToe_s (idealToe = -inner for the inside wheel, +outer for the outside one)',
       },
     ],
     variables: [
       v(tex`\ell`, 'WB', 'wheelbase', U.in),
       v('R', 'R', 'turn radius (shown in ft or m; "None" when the wheels are straight)', U.in),
       v(tex`\bar{T}`, 'Tavg', 'average half track', U.in),
-      v(tex`\delta`, 'delta', 'average steer angle', U.deg),
+      v(tex`\delta_1, \delta_2`, 'd1, d2', 'steer angle of the right and left wheel, to the right', U.deg),
     ],
     functions: ['turnRadius', 'turnRadiusLabel', 'computeFront'],
     citations: [
@@ -297,7 +302,7 @@ At the front the app measures scrub to the true contact patch, across the wheel'
     ],
     implementationNotes: [
       'The turn radius comes from the difference of the two wheels\' toe angles, so on an asymmetric car a pure dive can show a finite radius at zero steer.',
-      'Ideal Ackermann is computed even when the label says "None" (|R| > 9999 ft). With the Preferences "curb to curb" option, T1 + T2 is added to the radius.',
+      'Ideal Ackermann is computed even when the label says "None" (|R| > 9999 ft). With the Preferences "curb to curb" option, the radius is that of the outer front wheel: hypot(|R| + T, WB).',
       NOTE.unverified,
     ],
     related: ['toe-bump-steer'],

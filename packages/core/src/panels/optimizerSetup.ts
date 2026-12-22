@@ -521,6 +521,31 @@ export interface OptimizerSetups {
   classic: ClassicSettings | null;
 }
 
+/** The setups in the other file unit: `len` converts a length (in <-> cm); gains per length go the other way. */
+export function convertOptimizerSetups(o: OptimizerSetups, len: (v: number) => number, metric: boolean): OptimizerSetups {
+  const { smart, classic } = o, unit = len(1);
+  const target = (t: SetupObjective) => {
+    const m = METRIC_INFO[t.metric];
+    return m.num === 'length' ? len(t.target) : m.perLength ? Number((t.target / unit).toPrecision(12)) : t.target;
+  };
+  const axis = (a: AxisSetup): AxisSetup => ({ ...a, min: len(a.min), max: len(a.max) });
+  return {
+    smart: {
+      ...smart,
+      variables: smart.variables.map((v) => ({ ...v, axes: { x: axis(v.axes.x), y: axis(v.axes.y), z: axis(v.axes.z) } })),
+      objectives: smart.objectives.map((t) => ({ ...t, target: target(t) })),
+      sweep: { ...smart.sweep, dive: smart.sweep.dive.map(len), ...(smart.sweep.steer ? { steer: smart.sweep.steer.map(len) } : {}) },
+    },
+    classic: classic && {
+      ...classic, metric,
+      maxRight: len(classic.maxRight), maxLeft: len(classic.maxLeft), maxUp: len(classic.maxUp), maxDown: len(classic.maxDown),
+      maxBack: len(classic.maxBack), maxForward: len(classic.maxForward),
+      ...(classic.targetVertical === undefined ? {} : { targetVertical: len(classic.targetVertical) }),
+      ...(classic.targetHorizontal === undefined ? {} : { targetHorizontal: len(classic.targetHorizontal) }),
+    },
+  };
+}
+
 export const defaultOptimizerSetups = (): OptimizerSetups => ({ smart: defaultSmartSetup(), classic: null });
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

@@ -3,6 +3,7 @@
  * printable tables with only the columns that carry data.
  */
 import type { SuspensionFile } from '../saFile';
+import type { CalcPrefs } from '../frontAArm';
 import { mainScreenReport, type MainScreenReport, type ReportRow } from '../report/mainScreen';
 import type { Analysis } from '../session/analysis';
 import { formatFixed } from '../datum/units';
@@ -11,9 +12,11 @@ import { vehicleFromAnalysis } from './vehicle';
 import { SAFE_RANGES, spanText, type Band, type SafeRange, type SafeRangeId } from '../ranges/safeRanges';
 
 /** Build the report for the current file / motion. */
-export function reportFromAnalysis(f: SuspensionFile, a: Analysis, motion: Motion, comment = ''): MainScreenReport {
+export function reportFromAnalysis(f: SuspensionFile, a: Analysis, motion: Motion, comment = '', prefs?: CalcPrefs): MainScreenReport {
   const vehicle = a.front || a.rear ? vehicleFromAnalysis(f, a, motion) : null;
-  return mainScreenReport({ front: a.front, rear: a.rear, vehicle, comment, metric: f.metric });
+  const r = mainScreenReport({ front: a.front, rear: a.rear, vehicle, comment, metric: f.metric, moved: !isZeroMotion(motion) });
+  if (prefs?.toeReading === 'plates') for (const s of r.sections) for (const row of s.rows) if (/^Toe(-in| change|-in gain), (in|cm)\b/.test(row.title)) row.title = row.title.replace(',', ' (toe plates),');
+  return { ...r, warnings: [...a.limits.front.map((x) => `Front: ${x}`), ...a.limits.rear.map((x) => `Rear: ${x}`), ...r.warnings] };
 }
 
 type CellKey = 'Ls' | 'Lc' | 'Ld' | 'Rs' | 'Rc' | 'Rd';

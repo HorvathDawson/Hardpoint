@@ -5,7 +5,8 @@
  *   C = c t²  (four dampers on the sliders, each moving t / 2 per radian),   ζ = C / (2 √(K I)),
  * and a step in lateral acceleration overshoots the steady roll by exp(-π ζ / √(1 - ζ²)).
  * Heave and pitch: coordinates (dive, pitch) about the ground under the front axle, the CG at x = -a,
- *   K = [[2k_f + 2k_r, -2k_r L], [-2k_r L, 2k_r L² - M g h + M g R]],   M = M [[1, -a], [-a, a² + h²]] + diag(0, I_yy)
+ *   K = [[2k_f + 2k_r, -2k_r L], [-2k_r L, 2k_r L² - M g h + M g R]],   M = M [[1, -a], [-a, a²]] + diag(0, I_yy)
+ *   (the wheels roll freely, so the CG does not move fore-aft as the body pitches: no h²)
  * (+ M g R: a rigid wheel pitched with the body rolls on the ground, its slider's travel s = x0 tan θ + R (sec θ - 1), so
  * each spring's preload adds F0 ∂²s/∂θ² = F0 R).
  */
@@ -67,7 +68,7 @@ describe('body modes on the slider car (closed forms)', () => {
     const m = bodyModes(car(null, null));
     const a = L / 2; // equal corner weights
     const k11 = 2 * KF + 2 * KR, k12 = -2 * KR * L, k22 = 2 * KR * L * L - M * G * H + M * G * R;
-    const m11 = M, m12 = -M * a, m22 = M * (a * a + H * H) + IYY;
+    const m11 = M, m12 = -M * a, m22 = M * a * a + IYY;
     // det(K - λ M) = 0
     const A = m11 * m22 - m12 * m12, B = -(k11 * m22 + k22 * m11 - 2 * k12 * m12), C = k11 * k22 - k12 * k12;
     const disc = Math.sqrt(B * B - 4 * A * C);

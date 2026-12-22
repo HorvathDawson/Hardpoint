@@ -109,27 +109,58 @@ const round = (v: number, d: number) => {
   return Math.round(v * f) / f + 0;
 };
 
-function geometry(doc: NativeDoc, link: OnshapeLink) {
+export interface LinkFrame {
+  /** Link units per file length unit. */
+  s: number;
+  /** Wheelbase in link units, null when neither the link nor the document gives one. */
+  wb: number | null;
+  /** Document fore-aft / height (link units, end frame) -> Onshape y / z. */
+  toYz: (end: End, z: number, y: number) => [number, number];
+  /** Onshape y / z -> document fore-aft / height (link units, end frame). */
+  toZy: (end: End, oy: number, oz: number) => [number, number];
+}
+
+/**
+ * The document measures along and square to the ground; Onshape's z need not (a raked car). The two frames are one
+ * rotation apart in side view: the ground line runs through z = ground.front at y = 0 and z = ground.rear at the
+ * wheelbase, and each end's frame hangs on its wheel center (y = 0 or the wheelbase, one loaded radius off that line).
+ */
+export function linkFrame(doc: NativeDoc, link: OnshapeLink): LinkFrame {
   const s = MM_PER[doc.units.length] / MM_PER[link.units];
   const wb = link.wheelbase ?? (doc.vehicle.wheelbase === null ? null : doc.vehicle.wheelbase * s);
-  const groundAt = (y: number) => (wb ? link.ground.front + ((link.ground.rear - link.ground.front) * y) / wb : link.ground.front);
-  return { s, wb, groundAt };
+  const rake = wb ? Math.atan2(link.ground.rear - link.ground.front, wb) : 0;
+  const c = Math.cos(rake), sn = Math.sin(rake);
+  const hub = (end: End) => {
+    const circ = Object.values(doc[end].setup?.tireCircumference ?? {}).filter((v): v is number => typeof v === 'number' && v > 0);
+    const r = circ.length ? ((circ.reduce((a, b) => a + b, 0) / circ.length) * s) / (2 * Math.PI) : 0;
+    return { r, y: end === 'front' ? 0 : wb ?? 0, z: link.ground[end] + r / c, fwd: end === 'front' ? 1 : -1 };
+  };
+  const at = { front: hub('front'), rear: hub('rear') };
+  return {
+    s, wb,
+    toYz: (end, z, y) => {
+      const h = at[end], u = h.fwd * z, v = y - h.r;
+      return [h.y + u * c - v * sn, h.z + u * sn + v * c];
+    },
+    toZy: (end, oy, oz) => {
+      const h = at[end], dy = oy - h.y, dz = oz - h.z;
+      return [h.fwd * (dy * c + dz * sn), h.r - dy * sn + dz * c];
+    },
+  };
 }
 
 /** Document point (end frame, file units) -> Onshape point. Null when the rear needs a wheelbase that is missing. */
-function toOnshape(p: [number, number, number], end: End, side: Side, g: ReturnType<typeof geometry>): [number, number, number] | null {
+function toOnshape(p: [number, number, number], end: End, side: Side, g: LinkFrame): [number, number, number] | null {
+  if (end === 'rear' && g.wb === null) return null;
   const [x, y, z] = p.map((v) => v * g.s) as [number, number, number];
-  const oy = end === 'front' ? z : g.wb === null ? null : g.wb - z;
-  if (oy === null) return null;
-  return [side === 'L' ? x : -x, oy, y + g.groundAt(oy)];
+  return [side === 'L' ? x : -x, ...g.toYz(end, z, y)];
 }
 
 /** Onshape point -> document point (end frame, file units). */
-function fromOnshape(p: [number, number, number], end: End, side: Side, g: ReturnType<typeof geometry>): [number, number, number] | null {
-  const [ox, oy, oz] = p;
-  const z = end === 'front' ? oy : g.wb === null ? null : g.wb - oy;
-  if (z === null) return null;
-  return [(side === 'L' ? ox : -ox) / g.s, (oz - g.groundAt(oy)) / g.s, z / g.s];
+function fromOnshape(p: [number, number, number], end: End, side: Side, g: LinkFrame): [number, number, number] | null {
+  if (end === 'rear' && g.wb === null) return null;
+  const [z, y] = g.toZy(end, p[1], p[2]);
+  return [(side === 'L' ? p[0] : -p[0]) / g.s, y / g.s, z / g.s];
 }
 
 const complete = (v: Xyz): v is [number, number, number] => v.every((c) => typeof c === 'number');
@@ -152,7 +183,7 @@ export function checkOnshapeLink(doc: NativeDoc, link: OnshapeLink): string[] {
 
 /** The variables for a document: ground and wheelbase first, then every linked point (left, then right if not mirrored). */
 export function onshapeVariables(doc: NativeDoc, link: OnshapeLink): OnshapeExport {
-  const g = geometry(doc, link);
+  const g = linkFrame(doc, link);
   const d = link.units === 'in' ? 4 : link.units === 'cm' ? 3 : 2;
   const tol = link.units === 'in' ? 0.002 : link.units === 'cm' ? 0.005 : 0.05;
   const variables: OnshapeVariable[] = [];
@@ -223,7 +254,7 @@ export function applyOnshapeVariables(doc: NativeDoc, link: OnshapeLink, values:
     wheelbase: values.get('wb') ?? link.wheelbase,
     ground: { front: values.get('ground_f') ?? link.ground.front, rear: values.get('ground_r') ?? link.ground.rear },
   };
-  const g = geometry(doc, eff);
+  const g = linkFrame(doc, eff);
   const d = doc.units.length === 'in' ? 4 : 3;
   const out = JSON.parse(JSON.stringify(doc)) as NativeDoc;
   const changed: OnshapeImport['changed'] = [];

@@ -432,7 +432,8 @@ export function resolveOutputId(idOrLabel: string): string | undefined {
   const exact = LABELS[n] ?? LABELS[n.replace(/ static$/, '')];
   if (exact) return exact;
   // Rear Results labels ("Spring angle, front view (static)", units/catalog REAR_VALUE_LABELS)
-  const rear = rearValueKey(s)?.replace(/(Static|Current)$/, '');
+  // with or without the report's unit suffix ("Spring angle, front view, deg")
+  const rear = (rearValueKey(s) ?? rearValueKey(s.replace(/, [^,]*$/, '')))?.replace(/(Static|Current)$/, '');
   if (rear && OUTPUT_TOPICS[`rear:${rear}`]) return `rear:${rear}`;
   // Humanised rear keys ("Ic Height Static", "Svsa Static").
   const camel = n.replace(/ static$/, '').replace(/ (\w)/g, (_, c: string) => c.toUpperCase());

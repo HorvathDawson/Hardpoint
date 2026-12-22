@@ -3,17 +3,18 @@
  * Adjust Ride Height "Jacking on Spring", on the engine (engineBridge/frontEngine.ts, frontAdjust.ts), plus the grid
  * write-back.
  */
-import type { CalcPrefs, CornerSolve } from '../frontAArm';
+import { rigidMap, type CalcPrefs, type CornerSolve } from '../frontAArm';
 import { toeLength } from '../geometry/wheel';
 import { frontSuspensionType, SuspensionType } from '../frontType';
-import { bodyToGround, frontEngineModel, isoToFile, solveFrontAtPose, spinnerPose, type PoseChassis } from '../engineBridge/frontEngine';
+import { bodyToGround, chassisMover, frontEngineModel, isoToFile, solveFrontAtPose, spinnerPose, type FrontEngineModel, type FrontPoseSide, type PoseChassis } from '../engineBridge/frontEngine';
 import { shiftedModel, springHeldPose, type HeldLength, type PivotShift } from '../engineBridge/frontAdjust';
-import type { Side, SuspensionFile } from '../saFile';
+import { FrontRow as F, type Side, type SuspensionFile } from '../saFile';
+import { springBodyOf } from '../vehicle/springBody';
 import { cross, dist, norm, sub, type Vec3 } from '../vec3';
 
 /** Distance from c to the line through a and b. */
 const perpDist = (a: Vec3, b: Vec3, c: Vec3): number => norm(cross(sub(b, a), sub(c, a))) / dist(a, b);
-import { cellText, rebuild } from './fileEdit';
+import { cellText, rebuild, storePoint } from './fileEdit';
 
 /** Pivot move of the A-arm path (SHIMNEW / Nas-Arms). */
 export interface ArmPivotMove {
@@ -58,6 +59,8 @@ export interface AdjustSide {
   track: number;
   /** Moved / posed chassis points of the solve (as available for the suspension type). */
   chassis: PoseChassis;
+  /** The corner's other points at the solved state (steering box, sensor, roll bar, bellcrank...), by grid row. */
+  others: ReadonlyMap<number, Vec3>;
   /** Ground correction (always 0: the engine holds exact ground contact). */
   corr: number;
 }
@@ -79,6 +82,35 @@ export interface AdjustSolution {
   /** The solve did not give finite results (outputs are cleared). */
   failed: boolean;
   unverified: true;
+}
+
+/** Rows of points fixed to the body that `PoseChassis` does not carry. */
+const BODY_ROWS = [
+  F.SteeringSwivelAxisUpper, F.SteeringSwivelAxisLower, F.CenterLinkPivots, F.SteeringSensorRack, 15,
+  F.UpperShockMount, F.UpperSensorMount, F.BellcrankAxisFront, F.BellcrankAxisRear, 25, F.PushrodMountOnBellcrank, F.RollBarOnFrame,
+];
+
+/** Where the points of side `s` that the corner solve does not report end up at the pose: the body's own move with it, the
+ *  moving ends with the arm or upright that carries them. */
+function otherPoints(f: SuspensionFile, model: FrontEngineModel, pose: { dive: number; roll: number }, s: Side, p: FrontPoseSide, strut: boolean): Map<number, Vec3> {
+  const out = new Map<number, Vec3>();
+  const at = (row: number) => storePoint(f, 'front', row - 1, s);
+  const move = chassisMover(model, spinnerPose(model, { ...pose, steer: 0 }));
+  const put = (row: number, map: ((q: Vec3) => Vec3) | null) => {
+    const q = at(row);
+    if (q && map) out.set(row, map(q));
+  };
+  for (const row of BODY_ROWS) put(row, (q) => move(s, q));
+  const { solve, chassis: c } = p;
+  const lbj = at(F.LowerBallJoint)!, top = at(strut ? F.UpperFramePivotFront : F.UpperBallJoint)!;
+  const upright = rigidMap(lbj, top, at(F.TieRodOnSpindle)!, solve.lbj, solve.ubj, solve.trSpindle);
+  const lowerArm = rigidMap(lbj, at(F.LowerFramePivotFront)!, at(F.LowerFramePivotRear)!, solve.lbj, c.lfpf, c.lfpr);
+  const spring = springBodyOf(f, 'front');
+  const upper = strut || !c.pt5 ? null : rigidMap(top, at(F.UpperFramePivotFront)!, at(F.UpperFramePivotRear)!, solve.ubj, c.pt5, c.pt4);
+  put(F.LowerSensorMount, spring === 'upright' ? upright : spring === 'upperArm' ? upper : lowerArm);
+  put(F.RollBarOnArms, lowerArm);
+  if (strut) put(F.LowerShockMount, upright);
+  return out;
 }
 
 /** Solve a pivot / strut-top move on the engine: pivot moved with link lengths kept, body settled with the springs
@@ -112,7 +144,10 @@ function solveAdjustEngine(f: SuspensionFile, move: AdjustMove, opts: AdjustSolv
   const sides = {} as Record<Side, AdjustSide>;
   for (const s of ['R', 'L'] as Side[]) {
     const p = at[s];
-    sides[s] = { solve: p.solve, camber: p.camber, caster: p.caster, toeIn: p.toeIn, track: p.track, chassis: p.chassis, corr: 0 };
+    sides[s] = {
+      solve: p.solve, camber: p.camber, caster: p.caster, toeIn: p.toeIn, track: p.track, chassis: p.chassis, corr: 0,
+      others: p.ok ? otherPoints(f, model, settle, s, p, strut) : new Map(),
+    };
   }
   const sel = sides[side];
   let upperArmTrueLength: number | null = null;
@@ -171,11 +206,15 @@ export function solveJacking(f: SuspensionFile, move: JackingMove): JackingSolut
   }
   const dive = -move.centerChange;
   const roll = (-move.roll * 180) / Math.PI;
-  const at = solveFrontAtPose(f, { dive, roll });
+  const model = frontEngineModel(f);
+  const at = solveFrontAtPose(f, { dive, roll }, model);
   const sides = {} as Record<Side, AdjustSide>;
   for (const s of ['R', 'L'] as Side[]) {
     const p = at[s];
-    sides[s] = { solve: p.solve, camber: p.camber, caster: p.caster, toeIn: p.toeIn, track: p.track, chassis: p.chassis, corr: 0 };
+    sides[s] = {
+      solve: p.solve, camber: p.camber, caster: p.caster, toeIn: p.toeIn, track: p.track, chassis: p.chassis, corr: 0,
+      others: p.ok ? otherPoints(f, model, { dive, roll }, s, p, strut) : new Map(),
+    };
   }
   return { kind: strut ? 'strut' : 'arm', move, sides, dive, roll, failed: !at.R.ok || !at.L.ok, unverified: true };
 }
@@ -189,10 +228,10 @@ export interface WriteBackOpts {
 
 /**
  * Write a solved independent front back into the file grid for BOTH sides: the chassis pivots, rack end, tie-rod
- * outer end, LBJ and UBJ (strut: strut top / bottom) and the spring pads, only into cells that are non-blank;
+ * outer end, LBJ and UBJ (strut: strut top / bottom), the spring pads and every other point of the corner (steering box,
+ * sensor, roll bar, bellcrank), only into cells that are non-blank;
  * then caster, camber, toe (deg), toe as a length if asked, and the half track. Values are written at full
  * precision.
- * Non-rack steering linkages (rows 10/11) are not written back.
  */
 export function writeBack(f: SuspensionFile, sol: Pick<AdjustSolution, 'kind' | 'sides'>, opts: WriteBackOpts = {}): SuspensionFile {
   const g: [string[][], string[][]] = [f.grid[0].map((r) => r.slice()), f.grid[1].map((r) => r.slice())];
@@ -211,8 +250,10 @@ export function writeBack(f: SuspensionFile, sol: Pick<AdjustSolution, 'kind' | 
     };
     pt(7, d.chassis.lfpr);
     pt(6, d.chassis.lfpf);
-    pt(3, d.chassis.pt4);
-    pt(2, d.chassis.pt5);
+    if (sol.kind === 'arm') {
+      pt(3, d.chassis.pt4);
+      pt(2, d.chassis.pt5);
+    }
     pt(8, d.chassis.trRack);
     pt(16, d.chassis.upperSpring);
     pt(17, d.solve.lowerSpring);
@@ -226,6 +267,7 @@ export function writeBack(f: SuspensionFile, sol: Pick<AdjustSolution, 'kind' | 
     } else {
       pt(0, d.solve.ubj);
     }
+    for (const [row, p] of d.others) if (row !== F.UpperShockMount || !d.chassis.upperShock) pt(row - 1, p);
     // alignment cells: unconditional writes (no blank check)
     put(39, base, d.caster, false);
     put(38, base, d.camber, false);

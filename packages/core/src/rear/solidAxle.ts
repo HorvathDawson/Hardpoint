@@ -5,7 +5,7 @@
  * rigid axle on its links, locator and tires at the body pose of the spinners.
  *
  * Outputs (same `RearResult` keys as the main screen):
- *  - gains = derivatives at ride height per file unit of squat (1 in, or 1 cm metric): camber, toe, axle steer, pinion;
+ *  - gains = derivatives at ride height per gains step of squat (1 in, or 2.5 cm metric), as the front: camber, toe, axle steer, pinion;
  *  - the side-view IC of each side FROM THE MOTION: the point of that wheel's plane with no fore-aft / vertical velocity
  *    relative to the body when the body heaves; anti-squat = 100 tan / (CG height / wheelbase) with tan the slope of the
  *    line from the axle-fixed contact patch to that IC (a live axle reacts the drive torque in its housing; De Dion:
@@ -21,8 +21,9 @@
  */
 import { AX, AXLE_OK, axleDesignState, axleToBody, axleWheel, crankPoint, groundPlane, PL, solveAxle, type Pt } from '../engine';
 import { bodyToGround, type EnginePose } from '../engineBridge/frontEngine';
+import { gainsDiveOf } from '../frontAArm';
 import { toeLength } from '../geometry/wheel';
-import type { Side, SuspensionFile } from '../saFile';
+import { wheelbaseOf, type Side, type SuspensionFile } from '../saFile';
 import { wheelRateOf as wheelRate } from '../geometry/chassis';
 import { engineFormat, REAR_SIDES, fixedSigned } from './independent';
 import type { SolidRearType } from './rearType';
@@ -259,12 +260,12 @@ export function computeSolidAxle(file: SuspensionFile, type: SolidRearType, stat
   const yawDeg = (a: AxleAt) => Math.atan2(a.st[AX.R + 3], a.st[AX.R]) * DEG;
   const pitchDeg = (a: AxleAt) => Math.atan2(a.st[AX.R + 2], a.st[AX.R]) * DEG;
   const axleRollDeg = (a: AxleAt) => { const l = vecToGround(a.pose, rot(a.st, [0, 1, 0])); return Math.atan2(l[2], l[1]) * DEG; };
-  const perUnit = (lo: AxleAt, hi: AxleAt, f: (a: AxleAt) => number) => ((f(hi) - f(lo)) / (2 * H_SQUAT)) * k;
+  const perStep = (lo: AxleAt, hi: AxleAt, f: (a: AxleAt) => number) => ((f(hi) - f(lo)) / (2 * H_SQUAT)) * gainsDiveOf(file.metric) * k;
 
   const circ = [rearCell(file, SOLID_ROW.tireCirc, 0), rearCell(file, SOLID_ROW.tireCirc, 3)];
   const sgnToe = toeOut ? -1 : 1;
   const cgH = file.vehicle.cgHeight ?? 0;
-  const wb = file.vehicle.wheelbase || 100;
+  const wb = wheelbaseOf(file);
   const deDion = type.t604 === 16;
   const clamp999 = (v: number) => Math.max(-999, Math.min(999, v));
 
@@ -306,10 +307,10 @@ export function computeSolidAxle(file: SuspensionFile, type: SolidRearType, stat
   REAR_SIDES.forEach((s, ii) => {
     const i = ii as 0 | 1;
     const [lo, hi] = nS.heave;
-    // ---- gains at ride height per file unit of squat
+    // ---- gains at ride height per gains step of squat
     if (lo.ok && hi.ok) {
-      values[`camberGain_${s}`] = dv(perUnit(lo, hi, (a) => camberDeg(a, i)), 2);
-      values[`toeInGain_${s}`] = dv(toeLength(perUnit(lo, hi, (a) => toeInRad(a, i)) * sgnToe * DEG, circ[i]), 2);
+      values[`camberGain_${s}`] = dv(perStep(lo, hi, (a) => camberDeg(a, i)), 2);
+      values[`toeInGain_${s}`] = dv(toeLength(perStep(lo, hi, (a) => toeInRad(a, i)) * sgnToe * DEG, circ[i], prefs.toeReading === 'plates' ? 'plates' : 'radius'), 2);
     }
     values[`camber_${s}`] = dv(camberDeg(C0, i), 2);
     values[`toeIn_${s}`] = dv(sgnToe * toeInRad(C0, i) * DEG, 2);
@@ -365,7 +366,7 @@ export function computeSolidAxle(file: SuspensionFile, type: SolidRearType, stat
   // ---- axle attitude: steer (yaw relative to the body), roll (in the ground frame), lateral shift (ground)
   {
     const [lo, hi] = nS.heave;
-    if (lo.ok && hi.ok) values.axleSteerGain = dv(perUnit(lo, hi, yawDeg), 3);
+    if (lo.ok && hi.ok) values.axleSteerGain = dv(perStep(lo, hi, yawDeg), 3);
     values.axleSteer = dv(yawDeg(C0), 3);
     values.axleRoll = dv(axleRollDeg(C0), 3);
     // the axle's lateral shift relative to the body (+ towards side 1)
@@ -388,21 +389,23 @@ export function computeSolidAxle(file: SuspensionFile, type: SolidRearType, stat
   const pinionCell = (row: number) => { const r = file.rear.get(row); const v = r?.L[0]; return v !== null && v !== undefined ? v : (r?.R[0] ?? 0); };
   const pinAngle = pinionCell(SOLID_ROW.pinionAngle), pinUJ = pinionCell(SOLID_ROW.pinionUJ), transUJ = pinionCell(SOLID_ROW.transUJ);
   const shaft = pinionCell(SOLID_ROW.driveshaft);
-  const D1 = circ[0] / Math.PI;
-  const yPin = D1 > 24 && !metric ? D1 / 2 - 2 : D1 > 60 && metric ? D1 / 2 - 5 : D1 / 2.4;
-  const pinion0: V3 = [10 * k, 0, yPin * k];
+  // nominal pinion U-joint: 10 in ahead of the axle, a little under its center; both sized in inches in every file
+  const inch = metric ? 2.54 : 1;
+  const D1 = circ[0] / Math.PI / inch;
+  const yPin = (D1 > 24 ? D1 / 2 - 2 : D1 / 2.4) * inch, xPin = 10 * inch;
+  const pinion0: V3 = [xPin * k, 0, yPin * k];
   const a150 = (-pinAngle + pinUJ) / DEG;
-  const trans: V3 = [(10 + shaft * Math.cos(a150)) * k, 0, (yPin + shaft * Math.sin(a150)) * k];
+  const trans: V3 = [(xPin + shaft * Math.cos(a150)) * k, 0, (yPin + shaft * Math.sin(a150)) * k];
   {
     const [lo, hi] = nS.heave;
     // pinion angle change = the axle's pitch relative to the body (nose up +)
-    if (lo.ok && hi.ok) values.pinionAngleChangeGain = dv(-perUnit(lo, hi, pitchDeg), 2);
+    if (lo.ok && hi.ok) values.pinionAngleChangeGain = dv(-perStep(lo, hi, pitchDeg), 2);
     const change = -pitchDeg(C0);
     const pin = fileG(C0, E.carried(C0, pinion0)), tr = fileG(C0, trans);
     const shaftAngle = Math.atan2(tr[1] - pin[1], tr[2] - pin[2]) * DEG;
     const p660 = -pinAngle + change;
     values.pinionAngle = dv(-p660, 2);
-    const small = Math.abs(shaft) < 5;
+    const small = Math.abs(shaft) < 5 * inch; // no driveshaft entered
     values.pinionUJointAngle = dv(small ? pinUJ : -(p660 - shaftAngle), 2);
     values.transUJointAngle = dv(small ? transUJ : shaftAngle - (-pinAngle + pinUJ - transUJ), 2);
     values.driveshaftLength = dv(Math.hypot(tr[0] - pin[0], tr[1] - pin[1], tr[2] - pin[2]), 2);

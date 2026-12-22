@@ -168,7 +168,7 @@ export function frontQuantities(
     v[2] = cu.camber;
     v[3] = r.rollCenter.current.lateral;
     v[4] = r.rollCenter.current.height;
-    v[5] = sgnToe * toeLength(toeIn, inp.tireCircumference);
+    v[5] = sgnToe * toeLength(toeIn, inp.tireCircumference, o.prefs?.toeReading);
     v[6] = out.track.current === null ? null : inp.track - out.track.current;
     v[7] = sgnToe * r.turn.error[n];
     v[8] = out.casterTrail.current;
@@ -280,7 +280,7 @@ export function rearQuantities(f: SuspensionFile, st: SweepState, o: QuantityOpt
     v[3] = val('rollCenterLateral');
     v[4] = val('rollCenterHeight');
     const circ = scalar(f, F.TireCircumference, s, 'rear');
-    v[5] = v[0] !== null && circ !== null ? toeLength(v[0], circ) : null;
+    v[5] = v[0] !== null && circ !== null ? toeLength(v[0], circ, prefs.toeReading === 'plates' ? 'plates' : 'radius') : null;
     v[7] = 0; // Ackermann error, anti-dive: front only
     v[8] = solid ? 0 : null;
     v[9] = 0;

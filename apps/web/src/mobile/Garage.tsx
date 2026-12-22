@@ -2,7 +2,7 @@
 import { useStore } from '../app/store';
 import { examples } from '../app/io';
 import { openFileDialog } from '../app/platform';
-import { UNIT_PRESETS, restoreAction, withUnitPreset, type UnitPresetId } from '@sa/core';
+import { TOE_READING_OPTIONS, UNIT_PRESETS, restoreAction, withUnitPreset, type ToeReading, type UnitPresetId } from '@sa/core';
 import { loadAutosave, loadSettings, saveSettings } from '../app/platform';
 import { FULL_APP_KEY, hasAutosave, saveLastPick } from './boot';
 
@@ -29,6 +29,10 @@ export function Garage({ onDone }: { onDone: () => void }) {
     const prefs = withUnitPreset(state.units, id);
     dispatch({ type: 'setUnits', prefs });
     saveSettings({ ...loadSettings(), units: prefs });
+  };
+  const setToe = (toeReading: ToeReading) => {
+    dispatch({ type: 'setPrefs', patch: { toeReading } });
+    saveSettings({ ...loadSettings(), toeReading });
   };
   const fullApp = () => {
     try {
@@ -59,6 +63,12 @@ export function Garage({ onDone }: { onDone: () => void }) {
               {p.label}
             </option>
           ))}
+        </select>
+      </label>
+      <label className="m-units">
+        <span>Toe length</span>
+        <select value={state.prefs.toeReading ?? 'radius'} onChange={(e) => setToe(e.target.value as ToeReading)}>
+          {TOE_READING_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </label>
       <ul className="m-cars">

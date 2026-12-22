@@ -3,6 +3,8 @@
  * The strut axis runs from its chassis mount (file row "McPherson Strut, Top") through a point
  * rigid with the upright (row "McPherson Strut, Bottom").
  */
+import type { CornerBody } from './engine/corner/kernel';
+import { springBodyOf } from './vehicle/springBody';
 import type { CornerSolve } from './frontAArm';
 import { FrontRow as F, point, scalar, type Side, type SuspensionFile } from './saFile';
 import type { Vec3 } from './vec3';
@@ -17,11 +19,13 @@ export interface StrutInputs {
   lbj: Vec3; // lower ball joint
   trSpindle: Vec3; // outer tie-rod end
   upperSpring?: Vec3 | null; // spring pad on the chassis
-  lowerSpring?: Vec3 | null; // spring pad on the lower arm
+  lowerSpring?: Vec3 | null; // moving end of the spring, on `springBody`
   upperShock?: Vec3 | null; // informational (the strut is the shock)
   lowerShock?: Vec3 | null; // informational
   upperSensor?: Vec3 | null;
-  lowerSensor?: Vec3 | null; // on the lower arm
+  lowerSensor?: Vec3 | null; // on `springBody`
+  /** What the lower spring, shock and sensor ends move with (vehicle/springBody.ts; the lower arm when absent). */
+  springBody?: CornerBody;
   rollBarOnArm?: Vec3 | null; // on the lower arm
   track: number;
   tireCircumference: number;
@@ -50,6 +54,7 @@ export function strutInputs(f: SuspensionFile, s: Side): StrutInputs {
     lowerShock: point(f, F.LowerShockMount, s),
     upperSensor: point(f, F.UpperSensorMount, s),
     lowerSensor: point(f, F.LowerSensorMount, s),
+    springBody: springBodyOf(f, 'front'),
     rollBarOnArm: point(f, F.RollBarOnArms, s),
     track: scalar(f, F.Track, s) ?? 0,
     tireCircumference: scalar(f, F.TireCircumference, s) ?? 0,
