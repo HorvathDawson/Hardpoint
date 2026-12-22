@@ -11,6 +11,7 @@ import type { End, SuspensionFile } from '../saFile';
 import { FRONT_OUTPUT_QUANTITIES, rearValueLabel, rearValueQuantity } from '../units/catalog';
 import { displayUnitLabel, formatInUnits, parseInUnits, toDisplayUnits, type QuantityKind, type UnitContext } from '../units/quantities';
 import { formatFixed, parsePlainNumber } from '../datum/units';
+import { gainsDiveText } from '../session/results';
 
 export type GlobalEditId = 'widenTrack' | 'lowerBody' | 'rideHeightKinematic' | 'setWheelbase' | 'shiftForeAft' | 'rake' | 'scaleGeometry';
 
@@ -194,8 +195,8 @@ const FRONT_LABELS: Record<string, [string, QuantityKind]> = {
   icLeft: ['IC lateral', 'length'],
   antiDive: ['Anti-dive', 'percent'],
   springLength: ['Spring length', 'length'],
-  camberGain: ['Camber gain (per gains dive)', 'angle'],
-  toeGain: ['Toe-in gain (per gains dive)', 'length'],
+  camberGain: ['Camber gain', 'angle'],
+  toeGain: ['Toe-in gain', 'length'],
   motionRatioSpring: ['Motion ratio spring', 'ratio'],
   upperArmLength: ['Upper arm length', 'length'],
   lowerArmLength: ['Lower arm length', 'length'],
@@ -245,7 +246,8 @@ export function previewRows(deltas: readonly OutputDelta[], uc: UnitContext): Pr
     const fmt = (v: number) => (kind === 'none' || kind === 'ratio' || kind === 'percent' ? formatFixed(v, dec ?? 2) : formatInUnits(v, kind, uc));
     const id = `${d.end}:${base}`;
     const label = previewLabel(d.end, base);
-    const unit = kind === 'none' || kind === 'ratio' ? '' : kind === 'percent' ? '%' : displayUnitLabel(kind, uc);
+    const plainUnit = kind === 'none' || kind === 'ratio' ? '' : kind === 'percent' ? '%' : displayUnitLabel(kind, uc);
+    const unit = d.end === 'front' && (base === 'camberGain' || base === 'toeGain') ? `${plainUnit} / ${gainsDiveText(uc.metric ? 2.5 : 1, uc)}` : plainUnit;
     const deltaDisp = kind === 'none' || kind === 'ratio' || kind === 'percent' ? d.delta : toDisplayUnits(d.after, kind, uc) - toDisplayUnits(d.before, kind, uc);
     const after = fmt(d.after);
     const cell: PreviewCell = { before: fmt(d.before), after, delta: signed(deltaDisp, (after.split('.')[1] ?? '').length), changed: fmt(d.before) !== after };

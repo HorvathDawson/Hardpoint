@@ -27,7 +27,6 @@ export function ReportPanel() {
   return (
     <div className="panel">
       <div className="panel-head no-print">
-        <span className="panel-title">Report</span>
         <input className="input" style={{ flex: 1, height: 24 }} placeholder="Report comment (printed under the title)" value={comment} onChange={(e) => setComment(e.target.value)} />
         <button className="btn small primary" onClick={print} title="Print the report only">
           Print…
@@ -92,7 +91,7 @@ export function ReportPanel() {
                       </td>
                     ) : (
                       r.cells.map((c, k) => (
-                        <td key={k} className={`num ${bandClass(r.cellBands[k])}`} title={bandTitle(r.range, r.cellBands[k])}>
+                        <td key={k} className={`num ${bandClass(r.cellBands[k])}`} title={bandTitle(r.range, r.cellBands[k], derived.uc)}>
                           {c}
                         </td>
                       ))

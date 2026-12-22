@@ -67,6 +67,22 @@ export function MotionPanel() {
     return () => cancelAnimationFrame(raf);
   }, [playing, dispatch]);
 
+  // a new file starts from rest, with the move's range in that file's length unit (inches or centimetres)
+  const doc = state.doc?.name;
+  const preset = useRef('bump');
+  if (program.preset) preset.current = program.preset;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setPlaying(false);
+    live.current.t = 0;
+    setTime(0);
+    act({ type: 'preset', id: preset.current, metric });
+  }, [doc, metric]);
+
   const set = (key: MotionKey, v: number) => {
     if (playing && program.channels[key].enabled) act({ type: 'pauseChannel', key });
     dispatch({ type: 'setMotion', patch: { [key]: v } });
@@ -101,6 +117,11 @@ export function MotionPanel() {
       const m = tableFrameAt(table, t, TABLE_FPS * program.speed, false);
       if (m) dispatch({ type: 'setMotion', patch: { dive: m.dive, roll: m.roll, steer: m.steer } });
     } else if (anyEnabled) dispatch({ type: 'setMotion', patch: programPatch(scaled, t) });
+  };
+  /** A paused move is re-posed at once, so the choice is seen without pressing play. */
+  const changeAmount = (a: number) => {
+    setAmount(a);
+    if (!playing && anyEnabled && live.current.t > 0) dispatch({ type: 'setMotion', patch: programPatch(scaleProgram(program, a / 100), live.current.t) });
   };
   const toggleRef = useRef(togglePlay);
   toggleRef.current = togglePlay;
@@ -195,25 +216,43 @@ export function MotionPanel() {
         >
           {playing ? '❚❚' : '▶'}
         </button>
-        <div className="moves" role="radiogroup" aria-label="Move">
-          {MOTION_PRESETS.map((p) => {
-            const on = source === 'channels' && program.preset === p.id;
-            return (
-              <button
-                key={p.id}
-                role="radio"
-                aria-checked={on}
-                className={`move${on ? ' on' : ''}`}
-                disabled={!state.doc}
-                onClick={() => runPreset(p.id)}
-                title={p.description}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-          {source === 'channels' && anyEnabled && !program.preset && <span className="move on custom" title="Set under Manual">Custom</span>}
-          {source === 'table' && <span className="move on custom">Table <Unv /></span>}
+        <div className="player-main">
+          <div className="moves" role="radiogroup" aria-label="Move">
+            {MOTION_PRESETS.map((p) => {
+              const on = source === 'channels' && program.preset === p.id;
+              return (
+                <button
+                  key={p.id}
+                  role="radio"
+                  aria-checked={on}
+                  className={`move${on ? ' on' : ''}`}
+                  disabled={!state.doc}
+                  onClick={() => runPreset(p.id)}
+                  title={p.description}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+            {source === 'channels' && anyEnabled && !program.preset && <span className="move on custom" title="Set under Manual">Custom</span>}
+            {source === 'table' && <span className="move on custom">Table <Unv /></span>}
+          </div>
+          <div className="timeline">
+            <label className="sr-only" htmlFor="motion-time">Timeline</label>
+            <input
+              id="motion-time"
+              name="motion-time"
+              type="range"
+              min={0}
+              max={cycle > 0 ? cycle : 1}
+              step={0.01}
+              value={cycle > 0 ? phaseT : 0}
+              disabled={!state.doc || cycle <= 0}
+              onChange={(e) => scrub(Number(e.target.value))}
+              aria-label="Timeline: drag to any moment of the move"
+            />
+            <span className="muted small num">{formatFixed(phaseT, 1)} / {formatFixed(cycle, 1)} s</span>
+          </div>
         </div>
       </div>
       <div className="player-row">
@@ -228,8 +267,8 @@ export function MotionPanel() {
             step={5}
             value={amount}
             disabled={source === 'table'}
-            onChange={(e) => setAmount(Number(e.target.value))}
-            onDoubleClick={() => setAmount(100)}
+            onChange={(e) => changeAmount(Number(e.target.value))}
+            onDoubleClick={() => changeAmount(100)}
           />
           <span className="num">{amount}%</span>
         </label>
@@ -243,9 +282,8 @@ export function MotionPanel() {
             ))}
           </select>
         </label>
-        <span className="spacer" />
         <button
-          className="btn small"
+          className="btn small ride-height"
           onClick={() => {
             setPlaying(false);
             live.current.t = 0;
@@ -254,24 +292,8 @@ export function MotionPanel() {
           }}
           title="Stop and put the car back at ride height (R)"
         >
-          Ride height <span className="kbd">R</span>
+          Ride height
         </button>
-      </div>
-      <div className="player-row timeline">
-        <label className="sr-only" htmlFor="motion-time">Timeline</label>
-        <input
-          id="motion-time"
-          name="motion-time"
-          type="range"
-          min={0}
-          max={cycle > 0 ? cycle : 1}
-          step={0.01}
-          value={cycle > 0 ? phaseT : 0}
-          disabled={!state.doc || cycle <= 0}
-          onChange={(e) => scrub(Number(e.target.value))}
-          aria-label="Timeline: drag to any moment of the move"
-        />
-        <span className="muted small num">{formatFixed(phaseT, 1)} / {formatFixed(cycle, 1)} s</span>
       </div>
       <p className="muted small motion-hint">
         Pick a move, it plays straight away. Space pauses, drag the timeline to stop at any moment.

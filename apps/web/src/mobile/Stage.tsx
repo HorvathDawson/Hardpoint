@@ -1,15 +1,18 @@
 /**
  * The phone viewer's 3-D stage: its own look (solid tubes, tyres, a light studio floor), not the workbench's line
  * drawing. Every position comes from the core Scene; this file only turns primitives into meshes. One canvas, drawn on
- * demand; one finger orbits, two fingers zoom and pan, the view chips frame the car again.
+ * demand; one finger orbits, two fingers zoom and pan, the view chips frame the car again. A tap picks the nearest point.
  */
 import { useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { filterScene, springCoil, type End, type LinkKind, type Scene, type SceneLink, type SceneWheel, type Vec3 } from '@sa/core';
+import { filterScene, springCoil, type End, type LinkKind, type PointRef, type Scene, type SceneLink, type SceneWheel, type Vec3 } from '@sa/core';
 
-export type StageView = '3d' | 'front' | 'side' | 'top';
+/** 3d / front / side / top show the end being looked at; car shows both ends. */
+export type StageView = '3d' | 'front' | 'side' | 'top' | 'car';
+/** How the tyres are drawn: see-through by default, because a solid tyre hides the arms behind it. */
+export type TyreStyle = 'glass' | 'solid' | 'off';
 
 /** Light-theme colours for the phone (the workbench keeps its own dark palette). */
 const KIND_COLOR: Record<LinkKind, string> = {
@@ -75,17 +78,19 @@ function Coil({ link, r, wire }: { link: SceneLink; r: number; wire: number }) {
   );
 }
 
-function Tyre({ w, dim }: { w: SceneWheel; dim: boolean }) {
+function Tyre({ w, glass }: { w: SceneWheel; glass: boolean }) {
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(Y, v3(w.axis).normalize()), [w.axis]);
   const rimR = w.radius * 0.62;
   return (
     <group position={v3(w.center)} quaternion={q}>
       <mesh geometry={UNIT_TYRE} scale={[w.radius, w.width, w.radius]}>
-        <meshStandardMaterial color="#26282d" roughness={0.9} transparent opacity={dim ? 0.25 : 1} depthWrite={!dim} />
+        <meshStandardMaterial color="#26282d" roughness={0.9} transparent opacity={glass ? 0.16 : 1} depthWrite={!glass} />
       </mesh>
-      <mesh geometry={UNIT_TYRE} scale={[rimR, w.width * 1.02, rimR]}>
-        <meshStandardMaterial color="#c9ccd2" roughness={0.3} metalness={0.6} transparent opacity={dim ? 0.25 : 1} depthWrite={!dim} />
-      </mesh>
+      {!glass && (
+        <mesh geometry={UNIT_TYRE} scale={[rimR, w.width * 1.02, rimR]}>
+          <meshStandardMaterial color="#c9ccd2" roughness={0.4} metalness={0.2} />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -115,88 +120,163 @@ function ArmPlate({ verts, color }: { verts: [Vec3, Vec3, Vec3]; color: string }
   );
 }
 
-export interface PickedPoint {
-  id: string;
-  label: string;
-  end: End;
-  pos: Vec3;
-}
+const VIEW_DIR: Record<StageView, Vec3> = {
+  '3d': [-0.8, 0.5, -1.15],
+  car: [-0.95, 0.6, -1.15],
+  front: [0, 0, -1],
+  side: [-1, 0, 0],
+  top: [0, 1, 0.0001],
+};
+/** Straight-on views use a very long lens, so they read like a drawing (no visible perspective). */
+const VIEW_FOV: Record<StageView, number> = { '3d': 32, car: 32, front: 5, side: 5, top: 5 };
 
+/** A camera as target, direction, half-size of what it frames, and lens angle. */
 interface Fit {
   target: THREE.Vector3;
-  position: THREE.Vector3;
+  dir: THREE.Vector3;
+  half: number;
+  fov: number;
 }
 
-const VIEW_DIR: Record<StageView, Vec3> = {
-  '3d': [-0.95, 0.6, -1.15],
-  front: [0, 0.1, -1],
-  side: [-1, 0.06, 0.0001],
-  top: [0.0001, 1, -0.02],
-};
+const distanceOf = (f: Fit) => f.half / Math.tan(THREE.MathUtils.degToRad(f.fov / 2));
 
-/** Camera that frames a box from a view direction, for this canvas's aspect. */
-function fitFor(scene: Scene, focus: Scene, view: StageView, fovDeg: number, aspect: number): Fit {
-  const b = view === 'front' || view === 'side' ? focus.bounds : scene.bounds;
-  const min = v3(b.min), max = v3(b.max);
+/** Pixels of the stage under the read-out (top) and the view buttons (bottom, hidden on a short stage: mobile.css). */
+export const SHORT_STAGE = 190;
+const insets = (h: number) => (h < SHORT_STAGE ? { top: 34, bottom: 4 } : { top: 50, bottom: 50 });
+
+/** Camera that frames a scene from a view direction in the clear part of this canvas. */
+function fitFor(scene: Scene, view: StageView, width: number, height: number): Fit {
+  const min = v3(scene.bounds.min), max = v3(scene.bounds.max);
   const target = min.clone().add(max).multiplyScalar(0.5);
-  const radius = Math.max(1e-6, max.clone().sub(min).length() / 2);
-  const vHalf = THREE.MathUtils.degToRad(fovDeg / 2);
-  const hHalf = Math.atan(Math.tan(vHalf) * aspect);
-  const half = Math.min(vHalf, hHalf);
-  const dist = (radius / Math.sin(half)) * (view === '3d' ? 0.95 : 0.9);
   const dir = v3(VIEW_DIR[view]).normalize();
-  return { target, position: target.clone().add(dir.multiplyScalar(dist)) };
+  // frame the box's corners as seen from this direction, so the car fills the canvas whatever its shape
+  const right = new THREE.Vector3().crossVectors(view === 'top' ? new THREE.Vector3(0, 0, -1) : Y, dir).normalize();
+  const up = new THREE.Vector3().crossVectors(dir, right);
+  let w = 1e-6, h = 1e-6;
+  for (let i = 0; i < 8; i++) {
+    const c = new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).sub(target);
+    w = Math.max(w, Math.abs(c.dot(right)));
+    h = Math.max(h, Math.abs(c.dot(up)));
+  }
+  const pad = insets(height);
+  const room = view === '3d' || view === 'car' ? 1.02 : 1.05;
+  return { target, dir, half: Math.max((h * height) / Math.max(40, height - pad.top - pad.bottom), (w * height) / width) * room, fov: VIEW_FOV[view] };
 }
 
-function CameraRig({ scene, focus, view, fitKey }: { scene: Scene; focus: Scene; view: StageView; fitKey: string }) {
+type Controls = { target: THREE.Vector3; update: () => void } | null;
+
+function CameraRig({ scene, view, fitKey }: { scene: Scene; view: StageView; fitKey: string }) {
   const camera = useThree((t) => t.camera) as THREE.PerspectiveCamera;
   const size = useThree((t) => t.size);
-  const controls = useThree((t) => t.controls) as unknown as { target: THREE.Vector3; update: () => void } | null;
+  const controls = useThree((t) => t.controls) as unknown as Controls;
   const invalidate = useThree((t) => t.invalidate);
   const anim = useRef<{ from: Fit; to: Fit; t: number } | null>(null);
-  const first = useRef(true);
+  const seen = useRef<{ key: string; half: number } | null>(null);
+
+  const place = (f: Fit) => {
+    const d = distanceOf(f);
+    camera.fov = f.fov;
+    camera.near = d * 0.05;
+    camera.far = d * 20;
+    camera.position.copy(f.target).addScaledVector(f.dir, d);
+    camera.updateProjectionMatrix();
+    controls!.target.copy(f.target);
+    controls!.update();
+    invalidate();
+  };
+  /** The camera as it is now, wherever the person has turned it. */
+  const now = (): Fit => {
+    const off = camera.position.clone().sub(controls!.target);
+    const d = off.length();
+    return { target: controls!.target.clone(), dir: off.normalize(), half: d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), fov: camera.fov };
+  };
+  // the view, car or end changed: glide to the new framing. Only the canvas size changed (the panel was dragged, the
+  // phone turned): keep the person's angle and zoom, scaled to the new shape. Motion never moves the camera.
   useEffect(() => {
     if (!(size.width > 0 && size.height > 0) || !controls) return;
     camera.aspect = size.width / size.height;
-    camera.updateProjectionMatrix();
-    const to = fitFor(scene, focus, view, camera.fov, size.width / size.height);
-    if (first.current) {
-      first.current = false;
-      camera.position.copy(to.position);
-      controls.target.copy(to.target);
-      controls.update();
-      invalidate();
+    const pad = insets(size.height);
+    camera.setViewOffset(size.width, size.height, 0, (pad.bottom - pad.top) / 2, size.width, size.height);
+    const key = `${fitKey}|${view}`;
+    const to = fitFor(scene, view, size.width, size.height);
+    const prev = seen.current;
+    seen.current = { key, half: to.half };
+    if (!prev) return place(to);
+    if (prev.key === key) {
+      if (anim.current) anim.current.to = to;
+      else {
+        const f = now();
+        place({ ...f, half: f.half * (to.half / prev.half) });
+      }
       return;
     }
-    anim.current = { from: { target: controls.target.clone(), position: camera.position.clone() }, to, t: 0 };
+    anim.current = { from: now(), to, t: 0 };
     invalidate();
-    // refit when the view, the file, the end or the canvas size changes; motion keeps the person's orbit
   }, [fitKey, view, size.width, size.height, controls]); // eslint-disable-line react-hooks/exhaustive-deps
   useFrame((_, dt) => {
     const a = anim.current;
     if (!a || !controls) return;
-    a.t = Math.min(1, a.t + dt / 0.45);
+    a.t = Math.min(1, a.t + Math.min(dt, 0.05) / 0.35);
     const k = 1 - Math.pow(1 - a.t, 3);
-    camera.position.lerpVectors(a.from.position, a.to.position, k);
-    controls.target.lerpVectors(a.from.target, a.to.target, k);
-    controls.update();
+    const mix = (x: number, y: number) => x + (y - x) * k;
     if (a.t >= 1) anim.current = null;
-    invalidate();
+    place({
+      target: a.from.target.clone().lerp(a.to.target, k),
+      dir: a.from.dir.clone().lerp(a.to.dir, k).normalize(),
+      half: mix(a.from.half, a.to.half),
+      fov: mix(a.from.fov, a.to.fov),
+    });
   });
   return null;
 }
 
-function SceneMeshes({ scene, activeEnd, onPick, pickedId, xray }: { scene: Scene; activeEnd: End; onPick: (p: PickedPoint | null) => void; pickedId: string | null; xray: boolean }) {
+/** Finger reach of a tap, px: the nearest point inside it is picked. */
+const TAP_REACH = 30;
+
+/** Tap to pick: the nearest hardpoint on screen, so small points are easy to hit. A drag or a pinch never picks. */
+function TapPicker({ scene, onPick }: { scene: Scene; onPick: (ref: PointRef | null) => void }) {
+  const camera = useThree((t) => t.camera);
+  const el = useThree((t) => t.gl.domElement);
+  const live = useRef({ scene, onPick });
+  live.current = { scene, onPick };
+  useEffect(() => {
+    let start: { x: number; y: number; id: number } | null = null;
+    const down = (e: PointerEvent) => {
+      start = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+    };
+    const up = (e: PointerEvent) => {
+      const s = start;
+      start = null;
+      if (!s || s.id !== e.pointerId || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8) return;
+      const r = el.getBoundingClientRect();
+      let best: PointRef | null = null, bd = TAP_REACH;
+      for (const p of live.current.scene.points) {
+        const q = v3(p.pos).project(camera);
+        const d = Math.hypot(r.left + ((q.x + 1) / 2) * r.width - e.clientX, r.top + ((1 - q.y) / 2) * r.height - e.clientY);
+        if (d < bd) {
+          bd = d;
+          best = p.ref;
+        }
+      }
+      live.current.onPick(best);
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointerup', up);
+    };
+  }, [el, camera]);
+  return null;
+}
+
+function SceneMeshes({ scene, tyres, pickedId }: { scene: Scene; tyres: TyreStyle; pickedId: string | null }) {
   const R = useMemo(() => Math.max(1e-6, ...scene.wheels.map((w) => w.radius)), [scene.wheels]);
   const g = scene.ground;
   const span = Math.max(g.xMax - g.xMin, g.zMax - g.zMin);
-  const pick = (e: ThreeEvent<MouseEvent>, p: Scene['points'][number]) => {
-    e.stopPropagation();
-    onPick(pickedId === p.id ? null : { id: p.id, label: p.label, end: p.ref.end, pos: p.pos });
-  };
   return (
     <>
-      <mesh position={[(g.xMin + g.xMax) / 2, 0, (g.zMin + g.zMax) / 2]} rotation={[-Math.PI / 2, 0, 0]} onClick={() => onPick(null)}>
+      <mesh position={[(g.xMin + g.xMax) / 2, 0, (g.zMin + g.zMax) / 2]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[span * 3, span * 3]} />
         <meshBasicMaterial color="#e9e4d8" />
       </mesh>
@@ -204,7 +284,7 @@ function SceneMeshes({ scene, activeEnd, onPick, pickedId, xray }: { scene: Scen
       {scene.wheels.map((w) => (
         <group key={w.id}>
           <Footprint w={w} />
-          <Tyre w={w} dim={xray || w.end !== activeEnd} />
+          {tyres !== 'off' && <Tyre w={w} glass={tyres === 'glass'} />}
         </group>
       ))}
       {scene.faces.map((f) => (
@@ -223,7 +303,6 @@ function SceneMeshes({ scene, activeEnd, onPick, pickedId, xray }: { scene: Scen
           geometry={UNIT_SPHERE}
           position={v3(p.pos)}
           scale={R * (p.id === pickedId ? 0.09 : 0.055)}
-          onClick={(e) => pick(e, p)}
         >
           <meshStandardMaterial color={p.id === pickedId ? '#ff9f1c' : p.role === 'wheel' ? '#f2f2f2' : '#1e222b'} roughness={0.4} />
         </mesh>
@@ -246,33 +325,32 @@ function SceneMeshes({ scene, activeEnd, onPick, pickedId, xray }: { scene: Scen
 }
 
 export function Stage({
-  scene, activeEnd, view, fitKey, picked, onPick,
+  scene, activeEnd, view, tyres, fitKey, pickedId, onPick,
 }: {
   scene: Scene;
   activeEnd: End;
   view: StageView;
+  tyres: TyreStyle;
+  /** Changes when the camera should frame the car again (new file, a view chip tapped). */
   fitKey: string;
-  picked: PickedPoint | null;
-  onPick: (p: PickedPoint | null) => void;
+  pickedId: string | null;
+  onPick: (ref: PointRef | null) => void;
 }) {
-  const focus = useMemo(() => filterScene(scene, [activeEnd]), [scene, activeEnd]);
+  const shown = useMemo(() => {
+    if (view === 'car') return scene;
+    const one = filterScene(scene, [activeEnd]);
+    return one.ends.length ? one : scene;
+  }, [scene, activeEnd, view]);
   return (
-    <Canvas
-      className="m-canvas"
-      frameloop="demand"
-      flat
-      dpr={[1, 2]}
-      camera={{ fov: 32, near: 0.5, far: 1e6 }}
-      gl={{ antialias: true, powerPreference: 'low-power' }}
-      onPointerMissed={() => onPick(null)}
-    >
+    <Canvas className="m-canvas" frameloop="demand" flat dpr={[1, 2]} camera={{ fov: 32 }} gl={{ antialias: true, powerPreference: 'low-power' }}>
       <color attach="background" args={[BG]} />
-      <hemisphereLight args={['#ffffff', '#cfc6b2', 1.1]} />
-      <directionalLight position={[-300, 600, -400]} intensity={1.3} />
-      <directionalLight position={[300, 200, 400]} intensity={0.5} />
-      <SceneMeshes scene={scene} activeEnd={activeEnd} onPick={onPick} pickedId={picked?.id ?? null} xray={view === 'side'} />
-      <OrbitControls makeDefault enableDamping={false} maxPolarAngle={Math.PI * 0.495} />
-      <CameraRig scene={scene} focus={focus.ends.length ? focus : scene} view={view} fitKey={`${fitKey}|${activeEnd}`} />
+      <hemisphereLight args={['#ffffff', '#cfc6b2', 2.1]} />
+      <directionalLight position={[-300, 600, -400]} intensity={1.9} />
+      <directionalLight position={[300, 200, 400]} intensity={0.8} />
+      <SceneMeshes scene={shown} tyres={tyres} pickedId={pickedId} />
+      <OrbitControls makeDefault enableDamping={false} maxPolarAngle={Math.PI * 0.5} />
+      <CameraRig scene={shown} view={view} fitKey={view === 'car' ? fitKey : `${fitKey}|${activeEnd}`} />
+      <TapPicker scene={shown} onPick={onPick} />
     </Canvas>
   );
 }

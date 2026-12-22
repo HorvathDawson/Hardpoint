@@ -7,17 +7,19 @@ import type { Analysis } from './analysis';
 import { rearValueLabel, rearValueQuantity } from '../units/catalog';
 import { displayUnitLabel, formatInUnits, type QuantityKind, type UnitContext } from '../units/quantities';
 import { FRONT_BANDS, REAR_BANDS, sidesMark, valueMark, type BandContext } from '../ranges/bands';
-import type { RangeMark } from '../ranges/safeRanges';
+import { fileLengthToMm, type RangeMark } from '../ranges/safeRanges';
 
 /** Formats values of a kind, in the user's units when a unit context is given. */
 interface Fmt {
   v: (x: number | null | undefined, kind: QuantityKind, d: number) => string;
   u: (kind: QuantityKind, fallback: string) => string;
+  uc?: UnitContext;
 }
 
 function fmtOf(uc: UnitContext | undefined): Fmt {
   if (!uc) return { v: (x, _k, d) => formatFixed(x, d), u: (_k, fb) => fb };
   return {
+    uc,
     v: (x, k, d) => (k === 'none' || k === 'ratio' || k === 'percent' ? formatFixed(x, d) : formatInUnits(x, k, uc, { nativeDecimals: d })),
     u: (k, fb) => {
       if (k === 'none' || k === 'ratio') return fb;
@@ -63,8 +65,6 @@ export interface ResultSection {
   notes: string[];
 }
 
-const f = formatFixed;
-
 const KIND_OF_UNIT = (unit: string, lu: string): QuantityKind =>
   unit === lu ? 'length' : unit === '°' ? 'angle' : unit === '%' ? 'percent' : unit === 'lb/in' ? 'springRate' : unit === '' ? 'ratio' : 'none';
 
@@ -73,11 +73,30 @@ const STEERING_KIND = ['Rack', 'Box, center link', 'Box, "Alfa" arms', 'Box, "Je
 export const steeringText = (s: NonNullable<FrontResult['steering']>): string =>
   `${STEERING_KIND[s.type] ?? 'Rack'}, ${s.placement} steer`;
 
+/** The dive the front gains are quoted for, e.g. "2.5 cm" or "25 mm". */
+export function gainsDiveText(dive: number, uc?: UnitContext, fileUnit = 'in'): string {
+  if (!uc) return `${dive} ${fileUnit}`;
+  return `${formatInUnits(dive, 'length', uc).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')} ${displayUnitLabel('length', uc)}`;
+}
+
+/** Longer than this, m, a turn is as good as straight, and a side-view swing arm as good as endless. */
+const STRAIGHT_M = 1000;
+
+/** Turn radius in feet or metres, following the length unit shown. */
+function turnText(turn: FrontResult['turn'], metric: boolean, lengthLabel: string): string {
+  if (turn.radius === null) return 'none';
+  const m = fileLengthToMm(Math.abs(turn.radius), metric) / 1000;
+  if (m > STRAIGHT_M) return 'straight';
+  const imperial = lengthLabel === 'in' || lengthLabel === 'ft';
+  return `${imperial ? `${formatFixed(m / 0.3048, 0)} ft` : `${formatFixed(m, 1)} m`} ${turn.direction === 'Lt' ? 'left' : turn.direction === 'Rt' ? 'right' : ''}`.trim();
+}
+
 function frontSection(r: FrontResult, lu: string, F: Fmt): Omit<ResultSection, 'error' | 'notes' | 'id' | 'title'> {
   const bc: BandContext = { metric: lu === 'cm', gainsDive: r.gainsDive };
+  const endless = (x: number | null | undefined) => typeof x === 'number' && fileLengthToMm(Math.abs(x), bc.metric) / 1000 > STRAIGHT_M;
   const cur = (k: keyof FrontResult['R']['outputs'], label: string, unit0: string, d = 2): ResultRow => {
     const kind = KIND_OF_UNIT(unit0, lu);
-    const f = (x: number | null | undefined, dd: number) => F.v(x, kind, dd);
+    const f = (x: number | null | undefined, dd: number) => (endless(x) ? '∞' : F.v(x, kind, dd));
     const unit = F.u(kind, unit0);
     const c = (s: 'R' | 'L') => r[s].outputs[k] as Cell;
     const val = (x: Cell) => (x.current ?? x.static);
@@ -104,8 +123,8 @@ function frontSection(r: FrontResult, lu: string, F: Fmt): Omit<ResultSection, '
   };
   const rc = r.rollCenter.current;
   const rcUnv = rc.method !== 'FB' || rc.height !== r.rollCenter.static.height ? { unverified: true } : {};
-  const turn = r.turn.radius === null ? 'none' : `${f(Math.abs(r.turn.radius) / 12, 0)} ft ${r.turn.direction ?? ''}`.trim();
   const L = F.u('length', lu);
+  const turn = turnText(r.turn, lu === 'cm', L);
   return {
     summary: [
       {
@@ -123,7 +142,7 @@ function frontSection(r: FrontResult, lu: string, F: Fmt): Omit<ResultSection, '
       {
         title: 'Alignment',
         rows: [
-          cur('camber', 'Camber', '°'), cur('caster', 'Caster', '°'), cur('toeInIn', 'Toe-in', lu),
+          cur('camber', 'Camber', '°'), cur('caster', 'Caster', '°'), cur('toeInIn', 'Toe-in', lu), cur('toeInDeg', 'Toe-in angle', '°'),
           cur('kingPinAngle', 'King pin angle', '°'), cur('scrubRadius', 'Scrub radius', lu),
           cur('casterTrail', 'Caster trail', lu), cur('track', 'Half track', lu),
         ],
@@ -140,7 +159,7 @@ function frontSection(r: FrontResult, lu: string, F: Fmt): Omit<ResultSection, '
         ],
       },
       {
-        title: `Gains (per ${r.gainsDive} ${lu} of dive)`,
+        title: `Gains (per ${gainsDiveText(r.gainsDive, F.uc, lu)} of dive)`,
         rows: [
           g('Camber gain', '°', (s) => r[s].outputs.gains.camberGain, 2, false, 'camberGain'),
           g('Caster gain', '°', (s) => r[s].outputs.gains.casterGain),
@@ -180,7 +199,7 @@ function rearSection(r: RearResult, lu: string, F: Fmt): Omit<ResultSection, 'er
     const kind = rearValueQuantity(key).kind;
     const u = UNIT_TOKEN[kind] ?? '';
     const unit = F.u(kind, u === 'L' ? lu : u);
-    const val = F.v(dv.value, kind, decimalsFromText(dv.text));
+    const val = kind === 'length' && fileLengthToMm(Math.abs(dv.value ?? 0), bc.metric) / 1000 > STRAIGHT_M ? '∞' : F.v(dv.value, kind, decimalsFromText(dv.text));
     if (m) {
       const row = rows.get(m[1]) ?? { label: rearValueLabel(m[1]), unit, R: '—', L: '—' };
       row[m[2] as 'R' | 'L'] = val;

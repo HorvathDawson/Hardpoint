@@ -315,6 +315,7 @@ const LABELS: Readonly<Record<string, string>> = {
   camber: 'front:camber',
   caster: 'front:caster',
   'toe-in': 'front:toeInIn',
+  'toe-in angle': 'front:toeInIn',
   'king pin angle': 'front:kingPinAngle',
   'scrub radius': 'front:scrubRadius',
   'caster trail': 'front:casterTrail',
@@ -407,7 +408,7 @@ const LABELS: Readonly<Record<string, string>> = {
 export const normalizeLabel = (s: string): string =>
   s
     .replace(/\([^)]*\)/g, ' ')
-    .replace(/,[^,]*$/, (m) => (/^,\s*(in|cm|deg|lb|%|cps)(?![a-z])/i.test(m) ? ' ' : m))
+    .replace(/,[^,]*$/, (m) => (/^,\s*(in|cm|deg|lb|kg|%|cps)(?![a-z])/i.test(m) ? ' ' : m))
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();

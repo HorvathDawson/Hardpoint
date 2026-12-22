@@ -279,7 +279,6 @@ export function VehiclePanel() {
   return (
     <div className="panel">
       <div className="panel-head">
-        <span className="panel-title">Vehicle</span>
         <span className="muted small">{current ? 'at current motion' : 'static'}</span>
         <span className="spacer" />
         {m.balance.text && <span className="pill">{m.balance.text}</span>}

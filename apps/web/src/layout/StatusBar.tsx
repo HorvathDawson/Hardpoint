@@ -1,14 +1,14 @@
-/** Status bar: notices, datum, motion, symmetric state and a clickable units chip (presets popover). */
+/** Status bar: the last notice (Toasts shows it first), the preview shown, motion and a clickable units chip (presets popover). */
 import { useEffect, useRef, useState } from 'react';
 import {
-  UNIT_PRESETS, COMMAND_IDS, datumAxes, datumPresetInfo, formatInUnits, isDirty, unitChipText, withUnitPreset, type CommandId, type UnitPresetId,
+  UNIT_PRESETS, formatInUnits, unitChipText, withUnitPreset, type UnitPresetId,
 } from '@sa/core';
 import { useStore } from '../app/store';
 import { useWorkbench } from '../app/workbench';
 
 export function StatusBar() {
   const { state, dispatch, derived } = useStore();
-  const { run, settings } = useWorkbench();
+  const { run } = useWorkbench();
   const [unitsOpen, setUnitsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -17,36 +17,15 @@ export function StatusBar() {
     window.addEventListener('mousedown', h);
     return () => window.removeEventListener('mousedown', h);
   }, [unitsOpen]);
-  const axes = datumAxes(state.datum, derived.ctx);
   const m = state.motion;
   const uc = derived.uc;
   const len = (v: number) => formatInUnits(v, 'length', uc, { withUnit: true });
   const metric = state.doc?.file.metric ?? false;
   return (
     <footer className="statusbar">
-      {state.notice ? <span className={`notice ${state.notice.kind}`}>{state.notice.text}</span> : <span>Ready</span>}
-      {state.notice?.action && (COMMAND_IDS as readonly string[]).includes(state.notice.action.command) && (
-        <button
-          className="btn small notice-action"
-          onClick={() => {
-            const act = state.notice!.action!;
-            dispatch({ type: 'dismissNotice' });
-            run(act.command as CommandId, act.arg);
-          }}
-        >
-          {state.notice.action.label}
-        </button>
-      )}
+      {state.notice ? <span className={`notice ${state.notice.kind}`}>{state.notice.text}</span> : <span />}
       <span className="spacer" />
-      {state.symmetric && (
-        <button className="sb-chip on" onClick={() => run('edit.symmetric')} title="Symmetric editing is on (S to turn off)">
-          ⇆ Symmetric
-        </button>
-      )}
       {derived.ghostLabel && <span className="sb-chip ghost">Ghost: {derived.ghostLabel}</span>}
-      <button className="sb-chip" onClick={() => run('geometry.datum')} title={axes.map((a) => `${a.name}: + ${a.positive}, 0 at ${a.zero}`).join('\n')}>
-        Datum <b>{datumPresetInfo(state.datum.preset).label}</b>
-      </button>
       <span className="sb-motion num" title="Current motion (Motion panel)">
         Dive {len(m.dive)} · Roll {formatInUnits(m.roll, 'angle', uc)}° · Steer {len(m.steer)}
       </span>
@@ -81,9 +60,6 @@ export function StatusBar() {
           </div>
         )}
       </div>
-      <span className="muted" title={settings.autosave ? 'The open file is kept in this browser and restored after a reload' : 'Autosave is off (Settings > Files)'}>
-        {isDirty(state) ? (settings.autosave ? 'Unsaved · autosaved' : 'Unsaved') : 'Saved'}
-      </span>
     </footer>
   );
 }

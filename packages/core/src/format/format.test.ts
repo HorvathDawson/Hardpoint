@@ -267,7 +267,7 @@ describe('unknown fields', () => {
     expect(r.warnings[0].message).toBe('unknown field (kept when saved)');
     // through the session: open, edit, save
     let s = run(initialSession(), { type: 'load', name: 'car.susp', text: JSON.stringify(d) });
-    expect(s.notice!.text).toMatch(/4 notes/);
+    expect(s.notice!.text).toBe('Opened car.susp'); // nothing for the person opening it to act on
     s = run(s, { type: 'edit', edit: { end: 'front', row: 5, side: 'L', index: 1, text: '7' } });
     const out = docOf(saveDocument(s)!.text);
     expect(out.futureTopLevel).toEqual({ a: 1 });

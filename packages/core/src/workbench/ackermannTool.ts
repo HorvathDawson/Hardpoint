@@ -97,6 +97,9 @@ export function ackermannSupport(f: SuspensionFile | null): { ok: boolean; reaso
   return { ok: true };
 }
 
+/** Ackermann %, to aim the optimizer at for a driving type: the middle of its green range. */
+export const ackermannAim = (type: DrivingType): number => (DRIVING_TARGETS[type].green[0] + DRIVING_TARGETS[type].green[1]) / 2;
+
 /** Inside-wheel angle (deg) that gives 100 % Ackermann at outside angle `outer` (deg). */
 export function idealInnerAngle(outer: number, wheelbase: number, track: number): number {
   if (outer <= 0) return 0;

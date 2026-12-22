@@ -69,6 +69,12 @@ const decimalsOfText = (t: string): number => {
 export function localizeValueText(text: string, unit: string, uc: UnitContext): { text: string; unit: string } {
   const kind = LABEL_KIND[unit.trim()];
   const t = text.trim();
+  // a left / right pair ("51.9 / 51.9"): each side on its own
+  const sides = t.split(' / ');
+  if (sides.length === 2) {
+    const [a, b] = sides.map((side) => localizeValueText(side, unit, uc));
+    return a.unit === b.unit ? { text: `${a.text} / ${b.text}`, unit: a.unit } : { text, unit };
+  }
   if (!kind || !/^[+-]?(\d+\.?\d*|\.\d+)$/.test(t)) return { text, unit };
   const native = nativeIdOf(unit.trim(), kind, uc.metric);
   if (!native) return { text, unit };

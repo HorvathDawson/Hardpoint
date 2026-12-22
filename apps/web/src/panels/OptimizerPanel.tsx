@@ -72,7 +72,7 @@ function SmartMode() {
   const result = w.smart;
   const view = useMemo(() => (result ? smartResultView(result, uc) : null), [result, uc]);
   const scatter = useMemo(() => (result && result.objectiveLabels.length > 1 ? paretoScatter(result, axes[0], axes[1], 300, 200) : null), [result, axes]);
-  const sens = useMemo(() => sensitivityRows(result?.sensitivity ?? null), [result]);
+  const sens = useMemo(() => sensitivityRows(result?.sensitivity ?? null, uc), [result, uc]);
 
   if (!support.ok) return <div className="banner note">{support.reason}</div>;
 

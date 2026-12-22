@@ -234,7 +234,8 @@ export type SmartSetupAction =
   | { type: 'setBudget'; budget: Budget }
   | { type: 'setPrefer'; prefer: 'auto' | 'cpu' }
   | { type: 'setSweep'; sweep: SweepSpec }
-  | { type: 'recipe'; id: string; metric: boolean }
+  /** `targets` replaces the recipe's own aims (e.g. the Ackermann a driving style wants). */
+  | { type: 'recipe'; id: string; metric: boolean; targets?: Partial<Record<MetricKind, number>> }
   | { type: 'reset' };
 
 export function smartSetupReducer(s: SmartSetup, a: SmartSetupAction): SmartSetup {
@@ -287,7 +288,7 @@ export function smartSetupReducer(s: SmartSetup, a: SmartSetupAction): SmartSetu
         return { id: `v${id++}`, point: p.point, side: 'both', axes: { x: ax('x'), y: ax('y'), z: ax('z') } };
       });
       const objectives: SetupObjective[] = r.objectives.map((o) => ({
-        id: `o${id++}`, metric: o.metric, side: 'both', target: o.target ?? 0, weight: o.weight ?? 1, enabled: true,
+        id: `o${id++}`, metric: o.metric, side: 'both', target: a.targets?.[o.metric] ?? o.target ?? 0, weight: o.weight ?? 1, enabled: true,
       }));
       const steer = r.objectives.some((o) => o.metric === 'ackermann') ? defaultSteerSweep(a.metric) : s.sweep.steer;
       return { ...s, variables, objectives, sweep: { ...s.sweep, ...(steer ? { steer } : {}) }, nextId: id };
@@ -490,14 +491,17 @@ export interface SensitivityRow {
 }
 
 /** Sensitivity report as rows: each metric with its strongest drivers (d metric / d variable). */
-export function sensitivityRows(s: SensitivityReport | null): SensitivityRow[] {
+export function sensitivityRows(s: SensitivityReport | null, uc?: UnitContext): SensitivityRow[] {
   if (!s) return [];
+  const len = lengthUnit(uc).scale;
   return s.drivers.map((d, i) => {
     const max = Math.max(1e-12, ...d.top.map((t) => Math.abs(t.perUnit)));
+    const kind = metricKey(d.metric)[0];
+    const sc = METRIC_INFO[kind] ? metricUnit(kind, uc).scale : 1;
     return {
-      metric: metricName(d.metric),
-      value: formatFixed(s.values[i], 4),
-      drivers: d.top.slice(0, 3).map((t) => ({ variable: t.variable, perUnit: `${t.perUnit >= 0 ? '+' : ''}${formatFixed(t.perUnit, 4)}`, strength: Math.abs(t.perUnit) / max })),
+      metric: metricName(d.metric, uc),
+      value: formatFixed(s.values[i] * sc, 4),
+      drivers: d.top.slice(0, 3).map((t) => ({ variable: t.variable, perUnit: `${t.perUnit >= 0 ? '+' : ''}${formatFixed((t.perUnit * sc) / len, 4)}`, strength: Math.abs(t.perUnit) / max })),
     };
   });
 }

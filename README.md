@@ -29,7 +29,7 @@ To run only the web app (same thing): `pnpm --filter web dev`. To use another po
 ## Phone viewer (Hardpoint Pocket)
 
 `apps/web/m/index.html` is a second page, served at `/hardpoint/m/`: a view-only layout for phones (3-D stage with
-live camber / toe / roll-centre read-out, motion player, Numbers / Graphs / Car tabs) on the same engine. Phones that
+live camber / toe / roll-center read-out, motion player, Numbers / Graphs / Points / Car tabs) on the same engine. Phones that
 open `/hardpoint/` are sent there, keeping any design link; `?full` or "Open the full workbench" in its Car tab turns
 that off on the device. In `pnpm dev` it is at <http://localhost:5173/hardpoint/m/>.
 

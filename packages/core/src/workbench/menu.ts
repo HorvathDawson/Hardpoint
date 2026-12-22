@@ -265,6 +265,8 @@ export function menuBar(ctx: MenuContext): MenuView[] {
   const tools: MenuView = {
     id: 'tools', label: 'Tools', mnemonic: 't',
     items: [
+      it('search', 'tools.search', 'Search commands and points…', { needsDoc: false }),
+      sep('s0'),
       { kind: 'header', id: 'h1', label: 'Adjust' },
       ...ctx.adjustTools.map((t) => it(`adj-${t.id}`, 'tools.adjust', t.label, { arg: t.id, hint: t.hint, shortcut: '' })),
       sep('s1'),

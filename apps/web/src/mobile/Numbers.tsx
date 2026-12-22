@@ -3,25 +3,22 @@
  * the same on both sides is shown once. Tap a value to read what its colour means.
  */
 import { useState } from 'react';
-import { SAFE_RANGES, type Band, type ResultRow, type SafeRangeId } from '@sa/core';
+import { SAFE_RANGES, motionText, spanText, type Band, type ResultRow, type SafeRangeId, type UnitContext } from '@sa/core';
 import { useStore } from '../app/store';
 import { bandOf } from './bands';
 
 const BAND_WORD: Record<Band, string> = { good: 'In range', caution: 'Check', bad: 'Outside' };
 
-const UNIT_TEXT: Partial<Record<string, string>> = { deg: '°', ratio: '', 'deg/25mm': '° per 25 mm', 'deg/g': '° per g' };
-
-function rangeText(id: SafeRangeId | undefined): string | null {
+function rangeText(id: SafeRangeId | undefined, uc: UnitContext): string | null {
   if (!id) return null;
   const r = SAFE_RANGES[id];
   if (!r) return null;
-  const u = UNIT_TEXT[r.unit] ?? ` ${r.unit}`;
-  return `Green ${r.green[0]} to ${r.green[1]}${u}, yellow ${r.yellow[0]} to ${r.yellow[1]}${u}. ${r.note}`;
+  return `Green ${spanText(r, r.green, uc)}, yellow ${spanText(r, r.yellow, uc)}. ${r.note}`;
 }
 
-function Row({ r, open, onToggle }: { r: ResultRow; open: boolean; onToggle: () => void }) {
+function Row({ r, uc, open, onToggle }: { r: ResultRow; uc: UnitContext; open: boolean; onToggle: () => void }) {
   const same = r.L === r.R && r.band?.L === r.band?.R;
-  const info = rangeText(r.band?.range);
+  const info = rangeText(r.band?.range, uc);
   return (
     <li className={`m-row ${open ? 'open' : ''}`}>
       <button className="m-row-main" onClick={onToggle} disabled={!info}>
@@ -54,23 +51,29 @@ function Row({ r, open, onToggle }: { r: ResultRow; open: boolean; onToggle: () 
   );
 }
 
-export function Numbers() {
+export function Numbers({ moment }: { moment: string }) {
   const { state, derived } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const [shut, setShut] = useState<Record<string, boolean>>({});
   const sec = derived.results.find((s) => s.id === state.activeEnd) ?? derived.results[0];
   if (!sec) return <div className="m-empty">Open a design to see its numbers.</div>;
-  const moving = !!(state.motion.dive || state.motion.roll || state.motion.steer || state.motion.squat || state.motion.rearRoll);
+  const at = moment || motionText(state.motion, derived.uc);
   return (
     <div className="m-numbers">
       <div className="m-caption">
-        {sec.title} · {moving ? 'at this moment of the move' : 'at ride height'}
+        {sec.title} · {at || 'at ride height'}
+      </div>
+      <div className="m-legend">
+        <span><i className="b-good" /> in range</span>
+        <span><i className="b-caution" /> check</span>
+        <span><i className="b-bad" /> outside</span>
+        <span className="m-muted">Tap a number to see why</span>
       </div>
       {sec.error && <div className="m-banner">{sec.error}</div>}
       <div className="m-tiles">
         {sec.summary.map((v) => {
           const key = `s:${v.label}`;
-          const info = rangeText(v.band?.range);
+          const info = rangeText(v.band?.range, derived.uc);
           return (
             <button key={v.label} className={`m-tile ${bandOf(v.band?.value)}`} onClick={() => setOpen(open === key ? null : key)} disabled={!info}>
               <span className="m-tile-k">{v.label}</span>
@@ -98,7 +101,7 @@ export function Numbers() {
             {!closed && (
               <ul className="m-rows">
                 {g.rows.map((r) => (
-                  <Row key={r.label} r={r} open={open === `${g.title}:${r.label}`} onToggle={() => setOpen(open === `${g.title}:${r.label}` ? null : `${g.title}:${r.label}`)} />
+                  <Row key={r.label} r={r} uc={derived.uc} open={open === `${g.title}:${r.label}`} onToggle={() => setOpen(open === `${g.title}:${r.label}` ? null : `${g.title}:${r.label}`)} />
                 ))}
               </ul>
             )}
@@ -110,12 +113,7 @@ export function Numbers() {
           {n}
         </div>
       ))}
-      <div className="m-legend">
-        <span><i className="b-good" /> in range</span>
-        <span><i className="b-caution" /> check</span>
-        <span><i className="b-bad" /> outside</span>
-        <span className="m-muted">for casual track use</span>
-      </div>
+      <div className="m-caption">The colours are for casual track use.</div>
     </div>
   );
 }

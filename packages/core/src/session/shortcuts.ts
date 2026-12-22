@@ -1,6 +1,6 @@
 /** Keyboard shortcuts: a pure table and matcher. The UI forwards key events and runs the command. */
 
-/** Every command the workbench can run (menu bar, toolbar, shortcuts). */
+/** Every command the workbench can run (menu bar, panels, shortcuts). */
 export const COMMAND_IDS = [
   // File
   'file.new', 'file.open', 'file.save', 'file.saveAs', 'file.openRecent', 'file.openExample', 'file.clearRecent',
@@ -23,7 +23,7 @@ export const COMMAND_IDS = [
   'analysis.results', 'analysis.graphs', 'analysis.bumpSteer', 'analysis.rollCenter', 'analysis.ackermann', 'analysis.optimizer', 'analysis.vehicle',
   'analysis.report', 'analysis.motion', 'motion.reset',
   // Tools
-  'tools.adjust', 'tools.calculators',
+  'tools.adjust', 'tools.calculators', 'tools.search',
   // Settings
   'settings.open', 'settings.units', 'units.preset',
   // Help
@@ -58,6 +58,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { command: 'file.save', key: 's', mod: true, shift: false, label: 'Save file' },
   { command: 'file.saveAs', key: 's', mod: true, shift: true, label: 'Save as' },
   { command: 'file.printReport', key: 'p', mod: true, label: 'Print report' },
+  { command: 'tools.search', key: 'k', mod: true, label: 'Search commands, panels and points' },
   { command: 'settings.open', key: ',', mod: true, label: 'Settings' },
   { command: 'select.next', key: 'j', label: 'Next hardpoint' },
   { command: 'select.prev', key: 'k', label: 'Previous hardpoint' },

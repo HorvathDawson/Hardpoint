@@ -566,6 +566,10 @@ function AdjustDialog({ id, onClose }: { id: AdjustToolId; onClose: () => void }
 function NewDialog({ onClose }: { onClose: () => void }) {
   const { dispatch } = useStore();
   const choices = useMemo(() => templateChoices(examples), []);
+  const use = (name: string) => {
+    dispatch({ type: 'load', name: untitledName(name), text: examples.find((e) => e.name === name)!.text });
+    onClose();
+  };
   return (
     <Modal title="New from template" onClose={onClose} wide>
       <div className="muted small" style={{ marginBottom: 8 }}>
@@ -583,22 +587,13 @@ function NewDialog({ onClose }: { onClose: () => void }) {
         </thead>
         <tbody>
           {choices.map((c) => (
-            <tr key={c.name}>
+            <tr key={c.name} className="pick" onClick={() => use(c.name)}>
               <td>{c.name}</td>
               <td>{c.front}</td>
               <td>{c.rear}</td>
               <td>{c.metric ? 'metric' : 'inch'}</td>
               <td>
-                <button
-                  className="btn small primary"
-                  onClick={() => {
-                    const ex = examples.find((e) => e.name === c.name)!;
-                    dispatch({ type: 'load', name: untitledName(c.name), text: ex.text });
-                    onClose();
-                  }}
-                >
-                  Use
-                </button>
+                <button className="btn small primary">Use</button>
               </td>
             </tr>
           ))}

@@ -1,17 +1,13 @@
 /**
  * Menu bar: renders core `menuBar(ctx)` as a real menubar (role=menubar) with hover-to-switch,
- * keyboard navigation (core `menuNav`), Alt+mnemonic, shortcuts and check marks.
+ * keyboard navigation (core `menuNav`), Alt+mnemonic, shortcuts and check marks. The file and undo buttons sit beside it;
+ * every other control lives in the panel or view it acts on.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ADJUST_TOOLS, MENU_CLOSED, bumpSteerSupport, canRedo, canUndo, fileEnds, frontSuspensionType, isDirty, menuBar, menuNav,
-  recentMenuEntries, SuspensionType, type MenuEntry, type MenuItemView, type MenuNavState,
-} from '@sa/core';
+import { useEffect, useRef, useState } from 'react';
+import { MENU_CLOSED, canRedo, canUndo, commandShortcut, isDirty, menuNav, type MenuEntry, type MenuItemView, type MenuNavState } from '@sa/core';
 import { useStore } from '../app/store';
 import { useWorkbench } from '../app/workbench';
-import { examples } from '../app/io';
-
-const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
+import { isMac, useMenus } from './useMenus';
 
 function Entry({ e, active, onRun, onHover, subOpen, subActive }: {
   e: MenuEntry;
@@ -56,23 +52,39 @@ function Entry({ e, active, onRun, onHover, subOpen, subActive }: {
   );
 }
 
+const ICON = {
+  open: 'M2 13V3.500h4l1.500 2H14V13zM2 13l2-5h11.500L14 13',
+  save: 'M2.500 2.500h9l2 2v9h-11zM5 2.500v3.500h5V2.500M5 13.500V9.500h6v4',
+  undo: 'M5.500 2.500L2.500 5.500l3 3M2.500 5.500H10a3.500 3.500 0 0 1 0 7H6',
+  redo: 'M10.500 2.500l3 3-3 3M13.500 5.500H6a3.500 3.500 0 0 0 0 7h4',
+};
+
+function BarButton({ icon, label, title, command, disabled, text, attn }: {
+  icon: keyof typeof ICON;
+  label: string;
+  title?: string;
+  command: 'file.open' | 'file.save' | 'edit.undo' | 'edit.redo';
+  disabled?: boolean;
+  /** Show the label beside the icon. */
+  text?: boolean;
+  attn?: boolean;
+}) {
+  const { run } = useWorkbench();
+  const key = commandShortcut(command, isMac);
+  return (
+    <button className={`bar-btn${attn ? ' attn' : ''}`} onClick={() => run(command)} disabled={disabled} aria-label={label} title={`${title ?? label}${key ? ` (${key})` : ''}`}>
+      <svg viewBox="0 0 16 16" aria-hidden><path d={ICON[icon]} /></svg>
+      {text && <span>{label}</span>}
+    </button>
+  );
+}
+
 export function MenuBar() {
   const { state } = useStore();
   const wb = useWorkbench();
   const [nav, setNav] = useState<MenuNavState>(MENU_CLOSED);
   const ref = useRef<HTMLDivElement>(null);
-  const f = state.doc?.file ?? null;
-  const menus = useMemo(() => {
-    const t = f ? frontSuspensionType(f) : null;
-    return menuBar({
-      hasDoc: !!f, canUndo: canUndo(state), canRedo: canRedo(state), dirty: isDirty(state), symmetric: state.symmetric,
-      labelDensity: state.labelDensity, overlays: state.overlays, unitPreset: state.units.preset, maximized: wb.maximized,
-      activeEnd: state.activeEnd, ends: f ? fileEnds(f) : [], recent: recentMenuEntries(wb.recent, Date.now()),
-      examples: examples.map((e) => e.name), hasCompare: !!state.compare,
-      frontKinematic: t === SuspensionType.DoubleAArm || t === SuspensionType.McPherson, bumpSteer: bumpSteerSupport(f).ok,
-      adjustTools: ADJUST_TOOLS.map((a) => ({ id: a.id, label: a.label, hint: a.description })), layout: wb.layout, mac: isMac,
-    });
-  }, [state, wb.maximized, wb.recent, wb.layout, f]);
+  const menus = useMenus();
 
   const open = nav.menu >= 0;
   const run = (it: MenuItemView) => {
@@ -113,7 +125,7 @@ export function MenuBar() {
   return (
     <div className="menubar" ref={ref}>
       <div className="brand" title="Hardpoint">
-        <div className="brand-mark">HP</div>
+        <img className="brand-mark" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="Hardpoint" />
       </div>
       <nav className="mb-bar" role="menubar" aria-label="Main menu">
         {menus.map((m, mi) => (
@@ -149,10 +161,22 @@ export function MenuBar() {
           </div>
         ))}
       </nav>
+      <div className="bar-tools" role="toolbar" aria-label="File and undo">
+        <BarButton icon="open" label="Open" title="Open a .susp or .sa file" command="file.open" text />
+        <BarButton icon="save" label="Save" title={wb.savesInPlace ? 'Save to the file on disk' : 'Save (download or pick a file)'} command="file.save" disabled={!state.doc} attn={isDirty(state)} text />
+        <span className="bar-sep" />
+        <BarButton icon="undo" label="Undo" command="edit.undo" disabled={!canUndo(state)} />
+        <BarButton icon="redo" label="Redo" command="edit.redo" disabled={!canRedo(state)} />
+      </div>
+      <button className="search-btn" onClick={() => wb.run('tools.search')} title="Find a panel, command or hardpoint">
+        <svg viewBox="0 0 16 16" aria-hidden><path d="M7 2.5a4.5 4.5 0 1 0 .01 0M10.5 10.5L14 14" /></svg>
+        <span>Search</span>
+        <span className="kbd">{commandShortcut('tools.search', isMac)}</span>
+      </button>
       <div className="doc-title" title={state.doc?.name}>
         <span className="doc-name">{state.doc?.name ?? 'No file'}</span>
         {isDirty(state) ? (
-          <span className="save-state dirty" title="Unsaved changes (autosaved in this browser)">● Unsaved</span>
+          <span className="save-state dirty" title={wb.settings.autosave ? 'Unsaved changes. They are kept in this browser and restored after a reload.' : 'Unsaved changes. Autosave is off (Settings > Files).'}>● Unsaved</span>
         ) : state.doc ? (
           <span className="save-state">Saved</span>
         ) : null}

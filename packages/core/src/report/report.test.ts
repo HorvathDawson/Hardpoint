@@ -41,6 +41,14 @@ describe('mainScreenReport', () => {
     expect(t).toContain('39\tCamber, deg');
     expect(t).toContain('Total Weight, lb\t2400\n');
   });
+  it('names cm and kg on a metric file', () => {
+    const m = mainScreenReport({ front, rear, vehicle, metric: true });
+    const titles = m.sections.flatMap((x) => x.rows.map((y) => y.title));
+    expect(titles).toContain('Spring length, cm');
+    expect(titles).toContain('Roll center height, cm');
+    expect(titles).toContain('Total Weight, kg');
+    expect(titles.filter((t) => /, (in|lb)$/.test(t))).toEqual([]);
+  });
   it('front-only report', () => {
     expect(mainScreenReport({ front }).sections.map((s) => s.id)).toEqual(['front']);
   });

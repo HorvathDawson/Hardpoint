@@ -13,6 +13,7 @@ import {
 import { useStore } from '../app/store';
 import { useWorkbench } from '../app/workbench';
 import { SceneContent } from './SceneContent';
+import { ViewMenu } from './ViewMenu';
 import { LabelLayer, LabelProjector, type LabelRefs } from './Labels';
 import { PaneView, usePaneElement } from './SharedGl';
 
@@ -74,7 +75,7 @@ function PaneControls({ ortho, orbit }: { ortho: boolean; orbit: OrbitEvents }) 
 
 export function Viewport({ viewId, visible = true }: { viewId: ViewId; visible?: boolean }) {
   const { state, dispatch, derived } = useStore();
-  const { fitToken, fitAll } = useWorkbench();
+  const { fitToken, fitAll, run, maximized } = useWorkbench();
   const [hoverId, setHoverId] = useState<string | null>(null);
   const labelRefs = useRef(new Map<string, HTMLDivElement>());
   const leaderRefs = useRef(new Map<string, SVGLineElement>());
@@ -135,15 +136,37 @@ export function Viewport({ viewId, visible = true }: { viewId: ViewId; visible?:
       </PaneView>
       <LabelLayer labels={labels} refs={refs} />
       <div className="vp-hud">
-        <span className="name">{v.label}</span>
-        <span className="proj">{ortho ? 'orthographic' : 'perspective · drag to orbit'}</span>
-        {v.activeEndOnly && <span className="kbd">{state.activeEnd}</span>}
+        {v.activeEndOnly && derived.scene.ends.length > 1 && (
+          <div className="seg" role="group" aria-label="Axle shown">
+            {(['front', 'rear'] as const).map((e) => (
+              <button key={e} className={state.activeEnd === e ? 'on' : ''} aria-pressed={state.activeEnd === e} onClick={() => run(e === 'front' ? 'end.front' : 'end.rear')} title={`Show the ${e} suspension (E switches)`}>
+                {e === 'front' ? 'Front axle' : 'Rear axle'}
+              </button>
+            ))}
+          </div>
+        )}
         {ghost && derived.ghostLabel && (
           <span className="ghost-tag">
             ghost: {derived.ghostLabel}
             {ghostSummary && <> · {ghostSummary}</>}
           </span>
         )}
+      </div>
+      <div className="vp-tools">
+        <button onClick={() => run('view.fit')} aria-label="Fit to the suspension" title="Fit to the suspension (F)">
+          <svg viewBox="0 0 16 16" aria-hidden><path d="M2 5.500V2h3.500M10.500 2H14v3.500M14 10.500V14h-3.500M5.500 14H2v-3.500M5.500 5.500h5v5h-5z" /></svg>
+        </button>
+        <ViewMenu />
+        <button
+          className="vp-max"
+          onClick={() => run(maximized === viewId ? 'view.quad' : `view.${viewId}`)}
+          aria-label={maximized === viewId ? 'Show all views' : `Maximize the ${v.label} view`}
+          title={maximized === viewId ? 'Show all views (0)' : `Maximize (${v.key})`}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden>
+            <path d={maximized === viewId ? 'M6.5 2v4.5H2M9.5 14V9.5H14M6.5 6.5L2 2M9.5 9.5L14 14' : 'M9.5 2H14v4.5M6.5 14H2V9.5M14 2L9.5 6.5M2 14l4.5-4.5'} />
+          </svg>
+        </button>
       </div>
       {edges.left && <div className="vp-edge l">{edges.left}</div>}
       {edges.right && <div className="vp-edge r">{edges.right}</div>}

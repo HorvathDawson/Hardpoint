@@ -63,21 +63,44 @@ function rightColumn(api: DockviewApi, first: string, rest: string[]) {
   for (const id of rest) api.addPanel(opts(id, within(first), true));
 }
 
+/** Below this dock width (tablets, half-screen windows) three columns are too narrow to read: everything stacks instead. */
+const COMPACT_BELOW = 900;
+export const compactFor = (dockWidth: number): boolean => dockWidth > 0 && dockWidth < COMPACT_BELOW;
+
+/** Tab strip, moves, timeline and the how-far row of the Motion panel. */
+const MOTION_H = 168;
+
+/** Stacked arrangement for a narrow dock: the views as tabs, the motion player, then every other panel as tabs. */
+function compactLayout(api: DockviewApi, preset: LayoutPresetId) {
+  api.addPanel(opts('view-front'));
+  for (const id of ['view-side', 'view-top', 'view-iso']) api.addPanel(opts(id, within('view-front'), true));
+  api.addPanel(opts('motion', { direction: 'below' }));
+  const panels = ['hardpoints', 'results', 'graphs', 'inspector', 'geometry', 'bumpSteer', 'rollCenter', 'ackermann', 'vehicle', 'optimizer', 'calculators', 'datum', 'report'];
+  const first = preset === 'analyze' ? 'graphs' : preset === 'tune' ? 'geometry' : 'hardpoints';
+  api.addPanel(opts(first, { direction: 'below' }));
+  for (const id of panels) if (id !== first) api.addPanel(opts(id, within(first), true));
+}
+
 /** Column widths / row heights per preset (applied once the dock has its real size). */
 function applySizes(api: DockviewApi, preset: LayoutPresetId) {
   const H = api.height;
   const W = api.width;
   if (H <= 0 || W <= 0) return;
+  if (compactFor(W)) {
+    size(api, 'motion', { height: MOTION_H });
+    size(api, 'view-front', { height: Math.round((H - MOTION_H) * 0.42) });
+    return;
+  }
   const side = (frac: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, W * frac)));
   size(api, 'hardpoints', { width: side(preset === 'analyze' ? 0.3 : 0.345, 440, 600) });
   const right = preset === 'tune' ? 'geometry' : 'results';
   size(api, right, { width: side(preset === 'tune' ? 0.28 : 0.22, 360, 480) });
-  size(api, 'inspector', { height: Math.round(H * 0.45) });
+  size(api, 'inspector', { height: Math.round(H * 0.32) });
   if (preset === 'analyze') {
     size(api, 'graphs', { height: Math.round(H * 0.45) });
   } else {
     // gridview redistributes between siblings: set the small rows, then the primary view last
-    const motion = Math.min(170, Math.round(H * 0.19));
+    const motion = MOTION_H;
     size(api, 'motion', { height: motion });
     if (preset !== 'quad') {
       const strip = Math.round((H - motion) * 0.3);
@@ -90,7 +113,8 @@ function applySizes(api: DockviewApi, preset: LayoutPresetId) {
 /** Replace the dock content with a preset arrangement. */
 export function applyLayout(api: DockviewApi, preset: LayoutPresetId): void {
   api.clear();
-  switch (preset) {
+  if (compactFor(api.width || window.innerWidth)) compactLayout(api, preset);
+  else switch (preset) {
     case 'measure':
     case 'tune': {
       // one large primary view with a strip of the other three below it
@@ -145,9 +169,10 @@ export function showPanel(api: DockviewApi, id: string): void {
   if (!d) return;
   if (d.home === 'center') {
     // a closed view comes back as its own pane beside the views still open, not as a hidden tab
-    const beside = ['view-top', 'view-side', 'view-front', 'view-iso'].find((r) => r !== id && api.getPanel(r));
+    const beside = compactFor(api.width) ? undefined : ['view-top', 'view-side', 'view-front', 'view-iso'].find((r) => r !== id && api.getPanel(r));
     if (api.hasMaximizedGroup()) api.exitMaximizedGroup();
-    api.addPanel(opts(id, beside ? right(beside) : undefined));
+    const tabbed = compactFor(api.width) ? ['view-front', 'view-side', 'view-top', 'view-iso'].find((r) => api.getPanel(r)) : undefined;
+    api.addPanel(opts(id, beside ? right(beside) : tabbed ? within(tabbed) : undefined));
     return;
   }
   const ref = d.home === 'left' ? ['inspector', 'hardpoints'] : d.home === 'right' ? ['results', 'graphs', 'geometry'] : d.home === 'bottom' ? ['motion', 'graphs'] : ['view-front'];

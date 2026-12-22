@@ -117,7 +117,7 @@ export function reportView(r: MainScreenReport, motion: Motion): ReportView {
           unverified: !!x.row.unverified,
           cellBands: isNote(x) ? [null] : cols.map((k) => (x.cells[k].trim() ? cellBand(x.row, k, current) : null)),
           range,
-          target: range ? spanText(SAFE_RANGES[range], SAFE_RANGES[range].green) : '',
+          target: range ? spanText(SAFE_RANGES[range], SAFE_RANGES[range].green, { prefs: { preset: 'native' }, metric: r.metric }) : '',
         };
       }),
       unverified: s.id !== 'front' || s.rows.some((x) => x.unverified),

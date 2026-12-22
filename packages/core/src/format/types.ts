@@ -123,7 +123,7 @@ export const KNOWN_KEYS: Readonly<Record<string, readonly string[]>> = {
   '/units': ['length', 'angle', 'force', 'mass', 'springRate'],
   '/vehicle': ['cgHeight', 'frontBrakingPct', 'wheelbase', 'chassis', 'customer', 'frontDriveTractionPct', 'analyzedEnds', 'cornerWeights', 'picturePath', 'tires', 'dynamics'],
   '/vehicle/cornerWeights': ['LF', 'RF', 'LR', 'RR'],
-  '/vehicle/tires': ['rateFront', 'rateRear', 'loadSensitivity'],
+  '/vehicle/tires': ['rateFront', 'rateRear', 'loadSensitivity', 'freeDiameterFront', 'freeDiameterRear'],
   '/vehicle/dynamics': ['mode', 'frontBump', 'frontRebound', 'frontKnee', 'frontBumpHigh', 'frontReboundHigh', 'rearBump', 'rearRebound', 'rearKnee', 'rearBumpHigh', 'rearReboundHigh', 'rollGyration', 'pitchGyration'],
   ...Object.fromEntries((['front', 'rear'] as const).flatMap((e) => [
     [`/${e}`, e === 'rear' ? ['type', 'specs', 'setup', 'hardpoints', 'bracketHoles'] : ['type', 'specs', 'setup', 'hardpoints']],

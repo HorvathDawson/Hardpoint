@@ -84,7 +84,7 @@ export * from './units';
 // Where/how to measure every grid row (own descriptions + per-datum axis text)
 export * from './measure';
 
-// Workbench UI models: menus, toolbar fit, recent files, settings, autosave, units UI, geometry
+// Workbench UI models: menus, recent files, settings, autosave, units UI, geometry
 // edits panel, bump-steer tool, graphs (small multiples), measuring guide, asymmetry, CSV exports
 export * from './workbench';
 

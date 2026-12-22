@@ -4,7 +4,7 @@
   --m-card: #fffdf8;
   --m-ink: #1d2028;
   --m-ink-2: #555b68;
-  --m-muted: #8a8f99;
+  --m-muted: #6d727d;
   --m-line: #e3ddcf;
   --m-line-2: #d3ccbb;
   --m-accent: #2f6fdb;
@@ -46,8 +46,11 @@ button {
 .m-app {
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(220px, 40dvh) auto 1fr auto;
-  grid-template-areas: 'top' 'stage' 'player' 'panel' 'tabs';
+  /* the column may be narrower than its widest row, so a 320 px phone fits */
+  grid-template-columns: minmax(0, 1fr);
+  /* --split (0..1): the stage's share, set by the bar under the player */
+  grid-template-rows: auto calc(var(--split, 0.4) * 100dvh) auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'top' 'stage' 'player' 'split' 'panel' 'tabs';
   padding-top: env(safe-area-inset-top);
 }
 
@@ -74,11 +77,6 @@ button {
   border-radius: 7px;
   flex: none;
 }
-.m-title {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
 .m-name {
   font-weight: 700;
   font-size: 16px;
@@ -92,13 +90,6 @@ button {
   color: var(--m-muted);
   font-size: 11px;
 }
-.m-sub {
-  font-size: 11px;
-  color: var(--m-muted);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 /* segmented controls */
 .m-seg {
   display: inline-flex;
@@ -112,6 +103,7 @@ button {
   background: none;
   border-radius: 8px;
   padding: 7px 12px;
+  min-height: 36px;
   font-weight: 600;
   font-size: 13px;
   color: var(--m-ink-2);
@@ -130,12 +122,13 @@ button {
 .m-stage {
   grid-area: stage;
   position: relative;
-  margin: 0 10px;
+  margin: 0 8px;
   border-radius: 18px;
   overflow: hidden;
   background: var(--m-bg);
   box-shadow: inset 0 0 0 1px var(--m-line);
   touch-action: none;
+  container-type: size;
 }
 .m-canvas {
   position: absolute !important;
@@ -193,22 +186,13 @@ button {
 .m-hud b.b-bad {
   color: var(--m-bad);
 }
-.m-views {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: flex;
-  background: rgba(255, 253, 248, 0.92);
-  border-radius: 10px;
-  padding: 3px;
-  box-shadow: 0 1px 3px rgba(40, 30, 10, 0.14);
-}
 .m-views button {
   border: 0;
   background: none;
   font-weight: 600;
-  font-size: 12px;
-  padding: 6px 9px;
+  font-size: 13px;
+  min-height: 36px;
+  padding: 6px 10px;
   border-radius: 7px;
   color: var(--m-ink-2);
 }
@@ -216,34 +200,103 @@ button {
   background: var(--m-ink);
   color: #fff;
 }
-.m-hint,
-.m-picked {
+.m-stage-tools {
   position: absolute;
-  left: 10px;
-  bottom: 10px;
-  max-width: calc(100% - 200px);
-  font-size: 11px;
-  color: var(--m-muted);
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  justify-content: space-between;
   pointer-events: none;
 }
+.m-stage-tools > * {
+  pointer-events: auto;
+  background: rgba(255, 253, 248, 0.92);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(40, 30, 10, 0.14);
+}
+.m-views {
+  display: flex;
+  padding: 3px;
+}
+.m-tyres {
+  width: 42px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: var(--m-ink-2);
+}
 .m-picked {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  border: 0;
   background: var(--m-ink);
   color: #fff;
   border-radius: 10px;
-  padding: 6px 9px;
+  padding: 6px 10px;
   display: flex;
   flex-direction: column;
-  max-width: calc(100% - 190px);
+  text-align: left;
+  font-size: 13px;
+}
+.m-picked b i {
+  float: right;
+  font-style: normal;
+  margin-left: 14px;
+}
+.m-picked small {
+  font-weight: 500;
+  opacity: 0.75;
 }
 .m-picked span {
-  font: 11px var(--m-num);
-  opacity: 0.8;
+  font: 12px var(--m-num);
+  white-space: pre-wrap;
+  opacity: 0.9;
+}
+
+/* a short stage (190 px: SHORT_STAGE in Stage.tsx) keeps to one line of numbers, so the car stays visible */
+@container (max-height: 189px) {
+  .m-hud {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .m-hud-item {
+    flex: none;
+  }
+  .m-stage-tools,
+  .m-picked span + span {
+    display: none;
+  }
+  .m-hud-item {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+    padding: 2px 7px;
+  }
+  .m-hud-item .k {
+    font-size: 0;
+  }
+  .m-hud-item .k::before {
+    content: attr(data-short);
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+
+/* one line has no room for toe on most phones, least of all with the wheels steered: it stays in the numbers list */
+@container (max-height: 189px) and (max-width: 440px) {
+  .m-hud-item:nth-child(3) {
+    display: none;
+  }
 }
 
 /* player */
 .m-player {
   grid-area: player;
-  padding: 8px 10px 4px;
+  padding: 8px 10px 0;
 }
 .m-moves {
   display: flex;
@@ -256,6 +309,7 @@ button {
   display: none;
 }
 .m-move {
+  min-height: 36px;
   flex: none;
   border: 1px solid var(--m-line-2);
   background: var(--m-card);
@@ -273,12 +327,12 @@ button {
 .m-transport {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .m-play {
   flex: none;
-  width: 52px;
-  height: 52px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   border: 0;
   background: var(--m-accent);
@@ -294,71 +348,131 @@ button {
   background: var(--m-ink);
   box-shadow: 0 4px 12px rgba(29, 32, 40, 0.3);
 }
-.m-scrub {
+.m-scrub-box {
   flex: 1;
   min-width: 0;
+  display: grid;
 }
-.m-scrub input[type='range'] {
+.m-moment {
+  font: 600 12px/14px var(--m-font);
+  color: var(--m-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.m-scrub {
+  width: 100%;
+  min-width: 0;
   -webkit-appearance: none;
   appearance: none;
-  width: 100%;
-  height: 28px;
+  height: 36px;
   background: transparent;
   margin: 0;
 }
-.m-scrub input[type='range']::-webkit-slider-runnable-track {
+.m-scrub::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 3px;
   background: linear-gradient(90deg, var(--m-accent) var(--fill), var(--m-line-2) var(--fill));
 }
-.m-scrub input[type='range']::-moz-range-track {
+.m-scrub::-moz-range-track {
   height: 6px;
   border-radius: 3px;
   background: linear-gradient(90deg, var(--m-accent) var(--fill), var(--m-line-2) var(--fill));
 }
-.m-scrub input[type='range']::-webkit-slider-thumb {
+.m-scrub::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 22px;
-  height: 22px;
-  margin-top: -8px;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
-.m-scrub input[type='range']::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
+.m-scrub::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
   border: 0;
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
-.m-scrub-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  color: var(--m-ink-2);
-}
-.m-amount {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.m-amount select {
+.m-amount,
+.m-units select {
   border: 1px solid var(--m-line-2);
   background: var(--m-card);
-  border-radius: 7px;
-  padding: 2px 4px;
-  font-size: 12px;
+  border-radius: 9px;
+  height: 36px;
+  padding: 0 6px;
+  font-size: 13px;
 }
 .m-still {
   border: 0;
   background: none;
   color: var(--m-accent);
   font-weight: 600;
-  font-size: 12px;
-  padding: 4px 0;
+  font-size: 13px;
+  height: 44px;
+  padding: 0 4px;
+}
+.m-still:disabled,
+.m-icon:disabled {
+  color: var(--m-muted);
+  opacity: 0.6;
+}
+.m-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: var(--m-ink-2);
+}
+
+/* size bar */
+.m-split {
+  grid-area: split;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: row-resize;
+}
+.m-split i {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--m-line-2);
+}
+
+/* tabs that are read: the player shrinks to its play button in the corner of the car strip */
+.m-app.reading .m-player {
+  grid-area: stage;
+  align-self: end;
+  justify-self: end;
+  z-index: 3;
+  /* a stage tall enough to show the view buttons (190 px) lifts the play button clear of them */
+  padding: 0 14px calc(6px + clamp(0px, (var(--split) * 100dvh - 189px) * 999, 52px));
+}
+.m-app.reading .m-moves,
+.m-app.reading .m-transport > :not(.m-play) {
+  display: none;
+}
+.m-app.no-stage .m-stage,
+.m-app.reading.no-stage .m-player {
+  display: none;
+}
+.m-split span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--m-accent);
+}
+.m-app.no-stage .m-split {
+  height: 40px;
+  align-content: center;
+  gap: 2px;
 }
 
 /* panel */
@@ -366,7 +480,8 @@ button {
   grid-area: panel;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 6px 10px 16px;
+  overscroll-behavior: contain;
+  padding: 0 10px 16px;
   min-height: 0;
 }
 .m-caption {
@@ -566,8 +681,15 @@ button {
 }
 
 /* graphs */
+.m-line-key {
+  margin-right: 5px;
+  vertical-align: 2px;
+}
 .m-graphs .m-seg {
-  margin-top: 4px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: 8px;
   max-width: 100%;
   overflow-x: auto;
 }
@@ -578,7 +700,7 @@ button {
   background: var(--m-card);
   border-radius: 14px;
   box-shadow: inset 0 0 0 1px var(--m-line);
-  padding: 10px 10px 6px;
+  padding: 8px 8px 4px;
   margin-bottom: 10px;
 }
 .m-chart-head {
@@ -589,27 +711,33 @@ button {
 }
 .m-chart-title {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 16px;
 }
 .m-chart-unit {
   font-size: 12px;
   color: var(--m-muted);
 }
 .m-chart-read {
-  margin-left: auto;
-  font: 600 13px var(--m-num);
+  font: 600 17px var(--m-num);
   display: flex;
-  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
   font-variant-numeric: tabular-nums;
+  margin: 2px 0 4px;
 }
+.m-chart-read em,
 .m-chart-read .m-muted {
   font: 12px var(--m-font);
+  color: var(--m-ink-2);
 }
 .m-chart-svg {
   width: 100%;
   height: auto;
   display: block;
-  touch-action: none;
+  /* up-down swipes scroll the list; sideways ones drag along the graph (Graphs.tsx) */
+  touch-action: pan-y;
+  -webkit-user-select: none;
   user-select: none;
 }
 .m-chart-svg .grid {
@@ -631,8 +759,8 @@ button {
 }
 .m-chart-svg .tick,
 .m-chart-svg .axis {
-  font: 10px var(--m-font);
-  fill: var(--m-muted);
+  font: 12px var(--m-font);
+  fill: var(--m-ink-2);
 }
 .m-chart-note {
   font-size: 11px;
@@ -645,14 +773,14 @@ button {
 }
 .m-chart-x {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 0;
+  right: 0;
   border: 0;
   background: none;
   color: var(--m-muted);
   font-size: 20px;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 40px;
 }
 .m-add {
   width: 100%;
@@ -664,7 +792,84 @@ button {
   color: var(--m-accent);
 }
 
+.m-seg.scroll {
+  display: flex;
+  scrollbar-width: none;
+}
+.m-notes {
+  font-size: 12px;
+  color: var(--m-ink-2);
+  margin: 0 2px 10px;
+}
+.m-notes p {
+  margin: 4px 0;
+}
+
+/* points */
+.m-points-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 8px;
+}
+.m-points-datum {
+  font-size: 12px;
+}
+.m-pt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.m-pt-table th {
+  text-align: right;
+  font-size: 12px;
+  padding: 8px 8px 6px;
+  vertical-align: top;
+}
+.m-pt-table th small {
+  display: block;
+  font-weight: 500;
+  color: var(--m-ink-2);
+}
+.m-pt-table th:not(:first-child) {
+  width: 21%;
+}
+.m-pt-table th:first-child {
+  text-align: left;
+  padding-left: 12px;
+}
+.m-pt-table td {
+  border-top: 1px solid var(--m-line);
+  padding: 0 6px;
+  height: 46px;
+}
+.m-pt-table td:first-child {
+  padding-left: 12px;
+}
+.m-pt-table td.n {
+  text-align: right;
+  font: 600 15px var(--m-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.m-pt-table td button {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+}
+.m-pt-table tr.on td {
+  background: #ffe9c7;
+}
+
 /* car */
+.m-units {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 2px 12px;
+  font-weight: 600;
+}
 .m-garage-actions {
   display: flex;
   gap: 8px;
@@ -742,6 +947,7 @@ button {
   background: none;
   color: var(--m-accent);
   font-weight: 600;
+  min-height: 40px;
   padding: 0;
 }
 
@@ -793,12 +999,58 @@ button {
 @media (orientation: landscape) and (max-height: 560px) {
   .m-app {
     grid-template-columns: 1.25fr 1fr;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: 'stage top' 'stage player' 'stage panel' 'stage tabs';
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
   .m-stage {
     margin: 8px 0 8px 8px;
+  }
+  .m-split {
+    display: none;
+  }
+  /* the car has its own column here, so it always stays */
+  .m-app.reading {
+    grid-template-columns: 1fr 1.5fr;
+  }
+  .m-app.no-stage .m-stage {
+    display: block;
+  }
+  .m-app.reading .m-player {
+    padding-bottom: 66px;
+  }
+  .m-app.reading.no-stage .m-player {
+    display: block;
+  }
+  .m-tabs button {
+    flex-direction: row;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 0;
+  }
+  .m-panel {
+    padding-top: 6px;
+  }
+}
+
+/* the narrowest phones (320 to 359 px) */
+@media (max-width: 359px) {
+  .m-top {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .m-seg.small button {
+    padding-inline: 8px;
+  }
+  .m-views button {
+    padding-inline: 8px;
+  }
+  .m-transport {
+    gap: 6px;
+  }
+  /* the third read-out would cover the car; it is in the list below */
+  .m-hud-item:nth-child(3) {
+    display: none;
   }
 }

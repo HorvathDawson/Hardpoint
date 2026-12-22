@@ -8,3 +8,5 @@ export * from './inspector';
 export * from './shortcuts';
 export * from './state';
 export * from './calculators';
+export * from './nudge';
+export * from './motionText';

@@ -2,8 +2,8 @@
 import { useStore } from '../app/store';
 import { examples } from '../app/io';
 import { openFileDialog } from '../app/platform';
-import { restoreAction } from '@sa/core';
-import { loadAutosave } from '../app/platform';
+import { UNIT_PRESETS, restoreAction, withUnitPreset, type UnitPresetId } from '@sa/core';
+import { loadAutosave, loadSettings, saveSettings } from '../app/platform';
 import { FULL_APP_KEY, hasAutosave, saveLastPick } from './boot';
 
 export function Garage({ onDone }: { onDone: () => void }) {
@@ -22,8 +22,13 @@ export function Garage({ onDone }: { onDone: () => void }) {
     onDone();
   };
   const openFile = async () => {
-    const f = await openFileDialog();
+    const f = await openFileDialog(''); // no type filter: iPhones grey out .susp and .sa when one is given
     if (f) load(f.name, f.text, 'file');
+  };
+  const setUnits = (id: UnitPresetId) => {
+    const prefs = withUnitPreset(state.units, id);
+    dispatch({ type: 'setUnits', prefs });
+    saveSettings({ ...loadSettings(), units: prefs });
   };
   const fullApp = () => {
     try {
@@ -46,6 +51,16 @@ export function Garage({ onDone }: { onDone: () => void }) {
           </button>
         )}
       </div>
+      <label className="m-units">
+        <span>Units</span>
+        <select value={state.units.preset} onChange={(e) => setUnits(e.target.value as UnitPresetId)}>
+          {UNIT_PRESETS.filter((p) => p.id !== 'custom' || state.units.preset === 'custom').map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <ul className="m-cars">
         {examples.map((e) => (
           <li key={e.file}>

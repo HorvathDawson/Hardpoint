@@ -1,4 +1,4 @@
-/** App shell: menu bar, toolbar, dock, status bar, dialogs and keyboard shortcuts (matching in core). */
+/** App shell: menu bar, dock, status bar, dialogs and keyboard shortcuts (matching in core). */
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { applySettings, findExample, matchShortcut, restoreAction, sessionReducer } from '@sa/core';
 import { StoreProvider } from './app/store';
@@ -7,8 +7,11 @@ import { currentExampleFile, examples } from './app/io';
 import { loadAutosave, loadSettings } from './app/platform';
 import { Dock } from './layout/Dock';
 import { MenuBar } from './layout/MenuBar';
-import { Toolbar } from './layout/Toolbar';
 import { StatusBar } from './layout/StatusBar';
+import { PanelRail } from './layout/PanelRail';
+import { Toasts } from './layout/Toasts';
+import { DropFile } from './layout/DropFile';
+import { Palette } from './layout/Palette';
 import { SharedGlProvider } from './viewport/SharedGl';
 
 // Dialogs and the theory drawer (with KaTeX) load on demand, outside the startup bundle; they are prefetched once the
@@ -28,12 +31,13 @@ function usePrefetchOverlays() {
 }
 
 function Overlays() {
-  const { theory, dialog } = useWorkbench();
+  const { theory, dialog, paletteOpen } = useWorkbench();
   usePrefetchOverlays();
   return (
     <Suspense fallback={null}>
       {theory.length > 0 && <TheoryDrawer />}
       {dialog && <Dialogs />}
+      {paletteOpen && <Palette />}
     </Suspense>
   );
 }
@@ -50,8 +54,9 @@ function useShortcuts() {
       if (!cmd) return;
       // dialogs own the keyboard except for their own Escape handling
       if (dialog && cmd !== 'file.save') return;
-      // let text fields keep their own undo
-      if (inTextField && (cmd === 'edit.undo' || cmd === 'edit.redo')) return;
+      // a text field keeps its own undo while something is being typed; a value cell with nothing typed undoes the last edit
+      const idleCell = !!t && t.matches('.cell-input, .coord-input') && !t.dataset.typing;
+      if (inTextField && !idleCell && (cmd === 'edit.undo' || cmd === 'edit.redo')) return;
       e.preventDefault();
       run(cmd);
     };
@@ -66,10 +71,14 @@ function Shell() {
     <SharedGlProvider>
       <div className="shell">
         <MenuBar />
-        <Toolbar />
-        <Dock />
+        <div className="workarea">
+          <Dock />
+          <PanelRail />
+          <Toasts />
+        </div>
         <StatusBar />
         <Overlays />
+        <DropFile />
       </div>
     </SharedGlProvider>
   );

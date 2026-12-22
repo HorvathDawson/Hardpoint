@@ -13,7 +13,7 @@ import { describeFileRows } from '../measure';
 import { REAR_VALUE_LABELS, REAR_VALUE_QUANTITIES, rearValueLabel } from '../units/catalog';
 import {
   addRecent, adjustFieldsInUnits, adjustValuesToNative, applySettings, asymmetricPointCount, asymmetryRows, bumpSteerJob, bumpSteerSupport, bumpSteerView, copyRowToOtherSide,
-  DEFAULT_APP_SETTINGS, defaultBumpSteerSetup, fitToolbar, globalEditDef, globalEditInitialValues, globalEditPreview, graphMarkersInUnits,
+  DEFAULT_APP_SETTINGS, defaultBumpSteerSetup, globalEditDef, globalEditInitialValues, globalEditPreview, graphMarkersInUnits,
   graphPanelCsv, graphView, hardpointsCsv, localizeValueText, measuringGuide, menuBar, menuNav, motionAtGraphX, normalizeRecent,
   normalizeSettings, PLAIN_QUANTITY_NAMES, restoreAction, resultsCsv, runGlobalEditTool, sessionSnapshot, templateChoices, tieRodMoves,
   unitChipText, untitledName, type MenuContext,
@@ -70,12 +70,7 @@ describe('menu bar model', () => {
   });
 });
 
-describe('toolbar, recent files, settings', () => {
-  it('overflows low-priority groups first and keeps order', () => {
-    const g = [{ id: 'file', width: 100, priority: 9 }, { id: 'views', width: 200, priority: 3 }, { id: 'units', width: 120, priority: 8 }];
-    expect(fitToolbar(g, 500)).toEqual({ shown: ['file', 'views', 'units'], overflow: [] });
-    expect(fitToolbar(g, 300, 60)).toEqual({ shown: ['file', 'units'], overflow: ['views'] });
-  });
+describe('recent files, settings', () => {
   it('keeps recent files unique, newest first and limited', () => {
     let list = addRecent([], { id: 'a', name: 'A.sa', openedAt: 1, hasHandle: false }).list;
     list = addRecent(list, { id: 'b', name: 'B.sa', openedAt: 2, hasHandle: true }).list;

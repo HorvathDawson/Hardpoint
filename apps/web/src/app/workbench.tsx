@@ -16,7 +16,7 @@ import { examples } from './io';
 import {
   canSaveInPlace, copyText, deleteRecentFiles, downloadText, fetchDocumentText, loadRecentList, newId, openFileDialog, pageUrl,
   readRecentFile, replaceUrl, saveAsDialog, saveAutosave, saveRecentList, saveSettings, storeRecentFile, streamApi, writeHandle,
-  type FileHandle,
+  type FileHandle, type OpenedFile,
 } from './platform';
 import { applyLayout, showPanel } from '../layout/layouts';
 
@@ -51,6 +51,13 @@ interface Workbench {
   /** Last fit request framed the whole car (Shift+F) instead of the suspension. */
   fitAll: boolean;
   setApi: (api: DockviewApi) => void;
+  /** The dock, once it is up. */
+  dock: DockviewApi | null;
+  /** Command search (Ctrl/Cmd+K) is open. */
+  paletteOpen: boolean;
+  setPaletteOpen: (open: boolean) => void;
+  /** Open a file the user handed over (picked or dropped); asks first when there are unsaved changes. */
+  openFile: (f: OpenedFile) => void;
   run: (cmd: CommandId, arg?: string) => void;
   maximized: ViewId | null;
   dialog: DialogState | null;
@@ -98,6 +105,8 @@ const PANEL_OF: Partial<Record<CommandId, string>> = {
 export function WorkbenchProvider({ children, initialSettings }: { children: ReactNode; initialSettings: AppSettings }) {
   const { state, dispatch, derived } = useStore();
   const apiRef = useRef<DockviewApi | null>(null);
+  const [dock, setDock] = useState<DockviewApi | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [fitToken, setFitToken] = useState(0);
   const [fitAll, setFitAll] = useState(false);
   const [maximized, setMaximized] = useState<ViewId | null>(null);
@@ -250,6 +259,16 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
     const extra = out.warnings.length ? ` (${out.warnings.join('; ')})` : '';
     dispatch({ type: 'notice', kind: 'info', text: `Exported ${r.name} as .sa (2.4B layout)${extra}` });
   };
+
+  const openFile = async (f: OpenedFile) => {
+    openText(f.name, f.text, f.handle);
+    await rememberRecent(f.name, f.text, f.handle);
+  };
+  const openFileRef = useRef(openFile);
+  openFileRef.current = openFile;
+  const openGivenFile = useCallback((f: OpenedFile) => {
+    if (confirmDiscard()) void openFileRef.current(f);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openText = (name: string, text: string, handle: FileHandle | null) => {
     dispatch({ type: 'load', name, text });
@@ -437,11 +456,7 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
           return;
         case 'file.open':
           if (!confirmDiscard()) return;
-          void openFileDialog().then(async (f) => {
-            if (!f) return;
-            openText(f.name, f.text, f.handle);
-            await rememberRecent(f.name, f.text, f.handle);
-          });
+          void openFileDialog().then((f) => f && openFile(f));
           return;
         case 'file.openRecent':
           if (!arg || !confirmDiscard()) return;
@@ -529,6 +544,8 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
           return dispatch({ type: 'resetMotion' });
         case 'datum.fromSelection':
           return dispatch({ type: 'datumFromSelection' });
+        case 'tools.search':
+          return setPaletteOpen(true);
         case 'tools.adjust':
           if (arg && s.doc) setDialog({ kind: 'adjust', tool: arg as AdjustToolId });
           return;
@@ -554,15 +571,25 @@ export function WorkbenchProvider({ children, initialSettings }: { children: Rea
     [dispatch, maximize, dialog], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  const setApi = useCallback((api: DockviewApi) => {
+    apiRef.current = api;
+    setDock(api);
+  }, []);
+  // a maximized view can also be put back by opening a panel or dragging a tab: keep the view buttons in step
+  useEffect(() => {
+    const d = dock?.onDidMaximizedGroupChange((e) => !e.isMaximized && setMaximized(null));
+    return () => d?.dispose();
+  }, [dock]);
+
   const recentRef = useRef(recent);
   recentRef.current = recent;
 
   const value = useMemo(
     () => ({
       fitToken, fitAll, run, maximized, dialog, setDialog, geometryOp, setGeometryOp, layout, setLayout, recent, settings, setSettings,
-      savesInPlace, setApi: (api: DockviewApi) => (apiRef.current = api), theory, openTheory, pushTheory, theoryBack, closeTheory,
+      savesInPlace, setApi, dock, paletteOpen, setPaletteOpen, openFile: openGivenFile, theory, openTheory, pushTheory, theoryBack, closeTheory,
     }),
-    [fitToken, fitAll, run, maximized, dialog, geometryOp, layout, recent, settings, setSettings, savesInPlace, theory, openTheory, pushTheory, theoryBack, closeTheory],
+    [setApi, dock, paletteOpen, openGivenFile, fitToken, fitAll, run, maximized, dialog, geometryOp, layout, recent, settings, setSettings, savesInPlace, theory, openTheory, pushTheory, theoryBack, closeTheory],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
