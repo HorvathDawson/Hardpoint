@@ -262,9 +262,8 @@ button {
     flex-wrap: nowrap;
     overflow: hidden;
   }
-  /* camber and toe go without their degree sign, so all three fit a 375 px phone */
-  .m-hud-item + .m-hud-item small {
-    display: none;
+  .m-hud-item {
+    flex: none;
   }
   .m-stage-tools,
   .m-picked span + span {
@@ -284,6 +283,13 @@ button {
     font-size: 11px;
     text-transform: none;
     letter-spacing: 0;
+  }
+}
+
+/* one line has no room for toe on most phones, least of all with the wheels steered: it stays in the numbers list */
+@container (max-height: 189px) and (max-width: 440px) {
+  .m-hud-item:nth-child(3) {
+    display: none;
   }
 }
 
