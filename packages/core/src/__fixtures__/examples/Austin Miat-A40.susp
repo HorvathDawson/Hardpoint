@@ -1,7 +1,7 @@
 {
   "format": "suspension-analyzer",
   "schema": 2,
-  "generator": "garage A40 design aceda2c (2026-12-22), Hardpoint 5b01743 (scripts/hardpoint/snapshots.ts)",
+  "generator": "garage A40 design b3b8822 (2026-12-22), Hardpoint 5b01743 (scripts/hardpoint/snapshots.ts)",
   "units": {"length": "cm", "angle": "deg", "force": "kg", "mass": "kg", "springRate": "kg/cm"},
   "vehicle": {
     "cgHeight": 51.3,
@@ -94,8 +94,8 @@
     },
     "hardpoints": {
       "upperBallJoint": {"L": [55.08, 42.392, 3.71], "R": [55.08, 42.392, 3.71]},
-      "upperFramePivotFront": {"L": [33.44, 40.927, 11.43], "R": [33.44, 40.927, 11.43]},
-      "upperFramePivotRear": {"L": [33.44, 40.917, -4.01], "R": [33.44, 40.917, -4.01]},
+      "upperFramePivotFront": {"L": [33.44, 40.927, 10.91], "R": [33.44, 40.927, 10.91]},
+      "upperFramePivotRear": {"L": [33.44, 40.917, -4.53], "R": [33.44, 40.917, -4.53]},
       "lowerBallJoint": {"L": [59.12, 20.39, -0.16], "R": [59.12, 20.39, -0.16]},
       "lowerFramePivotFront": {"L": [20.02, 22.43, 16.03], "R": [20.02, 22.43, 16.03]},
       "lowerFramePivotRear": {"L": [20.02, 22.41, -16.34], "R": [20.02, 22.41, -16.34]},
